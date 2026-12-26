@@ -5,7 +5,7 @@
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto'), os = require('os');
 const RAIZ = path.resolve(__dirname, '..'), PUERTO = +(process.argv[2] || process.env.PORT || 8080);
 const TIPO = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.mp3': 'audio/mpeg', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp' };
-const PUBLICO = /^(index\.html|estilo\.css|js\/[\w-]+\.js|personajes\/[\w.-]+\.js|audio\/[\w-]+\.mp3)$/;       // solo se sirve el juego
+const PUBLICO = /^(index\.html|estilo\.css|js\/(lib\/)?[\w-]+\.js|personajes\/[\w.-]+\.js|audio\/[\w-]+\.mp3)$/;       // solo se sirve el juego
 const MAX = { mensaje: 6144, estado: 4096, porSala: 24, salas: 2000, clientes: 5000, porSegundo: 30 };
 
 try { process.loadEnvFile(path.join(RAIZ, '.env')); } catch (e) { /* sin .env: valen las variables del sistema */ }

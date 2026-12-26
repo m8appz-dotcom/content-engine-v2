@@ -10,6 +10,9 @@ const pide = (puerto, ruta, h) => new Promise((ok) => http.get({ port: puerto, p
   const U = ['e2e4', 'd7d5', 'a7b8q', 'h2g1n']; assert.deepStrictEqual(Red.desempaca(Red.empaca(U)), U); assert.deepStrictEqual(Red.desempaca({ j0: '**!' }), []); bien('las jugadas se empaquetan y desempaquetan');
   assert.strictEqual(Red.codigo(' ab-c3 '), 'ABC3'); assert.strictEqual(Red.codigo('AB0O'), null); assert.strictEqual(Red.limpio('Ana\u202e\u0007 ', 20), 'Ana'); bien('códigos y nombres se limpian');
 
+  // El servidor entrega todos los guiones del juego, también los de subcarpetas.
+  const raiz = require('path').join(__dirname, '..'), guiones = (d) => require('fs').readdirSync(raiz + '/' + d, { withFileTypes: true }).flatMap((f) => f.isDirectory() ? guiones(d + '/' + f.name) : [d + '/' + f.name]);
+  for (const f of ['index.html', 'estilo.css', ...guiones('js'), ...guiones('personajes')]) assert.strictEqual((await pide(puerto, '/' + f)).s, 200, 'el servidor no entrega ' + f);
   assert.strictEqual((await pide(puerto, '/')).s, 200); for (const r of ['/server/servidor.js', '/package.json', '/js/../package.json', '/%2e%2e/%2e%2e/package.json', '/js/%2e%2e%2fpackage.json']) assert.strictEqual((await pide(puerto, r)).s, 404, r);
   const x = await pide(puerto, '/js/red.js', { range: 'bytes=10-19' }); assert.strictEqual(x.s, 206); assert.strictEqual(x.b, 10); bien('solo se sirven los archivos del juego, con rangos');
 
