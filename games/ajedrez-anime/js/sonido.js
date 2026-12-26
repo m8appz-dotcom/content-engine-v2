@@ -108,7 +108,7 @@
     for (const x of musicas) {
       if (!B[x.n]) continue; const s = o.createBufferSource(), g = o.createGain(), fin = x.t + x.dur, q = x.cola || 0.3; s.buffer = B[x.n]; s.loop = !x.n.startsWith('duelo'); s.connect(g); g.connect(o.destination); const v = x.v * 0.42, G = g.gain; G.setValueAtTime(v, x.t);
       if (x.n === 'mus_tablero') for (const d of duelos) { G.setValueAtTime(v, Math.max(x.t, d.t - 0.12)); G.linearRampToValueAtTime(v * 0.06, d.t); G.setValueAtTime(v * 0.06, d.t + d.dur - 0.1); G.linearRampToValueAtTime(v, d.t + d.dur + 0.35); }
-      else { G.setValueAtTime(v, Math.max(x.t, fin - q)); G.linearRampToValueAtTime(0.0001, fin); }
+      G.setValueAtTime(v, Math.max(x.t, fin - q)); G.linearRampToValueAtTime(0.0001, fin);
       s.start(x.t, x.desde); s.stop(Math.min(dur, fin));
     }
     return o.startRendering();

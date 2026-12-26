@@ -28,7 +28,7 @@
       return { J, salta, paso: min(L.paso[1], paso) };
     }
     son(n, v, r, golpe, d) { this.fx.push([this.marca + (d || 0), n, v, r || 1, !!golpe]); }
-    musica(n, dur, v, desde) { this.pistas.push({ n, t: this.marca, dur, v, desde: desde || 0 }); }
+    musica(n, dur, v, t) { this.pistas.push({ n, t: t == null ? this.marca : t, dur, v, desde: 0 }); }
     // Un tramo del guion: pinta hasta que se cumple su duración. El reloj es absoluto, así que imagen y sonido no se separan.
     *tramo(dur, fn, sin_) { const t0 = this.marca; this.marca += dur; while (this.t < this.marca - 1e-6) { if (!this.seco) { this.g.globalAlpha = 1; fn(this.t - t0); const z = sin_ ? 0 : max(0, 1 - (this.t - t0) / 0.16); if (z > 0 && !this.o.reducido) { this.g.setTransform(1, 0, 0, 1, 0, 0); this.g.globalAlpha = z * 0.85; this.g.fillStyle = '#fff'; this.g.fillRect(0, 0, this.c.width, this.c.height); this.g.globalAlpha = 1; } } yield; this.t += this.paso; } }
 
@@ -54,7 +54,7 @@
           yield* this.tramo(max(0.04, paso - d), () => this.mesa(), true);
         }
       }
-      tab.turno = null; yield* this.tramo(o.gana ? 0.6 : 0.8, () => this.mesa(), true); this.musica('mus_tablero', this.marca - ini, 0.62);
+      tab.turno = null; yield* this.tramo(o.gana ? 0.6 : 0.8, () => this.mesa(), true); this.musica('mus_tablero', this.marca - ini, 0.62, ini);
       if (o.gana) {
         const V = new Victoria(Object.assign({ bando: o.gana, motivo: o.tipo, idioma: o.idioma, reducido: o.reducido }, this.seco ? { W: 96, H: 96, dpr: 1 } : { W: this.W, H: this.H, dpr: 2 })); if (!this.seco) V.hornea(1e9); const fin = V.grupo + 1.6;
         for (const [t, n, v, r] of V.sonidos) if (t < fin) this.fx.push([this.marca + t, n, v, r || 1, true]); this.musica('mus_final', V.desfile, 0.9); this.pistas.push({ n: 'mus_victoria', t: this.marca + V.desfile, dur: fin - V.desfile + 2.6, v: 0.95, desde: 0, cola: 1.2 }); yield* this.tramo(fin, (t) => V.pinta(this.g, t));

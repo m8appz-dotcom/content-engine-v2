@@ -45,7 +45,7 @@
       this.t = turno === 'b' ? -1 : 1;
       this.enr = 0;
       for (const ch of enr || '-') this.enr |= { K: 1, Q: 2, k: 4, q: 8 }[ch] || 0;
-      this.ep = ep && ep !== '-' ? casilla(ep) : -1;
+      const alPaso = ep && ep !== '-' ? casilla(ep) : -1; this.ep = alPaso >= 0 && this.hayAlPaso(alPaso, this.t) ? alPaso : -1;
       this.medio = +medio || 0; this.num = +num || 1;
       this.pila = [];
       let h1 = 0, h2 = 0;
@@ -85,6 +85,17 @@
         while (!(q & 136)) { const p = b[q]; if (p) { if (p === 3 * s || p === 5 * s) return true; break; } q += DB[i]; }
         q = c + DR[i];
         while (!(q & 136)) { const p = b[q]; if (p) { if (p === 4 * s || p === 5 * s) return true; break; } q += DR[i]; }
+      }
+      return false;
+    }
+
+    // Una casilla al paso solo cuenta si el bando s tiene una captura legal en ella: si no, la posición es la misma y la repetición debe verla igual.
+    hayAlPaso(e, s) {
+      const b = this.b, a = e + 16 * s, v = b[a]; if (v !== -s || b[e]) return false;
+      for (const c of [a - 1, a + 1]) {
+        if (c & 136 || b[c] !== s) continue;
+        b[c] = 0; b[a] = 0; b[e] = s; const mal = this.atacada(this.rey[s > 0 ? 0 : 1], -s); b[c] = s; b[a] = v; b[e] = 0;
+        if (!mal) return true;
       }
       return false;
     }
@@ -156,8 +167,7 @@
       h1 ^= Z1[q + 6][a]; h2 ^= Z2[q + 6][a];
       this.ep = -1;
       if (fl === 1) {
-        // Solo cuenta como casilla al paso si un peón rival puede llegar (repetición exacta).
-        if ((!((a - 1) & 136) && b[a - 1] === -t) || (!((a + 1) & 136) && b[a + 1] === -t)) this.ep = (de + a) >> 1;
+        if (this.hayAlPaso((de + a) >> 1, -t)) this.ep = (de + a) >> 1;
       } else if (fl === 2) { const c = a + 16 * t; h1 ^= Z1[b[c] + 6][c]; h2 ^= Z2[b[c] + 6][c]; b[c] = 0; }
       else if (fl === 3) {
         const r0 = a > de ? a + 1 : a - 2, r1 = a > de ? a - 1 : a + 1;

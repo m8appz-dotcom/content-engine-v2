@@ -42,4 +42,10 @@ prueba('buscador: mate en 1 y en 2, y captura gratis', () => {
   const j = new Juego('kbK5/pp6/1P6/8/8/8/8/R7 w - - 0 1'); assert.strictEqual(j.uci(new Buscador(j).piensa(3, az)), 'a1a6');
   const q = new Juego('4k3/8/8/3q4/4P3/8/8/4K3 w - - 0 1'); assert.strictEqual(q.uci(new Buscador(q).piensa(1, az)), 'e4d5');
 });
+prueba('repetición: el paso ilegal de un peón clavado no cambia la posición', () => {
+  const van = (fen, s) => { const j = new Juego(fen); for (const u of s.split(' ')) { const m = j.deUci(u); assert(m, u); j.haz(m); } return j; }, vuelta = ' g1f3 a8b8 f3g1 b8a8';
+  const j = van('k3r3/3p4/8/4P3/8/8/8/4K1N1 b - - 0 1', 'd7d5' + vuelta + vuelta); assert.strictEqual(j.repeticiones(), 3);
+  const k = van('k7/3p4/8/4P3/8/8/8/4K1N1 b - - 0 1', 'd7d5' + vuelta + vuelta); assert.strictEqual(k.repeticiones(), 2);       // aquí el paso era legal: la primera posición es otra
+  assert.strictEqual(new Juego('k3r3/8/8/3pP3/8/8/8/4K3 w - d6 0 1').ep, -1); assert(new Juego('k7/8/8/3pP3/8/8/8/4K3 w - d6 0 1').ep >= 0);
+});
 console.log(n + ' pruebas correctas');

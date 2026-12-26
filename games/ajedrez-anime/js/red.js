@@ -148,7 +148,8 @@
     tablas() { this.t = this.U.length; this.pon(); }
     get rivalRinde() { return !!(this.rival && this.rival.p.g === this.g && this.rival.p.f === 'r'); }
     get ofrecen() { return !!(this.rival && this.rival.p.g === this.g && this.rival.p.t === this.U.length && this.U.length); }
-    get acuerdo() { return this.ofrecen && this.t === this.U.length; }
+    // Quien mira lo sabe por los dos asientos; quien juega, por el rival y su propia oferta.
+    get acuerdo() { const pide = (x) => !!(x && x.p.g === this.g && x.p.t === this.U.length && this.U.length); return this.s === -1 ? pide(this.enAsiento(0)) && pide(this.enAsiento(1)) : this.ofrecen && this.t === this.U.length; }
     pideRevancha() { this.q = this.g + 1; this.pon(); }
     get revanchaRival() { return !!(this.rival && (this.rival.p.q === this.g + 1 || this.rival.p.g === this.g + 1)); }
     // Avanza a la partida siguiente cuando ambos la piden (o cuando el rival ya avanzó).
