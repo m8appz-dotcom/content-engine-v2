@@ -12,7 +12,7 @@
     constructor(canvas) {
       this.c = canvas; this.g = canvas.getContext('2d');
       this.piezas = []; this.gira = false; this.sel = -1; this.destinos = []; this.ultima = null; this.jaque = -1; this.cursor = -1; this.sobre = -1;
-      this.anim = []; this.fondo = null; this.emblemas = true; this.reducido = false; this.arrastre = null; this.humo = [];
+      this.anim = []; this.fondo = null; this.emblemas = true; this.reducido = false; this.arrastre = null; this.humo = []; this.restos = [];
       this.margen = { a: 60, b: 60, i: 0, d: 0 };
     }
 
@@ -22,14 +22,14 @@
       this.c.width = round(w * dpr); this.c.height = round(h * dpr);
       const M = this.margen, aw = w - M.i - M.d, ah = h - M.a - M.b;
       // y total = tablero + cabezas de la última fila; se busca el mayor ancho que cabe
-      const incl = aw / ah < 0.9 ? 0.9 : 0.72;
+      const incl = aw / ah < 0.9 ? 1 : 0.72;
       let W = min((aw - 8) / 1.115, 1000);
       const sobra = (W0) => ah - (W0 * incl + W0 / 8 * 1.02 + W0 / 8 * 0.42);
       if (sobra(W) < 0) W = (ah) / (incl + 1.02 / 8 + 0.42 / 8);
       this.W = W; this.H = W * incl; this.p = 0.29; this.celda = W / 8;
       this.cx = M.i + aw / 2; this.y1 = M.a + ah - this.celda * 0.4 - max(0, sobra(W)) * 0.42;
       this.y0 = this.y1 - this.H;
-      this.k = this.celda * 1.3 / 1100;                                 // px css por px de lámina en primera fila
+      this.k = this.celda * 1.2 / 1100;                                 // px css por px de lámina en primera fila
       Sprites.escala(this.k * dpr * 1.02);
       this.fondo = null; this.losa = null;
     }
@@ -44,11 +44,12 @@
     de(u, v) { return this.gira ? (7 - v) * 16 + (7 - u) : v * 16 + u; }
     casillaEn(x, y) { const [u, v] = this.inversa(x, y); if (u < 0 || v < 0 || u >= 8 || v >= 8 || !(v === v)) return -1; return this.de(floor(u), floor(v)); }
     piezaEn(x, y) {
+      for (const p of this.piezas) if (!p.muerta && p.med && Math.hypot(x - p.med[0], y - p.med[1]) < Math.max(p.med[2] * 1.25, 11)) return p;   // el emblema se ve siempre: manda
       let r = null, mejor = -1;
       for (const p of this.piezas) {
         if (p.muerta) continue;
-        const [u, v] = this.uv(p.c), [px, py, s] = this.pos(u + 0.5, v + 0.62), k = this.k * s * ALTO[p.t];
-        if (abs(x - px) < this.celda * s * 0.36 && y < py + 4 && y > py - k * 1010 && v > mejor) { mejor = v; r = p; }
+        const [u, v] = this.uv(p.c), [px, py, s] = this.pos(u + 0.5, v + 0.72), k = this.k * s * ALTO[p.t];
+        if (abs(x - px) < this.celda * s * 0.33 && y < py + 6 && y > py - k * 1010 && v > mejor) { mejor = v; r = p; }
       }
       return r;
     }
@@ -57,7 +58,7 @@
     pon(juego) {
       this.piezas = [];
       for (let c = 0; c < 128; c++) if (!(c & 136) && juego.b[c]) this.piezas.push({ c, t: LET[abs(juego.b[c])], b: juego.b[c] > 0 ? 'w' : 'b', f: hash(c) });
-      this.anim = []; this.humo = [];
+      this.anim = []; this.humo = []; this.restos = [];
     }
     vista(b) { return (b === 'w') !== this.gira ? 'back' : 'front'; }
     en(c) { return this.piezas.find((p) => p.c === c && !p.muerta); }
@@ -84,7 +85,7 @@
       cielo.forEach((q, i) => gr.addColorStop([0, 0.42, 0.78, 1][i], q));
       g.fillStyle = gr; g.fillRect(0, 0, w, hz + 24);
       // astro
-      const ax = w * 0.74, ay = max(46, hz * 0.42), R = min(w, h) * 0.085;
+      const ax = this.margen.i + (w - this.margen.i - this.margen.d) * (w > h ? 0.9 : 0.74), ay = max(this.margen.a > 40 ? 118 : 46, hz * 0.42), R = min(w, h) * (w > h ? 0.045 : 0.085);
       g.fillStyle = lejos === 'b' ? 'rgba(255,214,190,.16)' : 'rgba(255,255,240,.22)';
       for (const q of [2.1, 1.55, 1.2]) { g.beginPath(); g.arc(ax, ay, R * q, 0, 7); g.fill(); }
       g.fillStyle = lejos === 'b' ? '#ffe3cf' : '#fffbe8'; g.beginPath(); g.arc(ax, ay, R, 0, 7); g.fill();
@@ -172,7 +173,7 @@
         else { const [x, y, s] = this.pos(u + 0.5, v + 0.5); g.beginPath(); g.ellipse(x, y, e * s * 0.17, e * s * 0.115, 0, 0, 7); g.fillStyle = 'rgba(18,150,130,.9)'; g.fill(); g.lineWidth = 2; g.strokeStyle = 'rgba(235,255,250,.9)'; g.stroke(); }
       }
       // piezas de atrás hacia delante
-      this.anim = this.anim.filter((a) => { if (t >= a.t0 + a.dur) { if (a.p.anim === a) a.p.anim = null; if (!this.reducido) this.polvo(a.u1 + 0.5, a.v1 + 0.62, t, a.p.t === 'N' || a.p.t === 'R' ? 1.3 : 0.7); return false; } return true; });
+      this.anim = this.anim.filter((a) => { if (t >= a.t0 + a.dur) { if (a.p.anim === a) a.p.anim = null; if (!this.reducido) this.polvo(a.u1 + 0.5, a.v1 + 0.72, t, a.p.t === 'N' || a.p.t === 'R' ? 1.3 : 0.7); return false; } return true; });
       const L = this.piezas.filter((p) => !p.muerta).map((p) => {
         let [u, v] = this.uv(p.c), alto = 0, vista = this.vista(p.b), esp = false;
         const a = p.anim;
@@ -181,7 +182,7 @@
         return { p, u, v, alto, vista, esp };
       }).sort((a, b) => a.v - b.v || a.u - b.u);
       for (const q of L) {
-        const { p } = q, [x, y, s] = this.pos(q.u + 0.5, q.v + 0.62), sel = this.sel === p.c, r = e * s;
+        const { p } = q, [x, y, s] = this.pos(q.u + 0.5, q.v + 0.72), sel = this.sel === p.c, r = e * s;
         g.beginPath(); g.ellipse(x, y, r * 0.36 * (1 - q.alto * 0.3), r * 0.2 * (1 - q.alto * 0.3), 0, 0, 7); g.fillStyle = 'rgba(16,10,34,.42)'; g.fill();
         g.beginPath(); g.ellipse(x, y, r * 0.35, r * 0.19, 0, 0, 7); g.lineWidth = max(1.5, r * 0.035); g.strokeStyle = p.b === 'w' ? 'rgba(74,116,240,.95)' : 'rgba(70,214,198,.95)'; g.stroke();
         let vista = q.vista;
@@ -191,7 +192,7 @@
         if (!sp) continue;
         const salto = sel && !this.reducido ? abs(sin(t * 4)) * 0.05 : 0;
         Sprites.dibuja(g, sp, this.reducido ? 0 : t / Figura.PERIODO[p.t] + p.f, x, y - (q.alto + salto) * r + r * 0.05, this.k * s * ALTO[p.t], q.esp);
-        q.m = [x + r * 0.27, y + r * 0.1 - q.alto * r, r * 0.145];
+        p.med = q.m = [x + r * 0.27, y + r * 0.1 - q.alto * r, r * 0.145];
       }
       // los emblemas van encima de todo: el tipo de pieza se lee aunque otra la tape
       if (this.emblemas) for (const q of L) if (q.m) Emblemas.medalla(g, q.p.t, q.p.b, q.m[0], q.m[1], q.m[2]);
@@ -200,9 +201,22 @@
         const q = (t - h.t0) / 0.5, a = PI * (i / 6), [x, y, s] = this.pos(h.u, h.v), d = e * s * (0.15 + 0.38 * sale(q)) * h.k;
         g.beginPath(); g.arc(x + cos(a) * d, y - sin(a) * d * 0.28, e * s * 0.07 * h.k * (1 - q), 0, 7); g.fillStyle = 'rgba(240,232,220,.75)'; g.fill();
       }
+      this.pintaRestos(g, t);
       Sprites.trabaja(this.ocupado ? 0 : 7);
     }
     polvo(u, v, t, k) { this.humo.push({ u, v, t0: t, k }); }
+    // Cristales de la pieza caída y destello de coronación, sobre la casilla.
+    estalla(c, b, t) { const [u, v] = this.uv(c); this.restos.push({ u: u + 0.5, v: v + 0.55, b, t0: t, s: (c * 7) % 31 }); }
+    brilla(c, t) { const [u, v] = this.uv(c); this.restos.push({ u: u + 0.5, v: v + 0.55, luz: true, t0: t }); }
+    pintaRestos(g, t) {
+      this.restos = this.restos.filter((h) => t < h.t0 + 1);
+      for (const h of this.restos) {
+        const [x, y, s] = this.pos(h.u, h.v), r = this.celda * s, q = t - h.t0;
+        if (h.luz) { FX.onda(g, x, y, r * 1.2, q / 0.6, '#fff', r * 0.12, 0.45); FX.estrella(g, x, y - r * 0.7, r * 1.1 * Math.max(0, 1 - q), 4, '#fff', q * 2, 0.12, 1); continue; }
+        g.save(); g.translate(x, y - r * 0.45); g.scale(r / 330, r / 330); FX.esquirlas(g, 0, 0, q, this.reducido ? 8 : 20, 620, DueloKit.CRISTAL[h.b], h.s, null, 26); g.restore();
+        FX.onda(g, x, y, r * 0.9, q / 0.45, 'rgba(255,255,255,.9)', r * 0.08, 0.4);
+      }
+    }
   }
 
   // ---- Coronas y emblemas para la interfaz ----
