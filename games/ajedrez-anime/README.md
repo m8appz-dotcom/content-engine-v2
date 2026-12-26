@@ -39,6 +39,21 @@ El servidor guarda las mesas solo en memoria. Cada navegador valida las jugadas 
 
 Dentro de un artifact de Claude el juego usa la capacidad `room` en lugar de este servidor: todas las mesas comparten la sala común de la página y se separan por su código. Solo se conectan las personas con sesión iniciada que la plataforma admite (tu organización o invitados), no quien llega por un enlace público.
 
+## Tienda de skins
+
+Seis skins, cada una con telas, aura, rastro, remate y caras propias (`js/skins.js`, `js/remates-skin.js`, `js/rostros.js`). Nombres y precios están en `js/catalogo.js`. Mientras no haya claves, la tienda enseña "Muy pronto" y deja probar cada skin una partida.
+
+Para cobrar hace falta alojar el juego con `server/servidor.js` en un sitio que mantenga un proceso de Node encendido (el modo en línea usa WebSocket):
+
+1. `npm run clave` crea la pareja de claves de licencia: la privada queda en `.env` y la pública en `js/catalogo.js`. Hazlo una sola vez: si cambias la clave, los códigos ya vendidos dejan de valer.
+2. Pon en el alojamiento, como variables secretas, `STRIPE_SECRET_KEY`, `TIENDA_CLAVE` y `SITIO_URL` (la dirección pública, con `https://`). `.env.example` explica las opcionales. No subas nunca `.env`.
+3. Prueba primero con la clave de pruebas de Stripe y la tarjeta `4242 4242 4242 4242`. Después cambia a la clave real.
+4. Para vender también desde el artifact, escribe la dirección pública en `tienda` de `js/catalogo.js`: el botón abrirá esa web y el comprador vuelve con un código.
+
+El precio lo pone siempre el servidor. Al volver de Stripe, el servidor comprueba el pago y firma un código `M8.…` que el juego valida sin conexión. No hay cuentas: el comprador guarda su código para usarlo en otro aparato.
+
+Límites: el dibujo de las skins viaja en los archivos del juego, así que alguien con conocimientos puede activarlas sin pagar; un código se puede compartir, y un reembolso no anula uno ya entregado.
+
 ## Contra Claude
 
 `js/claude.js` usa la capacidad `sample` del artifact, que hay que declarar junto a `room` y `ui`. En cada turno envía la posición, el historial y la lista de jugadas legales, y pide un JSON con la jugada y una frase. El motor comprueba la respuesta: si no es legal, pide una corrección y, si vuelve a fallar, mueve la máquina. Si Claude tarda más de 20 segundos o falla, quien juega puede dejar esa jugada a la máquina.

@@ -334,7 +334,7 @@
     constructor(o) {
       Object.assign(this, { tA: o.tA, bA: o.bA, tV: o.tV, bV: o.bV, idioma: o.idioma || 'es', reducido: !!o.reducido });
       this.CA = Figura.BANDO[o.bA]; this.CV = Figura.BANDO[o.bV]; this.espejo = o.bA === 'b';
-      this.intro = o.corto ? 0 : 0.74; this.variante = (o.v || 0) % COREO[o.tA].length; this.co = COREO[o.tA][this.variante]; this.dur = this.intro + this.co.dur + 0.12;
+      this.intro = o.corto ? 0 : 0.74; this.variante = (o.v || 0) % COREO[o.tA].length; this.skin = window.Skins && Skins.REMATE[o.skin] ? o.skin : null; this.co = this.skin ? Skins.REMATE[this.skin] : COREO[o.tA][this.variante]; this.dur = this.intro + this.co.dur + 0.12;
       this.mide(o.W, o.H, o.dpr);
       const S = [];
       if (this.intro) S.push([0, 'whoosh2', 0.9, 1.2], [0.14, 'hit5', 0.7, 0.9], [this.intro - 0.06, 'simple9', 0.8]);

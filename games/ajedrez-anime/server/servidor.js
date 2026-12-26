@@ -8,8 +8,13 @@ const TIPO = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 const PUBLICO = /^(index\.html|estilo\.css|js\/[\w-]+\.js|personajes\/[\w.-]+\.js|audio\/[\w-]+\.mp3)$/;       // solo se sirve el juego
 const MAX = { mensaje: 6144, estado: 4096, porSala: 24, salas: 2000, clientes: 5000, porSegundo: 30 };
 
+try { process.loadEnvFile(path.join(RAIZ, '.env')); } catch (e) { /* sin .env: valen las variables del sistema */ }
+const tienda = require('./tienda.js').crea(process.env);
+
 const srv = http.createServer((q, r) => {
-  let p; try { p = decodeURIComponent(new URL(q.url, 'http://x').pathname).replace(/^\/+/, '') || 'index.html'; } catch (e) { r.writeHead(400).end(); return; }
+  let u; try { u = new URL(q.url, 'http://x'); } catch (e) { r.writeHead(400).end(); return; }
+  if (u.pathname.startsWith('/api/')) { tienda.atiende(q, r, u); return; }
+  let p; try { p = decodeURIComponent(u.pathname).replace(/^\/+/, '') || 'index.html'; } catch (e) { r.writeHead(400).end(); return; }
   if (!/^(GET|HEAD)$/.test(q.method) || !PUBLICO.test(p)) { r.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('No encontrado'); return; }
   const f = path.join(RAIZ, p);
   fs.stat(f, (e, s) => {

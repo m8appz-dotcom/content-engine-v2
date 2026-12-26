@@ -24,7 +24,7 @@
     <div class="sigue"><button id="bContinuar" hidden data-t="continuar"></button><button id="bMesa" hidden></button></div>
     <div class="modos" id="modos" role="group"><button id="bIA" data-m="ia" data-t="tIa"></button><button id="bClaude" data-m="claude" hidden>Claude</button><button id="bLocal" data-m="local" data-t="tLocal"></button><button id="bLinea" data-m="linea" data-t="linea"></button></div>
     <button id="bJugar" class="losa rojo" data-t="jugar"></button>
-    <nav class="util"><button id="bPersonajes" data-i="personajes"></button><button id="bLogros" data-i="logros"></button><button id="bAyuda" data-i="ayuda"></button><button id="bCompartir" data-i="difundir"></button><button id="bAjustes" data-i="ajustes"></button></nav>
+    <nav class="util"><button id="bTienda" data-i="tienda"></button><button id="bPersonajes" data-i="personajes"></button><button id="bLogros" data-i="logros"></button><button id="bAyuda" data-i="ayuda"></button><button id="bCompartir" data-i="difundir"></button><button id="bAjustes" data-i="ajustes"></button></nav>
   </div>
 </main>
 
@@ -77,6 +77,16 @@
     <div><h3 data-t="verRemate"></h3><div id="vRemates" role="group"></div></div>
     <div class="fila"><button id="vFinal" class="losa" data-t="verFinal"></button><button id="vCerrar" class="losa baja" data-t="menu"></button></div>
   </div>
+  <div class="texto" id="tPanel" hidden>
+    <div class="opciones" role="group" id="tBando"><button data-v="w" data-t="blancas"></button><button data-v="b" data-t="negras"></button></div>
+    <h2 id="tNombre"></h2><p id="tLema"></p>
+    <div id="tSkins" role="group"></div>
+    <button id="tRemate"><b aria-hidden="true"></b><span></span></button>
+    <div class="fila pago"><button id="tCompra" class="losa rojo"></button><a id="tFuera" class="losa rojo" target="_blank" rel="noopener noreferrer" hidden></a><button id="tPrueba" class="losa" data-t="tPrueba"></button></div>
+    <p id="tNota" class="nota" role="status"></p>
+    <div class="fila pie"><button id="tTodas"></button><button id="tCodigo" data-t="tCodigo"></button><button id="tCerrar" data-t="menu"></button></div>
+  </div>
+  <div id="tPiezas" role="group" hidden></div>
   <button id="vIzq" class="flecha" aria-label="Girar"></button><button id="vDer" class="flecha" aria-label="Girar"></button>
 </section>
 
@@ -104,6 +114,12 @@
   <label class="marca"><input type="checkbox" id="oGira"><span data-t="girar"></span></label>
   <div class="fila"><button value="si" class="losa rojo" data-t="jugar"></button><button value="no" class="losa baja" data-t="cancelar"></button></div></form></dialog>
 
+<dialog id="dCodigo"><div class="cuerpo"><h2 data-t="kTitulo"></h2>
+  <p id="kEstado" role="status"></p>
+  <div id="kMio" hidden><label class="campo"><span data-t="kTuyo"></span><textarea id="kCodigo" rows="4" readonly></textarea></label><button id="kCopia" type="button" class="losa rojo ancha" data-t="kCopia"></button><p class="nota" data-t="kGuarda"></p></div>
+  <form id="kEntrar"><label class="campo"><span data-t="kPega"></span><textarea id="kTexto" rows="4" autocomplete="off" autocapitalize="none" spellcheck="false"></textarea></label><button class="losa ancha" data-t="kCanjea"></button></form>
+  <p id="kError" class="error" role="alert"></p>
+  <div class="fila"><button id="kCerrar" type="button" class="losa baja" data-t="cerrar"></button></div></div></dialog>
 <dialog id="dLinea"><div class="cuerpo"><h2 data-t="linea"></h2>
   <p id="lSinRed" class="nota" data-t="sinRed" hidden></p>
   <div id="lCon">
@@ -180,6 +196,10 @@
 <script src="js/tablero.js"></script>
 <script src="js/duelo.js"></script>
 <script src="js/remates.js"></script>
+<script src="js/catalogo.js"></script>
+<script src="js/rostros.js"></script>
+<script src="js/skins.js"></script>
+<script src="js/remates-skin.js"></script>
 <script src="js/victoria.js"></script>
 <script src="js/portada.js"></script>
 <script src="js/video.js"></script>
@@ -189,6 +209,7 @@
 <script src="js/repaso.js"></script>
 <script src="js/claude.js"></script>
 <script src="js/textos.js"></script>
+<script src="js/tienda.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

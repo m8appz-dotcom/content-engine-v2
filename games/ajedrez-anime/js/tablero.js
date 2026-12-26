@@ -100,7 +100,7 @@
     // Aterrizaje: se aplasta, rebota y levanta polvo; los de alrededor lo notan.
     pisa(p, t, k) {
       const [u, v] = this.uv(p.c); p.anim = null; this.anim = this.anim.filter((a) => a.p !== p); if (this.reducido) return;
-      k = (k || 1) * PESO[p.t]; p.cae = { t, k }; this.polvo(u + 0.5, v + this.pie, t, 0.5 + 0.6 * k);
+      k = (k || 1) * PESO[p.t]; p.cae = { t, k }; if (Skins.puesta[p.b]) p.halo = { t, x: u, y: v }; this.polvo(u + 0.5, v + this.pie, t, 0.5 + 0.6 * k);
       if (k > 0.9) for (const o of this.piezas) { if (o === p || o.muerta || o.anim) continue; const [x, y] = this.uv(o.c), d = Math.hypot(x - u, y - v); if (d < 2.4) o.brinco = { t: t + d * 0.05, k: k * (1 - d / 2.7) }; }
     }
 
@@ -194,7 +194,9 @@
         const { p } = q, [x, y, s] = this.pos(q.u + 0.5, q.v + this.pie), r = e * s, aire = lim(q.alto, 0, 1);
         g.beginPath(); g.ellipse(x, y, r * 0.36 * (1 - aire * 0.35), r * 0.2 * (1 - aire * 0.35), 0, 0, 7); g.fillStyle = `rgba(16,10,34,${0.42 - aire * 0.14})`; g.fill();
         g.beginPath(); g.ellipse(x, y, r * 0.35, r * 0.19, 0, 0, 7); g.lineWidth = max(1.5, r * 0.035); g.strokeStyle = p.b === 'w' ? 'rgba(74,116,240,.95)' : 'rgba(70,214,198,.95)'; g.stroke();
-        this.figura(g, q, t, x, y - q.alto * r + r * 0.05, this.k * s * ALTO[p.t]);
+        const viste = Skins.puesta[p.b], ra = r * (p.t === 'P' ? 0.86 : 1), ya = y - q.alto * r; if (viste) { if (q.vivo) Skins.rastro(g, p.b, t, (s) => this.estela(p, t - s)); g.save(); g.translate(x, ya); g.globalAlpha = 0.45 + 0.55 * this.animo[p.b]; Skins.aura(g, p.b, this.vidaT[p.b], p.f, ra, 0); g.restore(); }
+        this.figura(g, q, t, x, ya + r * 0.05, this.k * s * ALTO[p.t]);
+        if (viste) { g.save(); g.translate(x, ya); g.globalAlpha = 0.45 + 0.55 * this.animo[p.b]; Skins.aura(g, p.b, this.vidaT[p.b], p.f, ra, 1); g.restore(); if (p.halo) { const k = (t - p.halo.t) / 0.7; if (k >= 1 || k < 0) p.halo = null; else Skins.llega(g, viste, x, y, r, k, p.f * 9); } }
         p.med = q.m = [x + r * (this.arriba ? 0.31 : 0.27), y + r * (this.arriba ? -0.07 : 0.1) - q.alto * r, r * 0.145];
       }
       // los emblemas van encima de todo: el tipo de pieza se lee aunque otra la tape
@@ -203,6 +205,9 @@
       this.pintaRestos(g, t); this.pintaFlecha(g, t);
       Sprites.trabaja(this.ocupado ? 0 : 7);
     }
+
+    // Dónde estaba en el instante t una pieza que camina (para el rastro de su skin): [x, y, tamaño] o nada si aún no había salido.
+    estela(p, t) { const a = p.anim; if (!a) return null; const n = (t - a.t0 - a.pre) / a.dur; if (n < 0) return null; const k = min(1, n), w = a.p.t === 'N' ? k : k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) * (1 - k), [x, y, s] = this.pos(lerp(a.u0, a.u1, w) + 0.5, lerp(a.v0, a.v1, w) + this.pie), r = this.celda * s; return [x, y - (p.t === 'N' ? sin(PI * k) * a.salto * r : 0), r]; }
 
     // Nubecillas de polvo: las de los pasos van bajo los pies; las del aterrizaje, delante.
     nubecillas(g, t, chicas) {

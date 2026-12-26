@@ -85,7 +85,7 @@
       this.min = o.min || 0; this.x = o.x || ''; this.hx = o.hx || 0; this.em = ''; this.nem = 0;
       this.nueva = o.s == null || !this.U.length; this.pares = []; this.rival = null; this.enlace = true; this.alCambio = null; this.eco = null;
     }
-    mio() { return Object.assign({ v: 1, n: this.nombre, k: this.k, s: this.s == null ? -2 : this.s, e: this.e, c: this.c, g: this.g, f: this.f, t: this.t, q: this.q, min: this.min, x: this.x, em: this.em }, empaca(this.U)); }
+    mio() { return Object.assign({ v: 1, n: this.nombre, k: this.k, s: this.s == null ? -2 : this.s, e: this.e, c: this.c, g: this.g, f: this.f, t: this.t, q: this.q, min: this.min, x: this.x, em: this.em, sk: this.sk || '' }, empaca(this.U)); }
     async abre() {
       this.T = await abre('mesa-' + this.codigo.toLowerCase(), this.mio()); if (!this.T) return false;
       this.T.alEnlace = (v) => { this.enlace = v; this.avisa(); };

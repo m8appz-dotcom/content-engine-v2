@@ -53,6 +53,7 @@
         // Sin giros ni torsiones: respira despacio y se balancea entero, como un bloque, desde los pies.
         const S = Malla.lote([{ b, t: T, th: Malla.angulo(T, 'q'), e, fn: (v) => Figura.sereno(T, v, t, b === 'w' ? 0.1 : 0.45) }], true), f = (S && S[0]) || cocido(this.horno, b + T + '.q', e, 0);
         if (f) { const x = w / 2 - m * (alta ? w * 0.25 : max(w * 0.25, 210 * kf)) - m * ((1 - q) + (b === 'b' ? dr : 0)) * w * 0.6; g.save(); g.translate(x, pie); g.scale(m * kf, kf); g.rotate(0.005 * sin(fa * 0.6)); g.globalAlpha = 0.2; pon(g, f, -50 - 4 * sin(fa * 0.6)); g.globalAlpha = 1; pon(g, f, 0); g.restore(); }
+        if (Skins.puesta[b]) { g.save(); g.translate(w / 2 - m * w * 0.25, h * 0.42); Skins.lluvia(g, Skins.puesta[b], t * 0.8, w * 0.28, h * 0.5, 16, 7); g.restore(); }
         g.restore();
       }
       g.save(); this.corta('w'); g.restore(); const kk = min(70, w * 0.11), x = w / 2, a = 5 + 2 * sin(t * 2.2);
@@ -77,14 +78,15 @@
       g.setTransform(dpr, 0, 0, dpr, 0, 0); const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, C[0]); gr.addColorStop(0.72, C[1]); gr.addColorStop(1, C[2]); g.fillStyle = gr; g.fillRect(0, 0, w, h);
       const cx = z.x + z.w / 2, e = min((z.h - 16) / 1420, z.w / 760), y = z.y + z.h - 125 * e - 6;
       g.save(); g.translate(cx, z.y + z.h * 0.46); foco(g, 0, 0, max(z.w, z.h) * 0.42, (w + h) * 1.2, 40, 'rgba(255,255,255,.14)', 3, 0.02); g.restore();
-      g.save(); g.translate(cx, z.y + z.h * 0.45); g.globalAlpha = 0.16; g.fillStyle = '#fff'; g.font = `400 ${min(z.w * 0.95, z.h * 0.8)}px "Dela Gothic One",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(DueloKit.COREO[this.t][0].kanji, 0, 0); g.restore();
+      g.save(); g.translate(cx, z.y + z.h * 0.45); g.globalAlpha = 0.16; g.fillStyle = '#fff'; g.font = `400 ${min(z.w * 0.95, z.h * 0.8)}px "Dela Gothic One",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText((Skins.puesta[this.b] ? Skins.REMATE[Skins.puesta[this.b]] : DueloKit.COREO[this.t][0]).kanji, 0, 0); g.restore();
       const r = 330 * e; g.fillStyle = 'rgba(5,4,24,.42)'; g.beginPath(); g.ellipse(cx, y, r, r * 0.2, 0, 0, 7); g.fill(); g.lineWidth = max(2, 7 * e); g.strokeStyle = B.luz; g.beginPath(); g.ellipse(cx, y, r * 1.12, r * 0.235, 0, 0, 7); g.stroke();
       const n = floor(this.ang), fr = this.ang - n, k = E.sale(u01(t, this.cambio, this.cambio + 0.35)), A = (j) => { const [v, m] = VUELTA[j % 6], a = Malla.angulo(this.t, v, m < 0); return a + (a < 0 || j > 5 ? 2 * PI : 0); };
       // se demora en cada vista y pasa rápido de una a otra; al arrastrar, sigue al dedo
       const paso = this.auto ? fr * 0.12 + 0.88 * E.ambos(u01(fr, 0.3, 0.86)) : fr, th = lerp(A(n), A(n + 1), paso); let d = (th - this.ult) % (2 * PI); if (d > PI) d -= 2 * PI; if (d < -PI) d += 2 * PI; this.ult = th; this.gir += (max(-1, min(1, d / max(0.004, dt) / 3.6)) - this.gir) * min(1, dt * 11);
       const s = Malla.lote([{ b: this.b, t: this.t, th, e: min(1, e * dpr), tuerce: 0.34 * this.gir, vuela: 0.2 * abs(this.gir), fn: (v) => Figura.vida(this.t, v, t, 0.3, 1.15) }], true); let f = s && s[0], m = 1;
       if (!f) { const j = floor(this.ang + 0.5) % 6; m = VUELTA[j][1]; const id = `${this.b}${this.t}.${VUELTA[j][0]}`; f = cocido(this.horno, Trazos.VISTAS[id] ? id : `${this.b}${this.t}.front`, min(1, e * dpr), t / Figura.PERIODO[this.t]); }
-      if (f) { g.save(); g.translate(cx, y + (1 - k) * 60); g.globalAlpha = k; g.scale(m * e, e); pon(g, f, 0); g.restore(); }
+      const aura = (c) => { if (!Skins.puesta[this.b]) return; g.save(); g.translate(cx, y + (1 - k) * 60); g.globalAlpha = k; Skins.aura(g, this.b, this.quieta ? 1.7 : t, 0.3, 900 * e, c); g.restore(); }; aura(0);
+      if (f) { g.save(); g.translate(cx, y + (1 - k) * 60); g.globalAlpha = k; g.scale(m * e, e); pon(g, f, 0); g.restore(); } aura(1);
       this.horno.trabaja(7);
     }
   }

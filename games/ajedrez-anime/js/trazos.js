@@ -32,7 +32,7 @@
   }
 
   window.TRAZO = function (id, v) {
-    VISTAS[id] = decodifica(v);
+    VISTAS[id] = decodifica(v); if (window.Trazos.alCargar) window.Trazos.alCargar(id, VISTAS[id]);
     (ESPERA[id] || []).forEach((f) => f(VISTAS[id]));
     delete ESPERA[id];
   };
@@ -53,17 +53,16 @@
   // Dibuja una capa. `P` son los puntos ya deformados; `tinte` reemplaza todos los colores (silueta).
   function pintaCapa(g, capa, P, tintas, tinte) {
     const F = capa.forma;
-    const hasta = tinte ? capa.nRellenos : F.length;
+    lista(g, F, tinte ? capa.nRellenos : F.length, P, tintas, tinte);
+    if (tinte || !capa.rostro) return;                                                           // skins: pelo teñido en su zona y cara nueva encima
+    g.save(); g.beginPath(); for (const z of capa.zona) contorno(g, P, z[0], z[1]); g.clip(); lista(g, capa.tapa, capa.tapa.length, P, tintas); g.restore(); lista(g, capa.rostro, capa.rostro.length, P, tintas);
+  }
+  function contorno(g, P, i, fin) { g.moveTo(P[i], P[i + 1]); for (i += 2; i < fin; i += 6) g.bezierCurveTo(P[i], P[i + 1], P[i + 2], P[i + 3], P[i + 4], P[i + 5]); g.closePath(); }
+  function lista(g, F, hasta, P, tintas, tinte) {
     for (let s = 0; s < hasta; s++) {
       const f = F[s], ini = f.ini;
       g.beginPath();
-      for (let q = 0; q < ini.length - 1; q++) {
-        let i = ini[q];
-        const fin = ini[q + 1];
-        g.moveTo(P[i], P[i + 1]);
-        for (i += 2; i < fin; i += 6) g.bezierCurveTo(P[i], P[i + 1], P[i + 2], P[i + 3], P[i + 4], P[i + 5]);
-        g.closePath();
-      }
+      for (let q = 0; q < ini.length - 1; q++) contorno(g, P, ini[q], ini[q + 1]);
       g.fillStyle = tinte || tintas[f.c];
       g.fill('evenodd');
     }

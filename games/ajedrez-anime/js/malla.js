@@ -110,6 +110,7 @@
     return S;
   }
   function vacia() { for (const k of [...tex.keys()]) suelta(k); if (c && gl) { c.width = c.height = 16; } }
-  window.Malla = { lote, vacia, angulo, prepara, get activa() { return !!gl; }, get falla() { return mal; } };
+  function olvida(b) { for (const k of [...tex.keys()]) if (k[0] === b) suelta(k); }
+  window.Malla = { lote, vacia, olvida, angulo, prepara, get activa() { return !!gl; }, get falla() { return mal; } };
   void round;
 })();

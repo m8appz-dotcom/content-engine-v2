@@ -22,7 +22,7 @@
     plan() {
       const { o } = this, L = LARGO[o.largo] || LARGO.corto, j = new Ajedrez.Juego(), J = [], n = o.ucis.length;
       for (const [i, u] of o.ucis.entries()) { const m = j.deUci(u); if (!m) break; const pz = LETRA[Math.abs(j.b[Ajedrez.DE(m)])], cap = Ajedrez.CAP(m); J.push({ m, cap: cap ? LETRA[cap] : '', pz, san: '' }); try { J[i].san = j.san(m, o.idioma !== 'en'); } catch (e) { J[i].san = u; } j.haz(m); }
-      const usados = {}; J.forEach((x, i) => { if (!x.cap) return; const v = usados[x.pz] = ((usados[x.pz] == null ? 2 : usados[x.pz]) + 1) % 3; x.v = v; x.nota = VAL[x.cap] * 1.4 + Math.abs(VAL[x.cap] - VAL[x.pz]) * 0.4 + (i / n) * 5 + (i === J.length - 1 ? 20 : 0); });
+      const usados = {}, caps = [0, 0]; J.forEach((x, i) => { if (!x.cap) return; const sk = Skins.puesta[i % 2 ? 'b' : 'w']; if (sk && caps[i % 2]++ % 2 === 0) x.skin = sk; const v = usados[x.pz] = ((usados[x.pz] == null ? 2 : usados[x.pz]) + 1) % 3; x.v = v; x.nota = VAL[x.cap] * 1.4 + Math.abs(VAL[x.cap] - VAL[x.pz]) * 0.4 + (i / n) * 5 + (i === J.length - 1 ? 20 : 0); });
       let quedan = L.duelos, k = 0; for (const x of J.filter((q) => q.cap).sort((a, b) => b.nota - a.nota)) { const corto = k >= 4, d = 3.6 - (corto ? 0.74 : 0) + 0.6; if (quedan < d) break; quedan -= d; k++; x.duelo = true; x.corto = corto; }
       const fijo = 2.2 + 2.6 + (o.gana ? 9 : 2), resto = L.total - fijo - (L.duelos - quedan), nm = J.filter((x) => !x.duelo).length; let salta = 0, paso = resto / max(1, nm); if (paso < L.paso[0]) { let sobran = nm - floor(resto / L.paso[0]); while (sobran > 0 && salta < J.length - 1) { if (!J[salta].duelo) sobran--; else J[salta].duelo = false; salta++; } paso = L.paso[0]; }
       return { J, salta, paso: min(L.paso[1], paso) };
@@ -44,7 +44,7 @@
         tab.jaque = -1; j.haz(m); this.san = x.san; this.num = i + 1;
         if (vic && x.duelo) {
           this.son('whoosh1', 0.7); yield* this.tramo(tab.mueve(pz, a, T, { asalto: true }), () => this.mesa(), true);
-          const op = { tA: pz.t, bA: b, tV: vic.t, bV: vic.b, v: x.v, idioma: o.idioma, reducido: o.reducido, corto: x.corto, voces: o.voces }, D = new Duelo(Object.assign(op, this.seco ? { W: 96, H: 96, dpr: 1 } : { W: this.W, H: this.H, dpr: 2 })); nd = (nd + 1) % 5;
+          const op = { tA: pz.t, bA: b, tV: vic.t, bV: vic.b, v: x.v, skin: x.skin, idioma: o.idioma, reducido: o.reducido, corto: x.corto, voces: o.voces }, D = new Duelo(Object.assign(op, this.seco ? { W: 96, H: 96, dpr: 1 } : { W: this.W, H: this.H, dpr: 2 })); nd = (nd + 1) % 5;
           for (const [t, n, v, r] of D.sonidos) this.fx.push([this.marca + t, n, v, r || 1, true]); this.musica('duelo' + (nd + 1), D.dur, 1.1); yield* this.tramo(D.dur, (t) => D.pinta(this.g, t));
           vic.muerta = true; pz.c = a; tab.pisa(pz, seg(this.marca), 1.3); tab.estalla(cap, vic.b, seg(this.marca)); this.son('thud', 0.8); this.remata(j, x, pz, a, cap, de); yield* this.tramo(0.5, () => this.mesa());
         } else {

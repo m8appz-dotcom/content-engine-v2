@@ -66,6 +66,9 @@
     return s;
   }
 
+  // Olvida lo horneado de un bando (cambió de skin).
+  function olvida(b) { for (const M of [cache, quietas]) for (const k of [...M.keys()]) if (k[0] === b) M.delete(k); for (let i = cola.length; i--;) if (cola[i][0].b === b) cola.splice(i, 1); }
+
   // La lámina sin mover, con su contorno: la pieza que espera su turno, y la textura de la malla.
   const quietas = new Map();
   function quieta(b, t, v) {
@@ -106,5 +109,5 @@
     g.restore();
   }
 
-  window.Sprites = { pide, quieta, razon, vivo, trabaja, escala, dibuja, PIE, N, AMP, funde: true, pendientes: () => cola.length, get e() { return altoRef; } };
+  window.Sprites = { olvida, pide, quieta, razon, vivo, trabaja, escala, dibuja, PIE, N, AMP, funde: true, pendientes: () => cola.length, get e() { return altoRef; } };
 })();

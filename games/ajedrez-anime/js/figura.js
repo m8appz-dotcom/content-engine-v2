@@ -256,9 +256,9 @@
     const id = bando + tipo; if (ENTERAS[id]) return ENTERAS[id];
     const R = RIG[tipo], L = v.capas.legN, n = v.tintas.length, dx = R.F[1][0] - R.N[1][0], dy = R.F[1][1] - R.N[1][1];
     const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.substr(i, 2), 16)), viva = (c) => { const q = rgb(c), a = max(...q), b = Math.min(...q); return a > 60 && (a - b) / a > 0.42; };
-    const forma = [], nR = [0]; L.forma.forEach((f, i) => { if (R.largo && viva(v.tintas[f.c])) return; forma.push(f); if (i < L.nRellenos) nR[0]++; });
+    const forma = [], nR = [0]; L.forma.forEach((f, i) => { if (R.largo && viva((v.base || v.tintas)[f.c])) return; forma.push(f); if (i < L.nRellenos) nR[0]++; });
     const pts = new Float32Array(L.pts.length); for (let i = 0; i < pts.length; i += 2) { pts[i] = L.pts[i] + dx; pts[i + 1] = L.pts[i + 1] + dy; }
-    const tintas = v.tintas.concat(v.tintas.map((c) => { const q = rgb(c); return `rgb(${(q[0] * 0.74) | 0},${(q[1] * 0.74) | 0},${(q[2] * 0.82) | 0})`; }));
+    const tintas = v.tintas.concat((v.plano || v.tintas).map((c) => { const q = rgb(c); return `rgb(${(q[0] * 0.74) | 0},${(q[1] * 0.74) | 0},${(q[2] * 0.82) | 0})`; }));
     const capas = Object.assign({}, v.capas, { legN: { pts: L.pts, forma, nRellenos: nR[0], out: L.out }, legF: { pts, forma: forma.map((f) => ({ c: f.c + n, ini: f.ini })), nRellenos: nR[0], out: new Float32Array(pts.length) } });
     return (ENTERAS[id] = { tintas, capas, orden: v.orden, caja: v.caja });
   }
@@ -333,5 +333,7 @@
   }
 
   const arma = (t, v) => (v === 'side' ? LADO(t) : ARMA[t] && ARMA[t][v]) || null;
-  window.Figura = { arma, base, BANDO, PERIODO, RIG, EJE, reposo, vida, sereno, heroe, marcha, vive, suelta, combate, dibuja, punta, punto, mezcla, suave, lim };
+  // Al vestir otra skin cambian las tintas: hay que rehacer las figuras de combate.
+  function olvida() { for (const k of Object.keys(ENTERAS)) delete ENTERAS[k]; }
+  window.Figura = { olvida, arma, base, BANDO, PERIODO, RIG, EJE, reposo, vida, sereno, heroe, marcha, vive, suelta, combate, dibuja, punta, punto, mezcla, suave, lim };
 })();

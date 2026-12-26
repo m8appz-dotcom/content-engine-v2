@@ -8,7 +8,7 @@
 
   // ---- Memoria del dispositivo ----
   const M = (() => { try { return JSON.parse(localStorage.getItem(CLAVE)) || {}; } catch (e) { return {}; } })();
-  const aj = Object.assign({ idioma: /^es/i.test(navigator.language || 'es') ? 'es' : 'en', duelos: calma ? 1 : 2, mus: 60, fx: 90, mudo: false, emblemas: true, calma, gira: true, nivel: 1, bando: 'w', reloj: 0, nombre: '', visible: true, modelo: 'claude-opus-5-6', voces: true, vibra: true, vista: 'auto', escena: 'auto', tema: 'marmol', formato: 'v', largo: 'corto', relojL: 0, reac: true, rival: 'ia' }, M.ajustes || {});
+  const aj = Object.assign({ idioma: /^es/i.test(navigator.language || 'es') ? 'es' : 'en', duelos: calma ? 1 : 2, mus: 60, fx: 90, mudo: false, emblemas: true, calma, gira: true, nivel: 1, bando: 'w', reloj: 0, nombre: '', visible: true, modelo: 'claude-opus-5-6', voces: true, vibra: true, vista: 'auto', escena: 'auto', tema: 'marmol', formato: 'v', largo: 'corto', relojL: 0, reac: true, rival: 'ia', skin: '' }, M.ajustes || {});
   aj.modelo = Claude.modelo(aj.modelo).id; M.est = Logros.limpia(M.est); for (const k of ['logros', 'vR']) if (!M[k] || typeof M[k] !== 'object') M[k] = {}; if (!Array.isArray(M.partidas)) M.partidas = [];
   const guarda = () => { M.ajustes = aj; try { localStorage.setItem(CLAVE, JSON.stringify(M)); } catch (e) { /* sin almacenamiento */ } };
   const T = (k, ...a) => (TEXTOS[aj.idioma][k] || TEXTOS.es[k] || k).replace(/\{(\d)\}/g, (_, i) => a[i]);
@@ -30,6 +30,7 @@
     completa: (g) => { for (const [x, y, a, b] of [[4, 4, 1, 1], [20, 4, -1, 1], [4, 20, 1, -1], [20, 20, -1, -1]]) { g.moveTo(x + a * 5, y); g.lineTo(x, y); g.lineTo(x, y + b * 5); } },
     difundir: (g) => { g.moveTo(8.6, 10.7); g.lineTo(15.4, 7.1); g.moveTo(8.6, 13.3); g.lineTo(15.4, 16.9); for (const [x, y] of [[6, 12], [18, 5.8], [18, 18.2]]) { g.moveTo(x + 2.8, y); g.arc(x, y, 2.8, 0, 7); } },
     compartir: (g) => { g.moveTo(12, 15); g.lineTo(12, 3.5); g.moveTo(7.8, 7.5); g.lineTo(12, 3.5); g.lineTo(16.2, 7.5); g.moveTo(5, 12); g.lineTo(5, 20); g.lineTo(19, 20); g.lineTo(19, 12); },
+    tienda: (g) => { g.moveTo(5, 8.5); g.lineTo(19, 8.5); g.lineTo(20.5, 21); g.lineTo(3.5, 21); g.closePath(); g.moveTo(8.5, 11.5); g.lineTo(8.5, 6.8); g.arc(12, 6.8, 3.5, Math.PI, 2 * Math.PI); g.lineTo(15.5, 11.5); },
     personajes: (g) => { g.moveTo(5, 13); g.lineTo(5, 11); g.arc(12, 11, 7, Math.PI, 2 * Math.PI); g.lineTo(19, 19); g.lineTo(14.5, 21); g.lineTo(14.5, 13); g.lineTo(5, 13); g.lineTo(5, 19); g.lineTo(9.5, 21); g.lineTo(9.5, 13); g.moveTo(12, 4); g.lineTo(12, 9); },
     logros: (g) => { g.moveTo(7, 4); g.lineTo(17, 4); g.lineTo(17, 9); g.arc(12, 9, 5, 0, Math.PI); g.closePath(); g.moveTo(7, 6); g.lineTo(3.5, 6); g.quadraticCurveTo(3.5, 11, 7.6, 11.4); g.moveTo(17, 6); g.lineTo(20.5, 6); g.quadraticCurveTo(20.5, 11, 16.4, 11.4); g.moveTo(12, 14); g.lineTo(12, 20); g.moveTo(8, 20); g.lineTo(16, 20); },
     ayuda: (g) => { g.moveTo(12, 7); g.quadraticCurveTo(8, 4, 3.5, 5); g.lineTo(3.5, 18); g.quadraticCurveTo(8, 17, 12, 20); g.quadraticCurveTo(16, 17, 20.5, 18); g.lineTo(20.5, 5); g.quadraticCurveTo(16, 4, 12, 7); g.lineTo(12, 20); },
@@ -76,7 +77,7 @@
   }
   function pintaNiveles() { [...$('oNivel').children].forEach((b, n) => b.querySelector('canvas').replaceWith(Vinetas.nivel(n, aj.bando))); }
   // Ningún botón corta su texto: si algo no cabe, encoge todo su grupo a la vez; si aún así queda pequeño, las viñetas pasan a dos columnas.
-  const GRUPOS = '.opciones,.acciones,#vRemates,#vBando,#reacciones,.redes,.fila,#coronas,#oPartidas li,dialog h2,#sCrear,#sCopia,#sCancela,#lCrear,#aLecciones,#lEntrar>.losa', medida = document.createRange();
+  const GRUPOS = '.opciones,#tRemate,.acciones,#vRemates,#vBando,#reacciones,.redes,.fila,#coronas,#oPartidas li,dialog h2,#sCrear,#sCopia,#sCancela,#lCrear,#aLecciones,#lEntrar>.losa', medida = document.createRange();
   function sobra(b) { medida.selectNodeContents(b.querySelector(':scope>span') || b); const c = getComputedStyle(b), h = b.parentElement.matches('.opciones:not(.vin)') ? b.parentElement.clientWidth : b.clientWidth - (b.classList.contains('losa') ? min(30, parseFloat(c.paddingLeft) + parseFloat(c.paddingRight)) : b.tagName === 'H2' ? parseFloat(c.paddingLeft) + parseFloat(c.paddingRight) - 1 : 0); return h > 0 ? medida.getBoundingClientRect().width / h : 1; }
   function cabe() {
     for (const f of document.querySelectorAll(GRUPOS)) {
@@ -97,7 +98,7 @@
     if (rueda) return; W = innerWidth; H = innerHeight; D = min(2, devicePixelRatio || 1); movil = W <= H || (W <= 860 && H > 520);
     if (pantalla === 'inicio') { portada.mide(W, H, D); zonaReyes(); }
     if (pantalla === 'juego') { tab.vistaT = aj.vista; const g = $('guia').offsetHeight, rp = $('repaso').offsetHeight; tab.margen = movil ? (g ? { a: 60, b: g + 6, i: 0, d: 0 } : { a: 92, b: rp ? rp + 2 : 142, i: 0, d: 0 }) : { a: H > 520 ? 12 : 4, b: H > 520 ? 12 : 4, i: 8, d: $('juego').offsetWidth + 8 }; tab.mide(W, H, D); pintaHud(); if (rep) pintaRepaso(); }
-    if (pantalla === 'vitrina') { vitrina.mide(W, H, D); const q = $('vitrina').querySelector('.texto').getBoundingClientRect(), bajo = q.top > 40; vitrina.zona = bajo ? { x: 0, y: 44, w: W, h: q.top - 44 } : { x: 0, y: H > 520 ? 24 : 4, w: q.left, h: H - (H > 520 ? 32 : 8) }; $('vIzq').style.top = $('vDer').style.top = bajo ? (q.top - 24) / 2 + 'px' : ''; }
+    if (pantalla === 'vitrina') { vitrina.mide(W, H, D); const q = $('vitrina').querySelector('.texto:not([hidden])').getBoundingClientRect(), bajo = q.top > 40; vitrina.zona = bajo ? { x: 0, y: 44, w: W, h: q.top - 44 } : { x: 0, y: H > 520 ? 24 : 4, w: q.left, h: H - (H > 520 ? 32 : 8) }; if (enTienda) { const z = vitrina.zona, s = $('tPiezas').style, a = min(z.w - 24, 340); s.width = a + 'px'; s.left = z.x + (z.w - a) / 2 + 'px'; s.top = z.y + z.h - 52 + 'px'; z.h -= 54; } $('vIzq').style.top = $('vDer').style.top = bajo ? (q.top - 24) / 2 + 'px' : ''; }
     if (cine) mideCine(); cabePronto();
   }
   // Hueco entre el título y los botones, donde se ven los reyes.
@@ -111,7 +112,8 @@
   function mideCine() { const d = min(D, Math.sqrt(2.3e6 * FXq / (W * H))), c = $('cine'); cine.d = max(0.6, d); c.width = round(W * cine.d); c.height = round(H * cine.d); cine.o.mide(W, H, cine.d); }
   let FXq = 1;                                                     // calidad de las cinemáticas: baja sola si el equipo no llega
 
-  function ve(p) {
+  function ve(p, compras) {
+    enTienda = !!compras; $('tPanel').hidden = $('tPiezas').hidden = !enTienda; $('vitrina').querySelector('.texto').hidden = enTienda; if (p === 'inicio') pon(mia(), null);
     pantalla = p; document.body.dataset.pantalla = p; entra = seg();
     $('inicio').hidden = p !== 'inicio'; $('juego').hidden = p !== 'juego'; $('vitrina').hidden = p !== 'vitrina'; $('mesa').hidden = p !== 'juego'; $('escena').style.visibility = p === 'inicio' || p === 'carga' ? 'visible' : 'hidden'; $('fin').hidden = true; $('esperaMesa').hidden = true;
     if (p !== 'vitrina') vitrina.horno.vacia(); if (p !== 'inicio') portada.horno.vacia(); if (p === 'juego') Malla.vacia();
@@ -153,13 +155,23 @@
   function salta() { if (!cine) return; if (cine.op.alSaltar) { cine.op.alSaltar(); return; } if (!cine.op.salta) return; M.saltos = (M.saltos || 0) + 1; guarda(); Sonido.calla(); cierraCine(); }
   $('cine').addEventListener('pointerdown', (e) => { e.preventDefault(); Sonido.arranca(); salta(); });
 
-  let nDuelo = floor(Math.random() * 5);
+  // ---- Skins ----
+  // Viste a los dos bandos y vacía lo que ya estuviera dibujado con el traje anterior.
+  let enTienda = false; const mia = () => (Tienda.tiene(aj.skin) ? aj.skin : null);
+  function pon(w, b) { for (const [q, s] of [['w', w], ['b', b]]) if (Skins.viste(q, s || null)) { Sprites.olvida(q); Malla.olvida(q); delete caras[q]; vitrina.horno.vacia(); portada.horno.vacia(); if (P && pantalla === 'juego') pintaHud(); } }
+  // En una partida la skin va con mi color; el rival en línea trae la suya y en la misma pantalla la llevan los dos.
+  function vistePartida() {
+    if (!P || P.modo === 'leccion') { pon(null, null); return; } const s = P.prueba || mia(); if (!P.color) { pon(s, s); return; }
+    const q = P.modo === 'linea' && P.mesa && P.mesa.rival && P.mesa.rival.p.sk, r = Skins.IDS.includes(q) ? q : null; pon(P.color === 'w' ? s : r, P.color === 'w' ? r : s);
+  }
+
+  let nDuelo = floor(Math.random() * 5), nSkin = 0;
   // v: qué remate de los tres; sin decirlo, sale el siguiente de esa pieza para que no se repitan.
-  async function duelo(tA, bA, tV, bV, corto, v) {
-    await vistas([bA + tA + '.side', bV + tV + '.side']); if (v == null) v = M.vR[tA] = ((M.vR[tA] == null ? 2 : M.vR[tA]) + 1) % 3;
-    const o = new Duelo({ tA, bA, tV, bV, v, idioma: aj.idioma, reducido: aj.calma, corto, W, H, dpr: 1, voces: aj.voces, vibra: vibra() }); let visto = false;
+  async function duelo(tA, bA, tV, bV, corto, v, skin) {
+    await vistas([bA + tA + '.side', bV + tV + '.side']); if (v == null && Skins.puesta[bA] && nSkin++ % 2 === 0) skin = Skins.puesta[bA]; if (v == null && !skin) v = M.vR[tA] = ((M.vR[tA] == null ? 2 : M.vR[tA]) + 1) % 3;
+    const o = new Duelo({ tA, bA, tV, bV, v, skin, idioma: aj.idioma, reducido: aj.calma, corto, W, H, dpr: 1, voces: aj.voces, vibra: vibra() }); let visto = false;
     nDuelo = (nDuelo + 1) % 5; Sonido.agacha(0.08); Sonido.golpeMusical('duelo' + (nDuelo + 1), 0.95);
-    await reproduce(o, { salta: true, cada: (t) => { if (t > o.golpe) visto = true; } }); Sonido.cortaGolpe(); Sonido.agacha(1); if (visto) { M.est.remates[tA + v] = 1; celebra(); }
+    await reproduce(o, { salta: true, cada: (t) => { if (t > o.golpe) visto = true; } }); Sonido.cortaGolpe(); Sonido.agacha(1); if (visto && !skin) { M.est.remates[tA + v] = 1; celebra(); }
   }
   const vibra = () => aj.vibra && !!navigator.vibrate, tiembla = (x) => { if (vibra()) try { navigator.vibrate(x); } catch (e) { /* sin vibración */ } };
   async function victoria(bando, motivo, botones) {
@@ -201,7 +213,7 @@
     P = Object.assign({ modo: 'local', juego: j, ucis: [], sans: [], caidas: [], color: null, nivel: 1, reloj: null, fin: null, mesa: null }, o, { juego: j, ucis: [], sans: [], caidas: [] });
     P.reloj = o.reloj ? Object.assign({}, o.reloj) : o.min ? { w: o.min * 60, b: o.min * 60 } : null;
     for (const u of o.ucis || []) { const m = j.deUci(u); if (!m) break; anota(m); }
-    if (P.mesa && P.mesa.min) { const m = P.mesa; P.min = m.min; P.reloj = m.relojDe(m) || { w: m.min * 60, b: m.min * 60 }; P.marca = P.ucis.length ? m.hx || Date.now() : 0; }
+    vistePartida(); if (P.mesa && P.mesa.min) { const m = P.mesa; P.min = m.min; P.reloj = m.relojDe(m) || { w: m.min * 60, b: m.min * 60 }; P.marca = P.ucis.length ? m.hx || Date.now() : 0; }
     if (!P.escena) { M.nEsc = ((M.nEsc || 0) + 1) % Escenas.NOMBRES.length; P.escena = Escenas.NOMBRES[M.nEsc]; } tab.flecha = null; tab.cambio = null; escenario();
     $('juego').classList.toggle('guiada', P.modo === 'leccion'); $('guia').hidden = P.modo !== 'leccion'; if (P.modo === 'leccion') pintaGuia();
     tab.gira = P.color ? P.color === 'b' : P.modo === 'local' && aj.gira ? j.t < 0 : false; tab.sel = -1; tab.destinos = []; tab.cursor = -1;
@@ -598,14 +610,14 @@
   let entrando = false;
   async function entraMesa(o) {
     if (entrando) return; entrando = true; $('lError').textContent = T('conectando'); aj.nombre = Red.limpio($('lNombre').value || aj.nombre, 20); guarda();
-    const m = new Red.Mesa(Object.assign({}, o, { nombre: aj.nombre || T('jugador') })); let ok = false; try { ok = await m.abre(); } catch (e) { console.error(e); } entrando = false;
+    const m = new Red.Mesa(Object.assign({}, o, { nombre: aj.nombre || T('jugador') })); m.sk = mia() || ''; let ok = false; try { ok = await m.abre(); } catch (e) { console.error(e); } entrando = false;
     if (!ok) { $('lError').textContent = T('sinMesa'); if (!$('dLinea').open) { $('dLinea').showModal(); } return; }
     $('lError').textContent = ''; if ($('dLinea').open) $('dLinea').close(); let cae = false; m.alCambio = () => { if (!m.enlace) cae = true; else if (cae) { cae = false; if (P) P.volvio = Date.now(); } alMesa(); }; m.eco = () => { if (P && P.mesa === m) salva(); };
     nueva({ modo: 'linea', mesa: m, color: m.color(), ucis: m.U.slice(), volvio: Date.now() });
   }
   let ofertaVista = '';
   function alMesa() {
-    if (!P || P.modo !== 'linea') return; const m = P.mesa; if (P.color !== m.color() && !P.ucis.length) { P.color = m.color(); tab.gira = P.color === 'b'; tab.fondo = null; }
+    if (!P || P.modo !== 'linea') return; const m = P.mesa; if (P.color !== m.color() && !P.ucis.length) { P.color = m.color(); tab.gira = P.color === 'b'; tab.fondo = null; } vistePartida();
     if (m.rival) { const n = m.nombreDe(otro(P.color)); if (n) P.rival = n; }
     const solo = m.s >= 0 && !m.rival && !P.ucis.length && !P.fin; $('esperaMesa').hidden = !solo; $('codigoMesa').textContent = m.codigo; $('notaMesa').hidden = !(m.T && m.T.tipo === 'sala');
     if (solo && aj.visible) { if (!vest) { const v = (vest = new Red.Vestibulo(() => {})); v.abre({ v: 1, m: m.codigo, n: m.nombre, c: m.c, min: m.min }); } else vest.anuncia(m.codigo, m.nombre, m.c, m.min); } else if (vest) cierraVest();
@@ -647,14 +659,56 @@
   // ---- Vitrina ----
   function textoVitrina() { $('vNombre').textContent = T(vitrina.t); $('vTexto').textContent = T('h' + vitrina.t); $('vRemates').replaceChildren(...DueloKit.COREO[vitrina.t].map((c, v) => { const b = document.createElement('button'), k = document.createElement('b'); b.type = 'button'; k.textContent = c.kanji; k.ariaHidden = 'true'; b.append(k, c.nombre[aj.idioma]); b.onclick = () => verRemate(v); return b; })); for (const b of $('vBando').children) b.ariaPressed = String(b.dataset.v === vitrina.b); $('vTipos').replaceChildren(...[...TIPOS].map((t) => { const b = document.createElement('button'), si = vitrina.t === t; b.ariaPressed = String(si); b.ariaLabel = T(t); b.append(emblema(t, si ? '#fff' : '#13122e')); b.onclick = () => muestra(vitrina.b, t); return b; })); }
   async function muestra(b, t) { clic(); const f = $('vTipos').contains(document.activeElement); await vistas(['front', 'q', 'side', 'back'].map((v) => b + t + '.' + v)); vitrina.elige(b, t, seg()); vitrina.auto = !aj.calma; textoVitrina(); if (pantalla === 'vitrina') mide(); if (f) $('vTipos').children[TIPOS.indexOf(t)].focus(); }
-  $('bPersonajes').onclick = async () => { await muestra(vitrina.b, vitrina.t); ve('vitrina'); }; $('vCerrar').onclick = () => ve('inicio'); for (const b of $('vBando').children) b.onclick = () => muestra(b.dataset.v, vitrina.t);
+  $('bPersonajes').onclick = async () => { pon(mia(), mia()); await muestra(vitrina.b, vitrina.t); ve('vitrina'); }; $('vCerrar').onclick = () => ve('inicio'); for (const b of $('vBando').children) b.onclick = () => muestra(b.dataset.v, vitrina.t);
   async function verRemate(v) { if (cine) return; const L = 'PNBRQ'.replace(vitrina.t, ''); await duelo(vitrina.t, vitrina.b, L[floor(Math.random() * L.length)], otro(vitrina.b), false, v); }
   $('vFinal').onclick = () => { if (!cine) victoria(vitrina.b, 'mate', () => { cierraCine(); Sonido.musica('mus_menu', { v: 0.8 }); }); };
-  $('vIzq').onclick = () => vitrina.gira(-1); $('vDer').onclick = () => vitrina.gira(1);
+  $('vIzq').onclick = () => (enTienda ? otraPieza(-1) : vitrina.gira(-1)); $('vDer').onclick = () => (enTienda ? otraPieza(1) : vitrina.gira(1));
+
+  // ---- Tienda ----
+  // Se ve el traje en movimiento y su remate antes de pagar. Las flechas cambian de pieza; arrastrando se gira.
+  let ts = Catalogo.lista[0], tNota = ''; const retratos = {};
+  const nombreS = (s) => Catalogo.articulo(s).nombre[aj.idioma];
+  function retratoS(s, b) { const k = s + b; if (retratos[k]) return retratos[k]; const a = Object.assign({}, Skins.puesta); Skins.viste(b, s); const c = Vinetas.bando(b); Skins.viste(b, a[b]); return (retratos[k] = c); }
+  function textoTienda() {
+    const tengo = Tienda.tiene(ts), fuera = !tengo && Tienda.enlace(ts), precio = Tienda.precio(ts, aj.idioma), todas = Catalogo.lista.every(Tienda.tiene), c = $('tCompra');
+    $('tNombre').textContent = nombreS(ts); $('tLema').textContent = Catalogo.skins[ts].lema[aj.idioma]; const R = Skins.REMATE[ts]; $('tRemate').firstChild.textContent = R.kanji; const q = document.createElement('small'); q.textContent = T('tRemate'); $('tRemate').lastChild.replaceChildren(q, R.nombre[aj.idioma]);
+    for (const b of $('tBando').children) b.ariaPressed = String(b.dataset.v === vitrina.b);
+    if (!$('tSkins').children.length) $('tSkins').replaceChildren(...Catalogo.lista.map((s) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.s = s; b.onclick = () => { tNota = ''; muestraS(s, vitrina.b, vitrina.t); }; return b; }));
+    for (const b of $('tSkins').children) { const s = b.dataset.s; b.ariaPressed = String(s === ts); b.ariaLabel = nombreS(s); b.title = nombreS(s); b.replaceChildren(retratoS(s, vitrina.b)); b.classList.toggle('mia', Tienda.tiene(s)); }
+    c.hidden = !!fuera; $('tFuera').hidden = !fuera; if (fuera) { $('tFuera').href = fuera; $('tFuera').textContent = T('tComprar', precio); }
+    c.disabled = !tengo && !Tienda.activa; c.textContent = tengo ? T(aj.skin === ts ? 'tQuitar' : 'tPoner') : T(Tienda.activa ? 'tComprar' : 'tPronto', precio); $('tPrueba').hidden = tengo || Tienda.probada(ts);
+    $('tTodas').hidden = todas || !(Tienda.activa || Tienda.enlace('todas')); $('tTodas').textContent = T('tTodas', Tienda.precio('todas', aj.idioma)); $('tNota').textContent = tNota || T(tengo ? 'tMia' : fuera ? 'tExterna' : Tienda.activa ? 'tPago' : 'tCerrada'); cabePronto();
+  }
+  // Las seis caras de la skin elegida: cada pieza es una persona distinta.
+  function pintaPiezas() {
+    const c = $('tPiezas'), k = ts + vitrina.b; if (c.dataset.k !== k) { c.dataset.k = k; vistas(TIPOS.split('').map((t) => vitrina.b + t + '.front')).catch(() => 0); const f = [...c.children].indexOf(document.activeElement); c.replaceChildren(...TIPOS.split('').map((t) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.p = t; b.ariaLabel = b.title = T(t); b.append(Vinetas.pieza(vitrina.b, t)); b.onclick = () => muestraS(ts, vitrina.b, t); return b; })); if (f >= 0) c.children[f].focus(); }
+    for (const b of c.children) b.ariaPressed = String(b.dataset.p === vitrina.t);
+  }
+  async function muestraS(s, b, t) { clic(); ts = s; pon(s, s); await vistas(['front', 'q', 'side', 'back'].map((v) => b + t + '.' + v)); if (ts !== s) return; vitrina.elige(b, t, seg()); vitrina.cambio = seg(); vitrina.auto = !aj.calma; vitrina.quieta = aj.calma; textoTienda(); pintaPiezas(); if (pantalla === 'vitrina') mide(); }
+  async function abreTienda(s) { await muestraS(Catalogo.skins[s] ? s : mia() || ts, vitrina.b, 'K'); ve('vitrina', true); }
+  const otraPieza = (d) => muestraS(ts, vitrina.b, TIPOS[(TIPOS.indexOf(vitrina.t) + d + 6) % 6]);
+  async function compra(a) { clic(); tNota = T('tAbriendo'); textoTienda(); $('tCompra').disabled = true; if (!await Tienda.compra(a, aj.idioma)) { tNota = T('tFalla'); textoTienda(); } }
+  function dialogoCodigo(estado) { const L = Catalogo.lista.filter(Tienda.tiene), C = [...new Set(L.map(Tienda.codigo))]; $('kEstado').textContent = estado || ''; $('kEstado').hidden = !estado; $('kMio').hidden = !C.length; $('kCodigo').value = C.join('\n\n'); $('kError').textContent = ''; $('kTexto').value = ''; if (!$('dCodigo').open) $('dCodigo').showModal(); cabePronto(); }
+  const abiertas = (L) => { aj.skin = L.includes(ts) ? ts : L[0]; tNota = ''; guarda(); };
+  $('bTienda').onclick = () => abreTienda(); $('tCerrar').onclick = () => { clic(); ve('inicio'); }; for (const b of $('tBando').children) b.onclick = () => muestraS(ts, b.dataset.v, vitrina.t);
+  $('tRemate').onclick = async () => { if (cine) return; clic(); const b = vitrina.b, L = 'PNBRQ'.replace(vitrina.t, ''); pon(b === 'w' ? ts : null, b === 'b' ? ts : null); await duelo(vitrina.t, b, L[floor(Math.random() * L.length)], otro(b), false, 0, ts); if (enTienda) pon(ts, ts); };
+  $('tCompra').onclick = () => { if (!Tienda.tiene(ts)) { compra(ts); return; } clic(); aj.skin = aj.skin === ts ? '' : ts; guarda(); textoTienda(); };
+  $('tTodas').onclick = () => { const u = Tienda.enlace('todas'); if (u) window.open(u, '_blank', 'noopener'); else compra('todas'); };
+  $('tPrueba').onclick = () => { clic(); Tienda.prueba(ts); nueva({ modo: 'ia', nivel: aj.nivel, color: vitrina.b, prueba: ts }); };
+  $('tCodigo').onclick = () => { clic(); dialogoCodigo(); }; $('kCerrar').onclick = () => $('dCodigo').close();
+  $('kEntrar').onsubmit = async (e) => { e.preventDefault(); const L = [], t = $('kTexto').value; for (const c of t.split(/(?=M8\.)/)) { const r = await Tienda.canjea(c); if (r) L.push(...r); } if (!L.length) { $('kError').textContent = T('kMalo'); return; } abiertas(L); dialogoCodigo(T('kListo', [...new Set(L)].map(nombreS).join(', '))); Sonido.toca('healing', { v: 0.8 }); if (enTienda) textoTienda(); };
+  $('kCopia').onclick = async () => { const c = $('kCodigo'); try { await navigator.clipboard.writeText(c.value); } catch (e) { c.focus(); c.select(); try { document.execCommand('copy'); } catch (x) { /* queda seleccionado */ } } $('kCopia').textContent = T('copiado'); setTimeout(() => { $('kCopia').textContent = T('kCopia'); }, 1600); };
+  // Al volver de Stripe (?recibo=) o al entrar por un enlace (?tienda=), y repaso de pagos que quedaron a medias.
+  async function vuelveDeCompra() {
+    const q = new URLSearchParams(location.search), id = q.get('recibo'), s = q.get('tienda'); if (id || s) try { history.replaceState(null, '', location.pathname); } catch (e) { /* marco cerrado */ }
+    if (!Tienda.activa && !id) { if (s) await abreTienda(s); return; }
+    for (const r of [...new Set([...(id ? [id] : []), ...Tienda.pendientes])]) { const x = await Tienda.recoge(r); if (x.estado === 'pagado') { ts = x.skins.length === 1 ? x.skins[0] : ts; abiertas(x.skins); await abreTienda(ts); dialogoCodigo(T('kPagado', x.skins.map(nombreS).join(', '))); return; } if (r === id) { await abreTienda(s); dialogoCodigo(T(x.estado === 'devuelto' ? 'kDevuelto' : x.estado === 'pendiente' || x.estado === 'abierto' ? 'kPendiente' : 'kRed')); return; } }
+    if (s) await abreTienda(s);
+  }
   { let q = null; const c = $('cVitrina'); c.addEventListener('pointerdown', (e) => { q = e.clientX; c.setPointerCapture(e.pointerId); }); c.addEventListener('pointermove', (e) => { if (q == null) return; vitrina.gira((e.clientX - q) / 90); q = e.clientX; }); c.addEventListener('pointerup', () => { q = null; }); c.addEventListener('pointercancel', () => { q = null; }); }
 
   // ---- Esquina ----
-  $('eIdioma').onclick = () => { aj.idioma = aj.idioma === 'es' ? 'en' : 'es'; guarda(); traduce(); pintaHud(); if (pantalla === 'vitrina') mide(); };
+  $('eIdioma').onclick = () => { aj.idioma = aj.idioma === 'es' ? 'en' : 'es'; guarda(); traduce(); pintaHud(); if (pantalla === 'vitrina') { if (enTienda) textoTienda(); else textoVitrina(); mide(); } };
   $('eSonido').onclick = () => { aj.mudo = !aj.mudo; Sonido.arranca(); Sonido.mudo(aj.mudo); guarda(); traduce(); };
   $('ePantalla').onclick = () => { try { const q = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); if (q && q.catch) q.catch(() => {}); } catch (e) { /* no permitido en este marco */ } }; if (!document.fullscreenEnabled) $('ePantalla').hidden = true;
 
@@ -669,11 +723,12 @@
   const hot = window.claude && window.claude.hot;
   async function inicia(d) {
     try { await carga(); } catch (e) { console.error(e); $('cargando').querySelector('b').textContent = 'No se pudieron cargar los personajes. Recarga la página.'; return; }
-    if (d && d.partida && !M.partida) M.partida = d.partida; ve('inicio'); requestAnimationFrame(cuadro); if (d && d.partida && d.jugando) continua(d.partida); cargaResto();
+    const mias = Tienda.inicia(); await Promise.race([mias, espera(2)]);
+    if (d && d.partida && !M.partida) M.partida = d.partida; ve('inicio'); mias.then(() => { if (pantalla === 'inicio') pon(mia(), null); return vuelveDeCompra(); }).catch((e) => console.error(e)); requestAnimationFrame(cuadro); if (d && d.partida && d.jugando) continua(d.partida); cargaResto();
   }
   if (hot && hot.snapshot) try { hot.snapshot(() => ({ partida: M.partida || null, jugando: !!(P && /^(ia|claude|local)$/.test(P.modo) && !P.fin) })); } catch (e) { /* opcional */ }
   if (hot && hot.ready) hot.ready(inicia); else inicia(hot && hot.data);
 
   // Acceso para pruebas automáticas.
-  window.JuegoApp = { get P() { return P; }, get cine() { return cine; }, get ocupado() { return ocupado; }, get pantalla() { return pantalla; }, get listo() { return listoTodo; }, tab, aj, nueva, juega, acaba, entraMesa, alMenu, vitrina, repasa, irA, leccion, ofrece, pista, M, get rep() { return rep; }, get baseLista() { return baseLista; }, restante: (b) => restante(b), esperaRival: (x) => { ESPERA_RIVAL = x; }, salta, calidad: () => [FX.hz, FXq, dtMedio] };
+  window.JuegoApp = { get P() { return P; }, get cine() { return cine; }, get ocupado() { return ocupado; }, get pantalla() { return pantalla; }, get listo() { return listoTodo; }, tab, aj, nueva, abreTienda, pon, mia, juega, acaba, entraMesa, alMenu, vitrina, repasa, irA, leccion, ofrece, pista, M, get rep() { return rep; }, get baseLista() { return baseLista; }, restante: (b) => restante(b), esperaRival: (x) => { ESPERA_RIVAL = x; }, salta, calidad: () => [FX.hz, FXq, dtMedio] };
 })();

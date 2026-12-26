@@ -115,7 +115,7 @@
       const { g, X, Y, CA } = this, cl = this.b === 'w', q = this.reducido ? 0.2 : t, hz = 90;
       const z = lerp(1.42, 1, E.saleF(u01(t, 0, 1.5))) + 0.012 * sin(q * 0.5);
       g.save(); g.translate(0, 24 + 6 * sin(q * 0.4)); g.scale(z, z);
-      const cielo = cl ? ['#15307f', '#3f74d8', '#a9d6ff', '#fff3cf'] : ['#10062a', '#3a1670', '#7a3fb0', '#4fe0d2'];
+      const sk = Skins.puesta[this.b], cielo = sk ? [...CA.fondo, '#ffffff'] : cl ? ['#15307f', '#3f74d8', '#a9d6ff', '#fff3cf'] : ['#10062a', '#3a1670', '#7a3fb0', '#4fe0d2'];
       let gr = g.createLinearGradient(0, -Y * 1.3, 0, hz + 60); cielo.forEach((c, i) => gr.addColorStop([0, 0.45, 0.8, 1][i], c)); g.fillStyle = gr; g.fillRect(-X * 1.3, -Y * 1.6, X * 2.6, Y * 3.2);
       // astro y rayos que giran despacio
       const sy = -40; g.fillStyle = cl ? 'rgba(255,250,220,.26)' : 'rgba(110,240,225,.17)'; g.beginPath(); const R = (X + Y) * 1.7; for (let i = 0; i < 18; i++) { const a = (i / 18) * PI * 2 + q * 0.06, w = 0.085; g.moveTo(0, sy); g.lineTo(cos(a - w) * R, sy + sin(a - w) * R); g.lineTo(cos(a + w) * R, sy + sin(a + w) * R); } g.fill();
@@ -133,6 +133,7 @@
       // formación: cada pieza aterriza con su golpe
       const esc = min(1, X / 480, max(0.76, Y / 480)); g.save(); g.translate(0, 300 * (1 - esc) + (esc < 0.9 ? 14 : 0)); g.scale(esc, esc);
       const som = (x, y, r) => { g.fillStyle = 'rgba(8,4,28,.4)'; g.beginPath(); g.ellipse(x, y - 2, r, r * 0.17, 0, 0, 7); g.fill(); };
+      if (sk && t > 0.9) { g.save(); g.translate(0, 280); g.globalAlpha = min(1, (t - 0.9) * 3); Skins.aura(g, this.b, q, 0.3, 480, 0); g.restore(); }   // detrás de todos
       FILA.forEach((f, i) => {
         const k = u01(t, 0.05 + i * 0.09, 0.4 + i * 0.09); if (k <= 0) return; const H = this.horno[f[0] + f[1]], fq = ((q / 2.9 + hash(i)) % 1) * NF, fr = H[floor(fq)] || H.find(Boolean), fs = H[floor(fq)] && H[(floor(fq) + 1) % NF], w = (q / 2.9 + hash(i)) * PI * 2; if (!fr) return;
         const z = t - 0.4 - i * 0.09, gol = z > 0 && !this.reducido ? Math.exp(-6 * z) * cos(18 * z) : 0;
@@ -148,7 +149,7 @@
       }
       g.restore();
       // pétalos (blancas) o brasas (negras)
-      for (let i = 0; i < 46; i++) { const v = 0.05 + 0.07 * hash(i), f = (hash(i + 9) + q * v) % 1, x = ((hash(i + 2) * 2 - 1) * X * 1.2) + sin(q * 1.3 + i) * 40, y = cl ? lerp(-Y * 1.1, Y * 1.1, f) : lerp(Y * 1.1, -Y * 1.1, f), r = 5 + 8 * hash(i + 4); g.save(); g.translate(x, y); g.rotate(q * 1.5 + i); g.globalAlpha = min(1, 5 * f, 5 * (1 - f)) * 0.9; g.beginPath(); if (cl) g.ellipse(0, 0, r, r * 0.5, 0, 0, 7); else FX.poli(g, [0, -r, r * 0.5, 0, 0, r, -r * 0.5, 0]); g.fillStyle = cl ? ['#ffd9e2', '#ffffff', '#f7b6c4'][i % 3] : ['#58e6dc', '#c79bff', '#ffffff'][i % 3]; g.fill(); g.restore(); }
+      if (sk) Skins.lluvia(g, sk, q * 0.8, X, Y, 46, 12); else for (let i = 0; i < 46; i++) { const v = 0.05 + 0.07 * hash(i), f = (hash(i + 9) + q * v) % 1, x = ((hash(i + 2) * 2 - 1) * X * 1.2) + sin(q * 1.3 + i) * 40, y = cl ? lerp(-Y * 1.1, Y * 1.1, f) : lerp(Y * 1.1, -Y * 1.1, f), r = 5 + 8 * hash(i + 4); g.save(); g.translate(x, y); g.rotate(q * 1.5 + i); g.globalAlpha = min(1, 5 * f, 5 * (1 - f)) * 0.9; g.beginPath(); if (cl) g.ellipse(0, 0, r, r * 0.5, 0, 0, 7); else FX.poli(g, [0, -r, r * 0.5, 0, 0, r, -r * 0.5, 0]); g.fillStyle = cl ? ['#ffd9e2', '#ffffff', '#f7b6c4'][i % 3] : ['#58e6dc', '#c79bff', '#ffffff'][i % 3]; g.fill(); g.restore(); }
       g.restore();
       if (!this.reducido) { const f = 1 - u01(t, 0, 0.3); if (f > 0) { g.fillStyle = `rgba(255,255,255,${f})`; g.fillRect(-X, -Y, X * 2, Y * 2); } }
       if (t > 1.1) {
