@@ -2,7 +2,7 @@
 window.TEXTOS = {
   es: {
     titulo: 'CHESS M8', lema: 'Ajedrez donde cada captura es un duelo de anime', cargando: 'Dibujando los ejércitos…',
-    ia: 'Contra la máquina', local: 'Dos jugadores', linea: 'En línea', personajes: 'Personajes', ajustes: 'Ajustes', ayuda: 'Aprender', continuar: 'Continuar partida', volverMesa: 'Volver a la mesa {0}',
+    tIa: 'Máquina', tLocal: '2 jugadores', ia: 'Contra la máquina', local: 'Dos jugadores', linea: 'En línea', personajes: 'Personajes', ajustes: 'Ajustes', ayuda: 'Aprender', continuar: 'Continuar partida', volverMesa: 'Volver a la mesa {0}',
     jugar: 'Jugar', cerrar: 'Cerrar', cancelar: 'Cancelar', bando: 'Tu ejército', blancas: 'Blancas', negras: 'Negras', azar: 'Al azar', nivel: 'Dificultad', n0: 'Aprendiz', n1: 'Escudero', n2: 'Caballero', n3: 'Maestro',
     claude: 'Contra Claude', modelo: 'Modelo', claudeNota: 'Claude mueve sin reloj y gasta de tu propio uso de Claude; la primera vez te pedirá permiso. Si tu cuenta no tiene ese modelo, responderá otro y verás cuál.',
     mFable: 'El más capaz. Puede tardar más en mover.', mOpus: 'Muy capaz, para partidas exigentes.', mSonnet: 'Equilibrio entre capacidad y rapidez.', mHaiku: 'El más rápido y ligero.',
@@ -41,7 +41,7 @@ window.TEXTOS = {
   },
   en: {
     titulo: 'CHESS M8', lema: 'Chess where every capture is an anime duel', cargando: 'Drawing the armies…',
-    ia: 'Versus computer', local: 'Two players', linea: 'Online', personajes: 'Characters', ajustes: 'Settings', ayuda: 'Learn', continuar: 'Resume game', volverMesa: 'Back to table {0}',
+    tIa: 'Computer', tLocal: '2 players', ia: 'Versus computer', local: 'Two players', linea: 'Online', personajes: 'Characters', ajustes: 'Settings', ayuda: 'Learn', continuar: 'Resume game', volverMesa: 'Back to table {0}',
     jugar: 'Play', cerrar: 'Close', cancelar: 'Cancel', bando: 'Your army', blancas: 'White', negras: 'Black', azar: 'Random', nivel: 'Difficulty', n0: 'Apprentice', n1: 'Squire', n2: 'Knight', n3: 'Master',
     claude: 'Versus Claude', modelo: 'Model', claudeNota: 'Claude plays without a clock and uses your own Claude usage; it asks for permission the first time. If your account does not have that model, another one answers and you will see which.',
     mFable: 'The most capable. It can take longer to move.', mOpus: 'Very capable, for demanding games.', mSonnet: 'A balance of capability and speed.', mHaiku: 'The fastest and lightest.',

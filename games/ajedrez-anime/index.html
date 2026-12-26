@@ -20,17 +20,12 @@
 
 <main id="inicio" hidden>
   <h1><span>CHESS</span> <span>M8</span></h1>
-  <p class="lema" data-t="lema"></p>
-  <nav class="menu">
-    <button id="bContinuar" class="losa rojo" hidden data-t="continuar"></button>
-    <button id="bMesa" class="losa rojo" hidden></button>
-    <button id="bIA" class="losa" data-t="ia"></button>
-    <button id="bClaude" class="losa" data-t="claude" hidden></button>
-    <button id="bLocal" class="losa" data-t="local"></button>
-    <button id="bLinea" class="losa" data-t="linea"></button>
-    <div class="dos"><button id="bPersonajes" class="losa baja" data-t="personajes"></button><button id="bLogros" class="losa baja" data-t="logros"></button></div>
-    <div class="dos tres"><button id="bAjustes" class="losa baja" data-t="ajustes"></button><button id="bAyuda" class="losa baja" data-t="ayuda"></button><button id="bCompartir" class="losa baja" data-t="difundir"></button></div>
-  </nav>
+  <div class="menu">
+    <div class="sigue"><button id="bContinuar" hidden data-t="continuar"></button><button id="bMesa" hidden></button></div>
+    <div class="modos" id="modos" role="group"><button id="bIA" data-m="ia" data-t="tIa"></button><button id="bClaude" data-m="claude" hidden>Claude</button><button id="bLocal" data-m="local" data-t="tLocal"></button><button id="bLinea" data-m="linea" data-t="linea"></button></div>
+    <button id="bJugar" class="losa rojo" data-t="jugar"></button>
+    <nav class="util"><button id="bPersonajes" data-i="personajes"></button><button id="bLogros" data-i="logros"></button><button id="bAyuda" data-i="ayuda"></button><button id="bCompartir" data-i="difundir"></button><button id="bAjustes" data-i="ajustes"></button></nav>
+  </div>
 </main>
 
 <section id="juego" hidden>

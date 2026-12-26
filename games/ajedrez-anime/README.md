@@ -13,6 +13,8 @@ node server/servidor.js        # http://localhost:8080 ; otro puerto: node serve
 
 No hay dependencias que instalar (Node 18 o superior). La consola muestra también la dirección para entrar desde otros equipos de tu red.
 
+En el menú se elige rival y se pulsa Jugar; el personaje de la derecha cambia con el rival. En una pantalla táctil también se cambia deslizando.
+
 - **Contra la máquina**: cuatro niveles. La búsqueda corre en un Web Worker.
 - **Contra Claude**: solo aparece cuando el juego se abre como artifact de Claude. Se elige el modelo que mueve las piezas rivales. Cada jugada gasta del uso de Claude de quien juega, y la plataforma pide permiso la primera vez.
 - **Dos jugadores**: en la misma pantalla, con giro automático del tablero.

@@ -30,21 +30,26 @@ dialog .losa:not(.rojo)::before,#vitrina .losa:not(.rojo)::before{background:#e5
 :focus-visible{outline:3px solid var(--oro);outline-offset:3px}
 
 /* Portada */
-#inicio{position:fixed;inset:0;display:grid;align-content:safe center;justify-items:center;gap:14px;padding:56px 16px 20px;overflow-y:auto}
-h1{font:400 clamp(52px,8.4vw,112px)/.92 var(--rotulo);color:#fff;text-align:center;transform:rotate(-4deg);paint-order:stroke fill;-webkit-text-stroke:clamp(10px,1.5vw,20px) var(--tinta);filter:drop-shadow(0 8px 0 var(--rojo))}
-h1 span{display:block}
-.lema{color:#fff;font-weight:900;font-size:17px;text-align:center;text-wrap:balance;paint-order:stroke fill;-webkit-text-stroke:5px var(--tinta);margin:6px 0 4px}
-.menu{display:grid;gap:9px;width:min(340px,100%)}.menu .dos{display:grid;grid-template-columns:1fr 1fr;gap:9px}.menu .dos .losa{padding-inline:12px}
-/* Con poca altura, los modos van de dos en dos para que el título no choque con la esquina */
-@media(max-height:900px){.menu{grid-template-columns:1fr 1fr;width:min(460px,100%)}.menu>.losa{padding-inline:14px;font-size:16px}.menu .dos,.menu .rojo,#bClaude[hidden]~#bLinea{grid-column:1/-1}.menu:has(#bContinuar:not([hidden])):has(#bMesa:not([hidden])) .rojo{grid-column:auto}}
-@media(max-height:600px) and (max-aspect-ratio:1/1){.lema{display:none}}
-@media(max-aspect-ratio:1/1){#inicio{display:flex;flex-direction:column;align-items:center;gap:0;padding-top:66px;padding-bottom:max(18px,3vh)}h1{font-size:min(13.4vw,92px);-webkit-text-stroke-width:clamp(8px,2.4vw,18px);white-space:nowrap}h1 span{display:inline-block}.lema{margin:max(18px,3.2vw) 0 0}.menu{margin-top:auto;translate:0 0}.menu::before{content:'';grid-column:1/-1;height:6px}}
-@media(max-height:620px) and (min-aspect-ratio:1/1){#inicio{padding-block:12px;gap:8px}h1{font-size:44px;margin-bottom:26px}h1 span{display:inline}.lema{display:none}.losa{min-height:44px;padding-block:7px}.menu{width:min(408px,56vw)}.menu>.losa,.menu .dos .losa{font-size:14.5px;padding-inline:8px}}
+/* --z deshace el aumento de letra del sistema en el rótulo; --k encoge una fila que no cabe (app.js, encaja) */
+#inicio{position:fixed;inset:0;display:flex;flex-direction:column;padding:16px 20px max(12px,env(safe-area-inset-bottom));overflow-y:auto;color:#fff;touch-action:pan-y}
+h1{font:400 calc(clamp(24px,7.4vmin,46px)/var(--z,1))/.86 var(--rotulo);width:fit-content;flex:none}
+h1 span{display:block}h1 span+span{font-size:2.42em;margin-left:-.03em}
+.menu{width:min(420px,100%);margin:auto auto 0;display:grid;gap:12px}
+.menu button:not(.losa){border:0;background:none;color:#c9c4ea;font-weight:700;white-space:nowrap;padding:0;min-width:44px;flex:none}
+.sigue{display:flex;flex-wrap:wrap;justify-content:center;gap:0 24px}.sigue:not(:has(button:not([hidden]))){display:none}.menu .sigue button{color:#fff;min-height:44px;font-size:15px;text-decoration:underline;text-decoration-color:var(--oro);text-decoration-thickness:2px;text-underline-offset:6px}
+.modos{display:flex;justify-content:space-between;gap:.8em;font-size:calc(17px*var(--k,1))}.modos button{position:relative;min-height:48px;font-size:1em;transition:color .16s}
+.modos button::after{content:"";position:absolute;left:0;right:0;bottom:5px;height:4px;background:var(--rojo);transform:skewX(-30deg) scaleX(0);transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+.menu .modos button[aria-pressed=true]{color:#fff;font-weight:900}.modos button[aria-pressed=true]::after{transform:skewX(-30deg)}
+#bJugar{min-height:60px;font:400 24px/1.1 var(--rotulo)}
+.util{display:flex;justify-content:space-between;gap:.6em;font-size:calc(12.5px*var(--k,1))}.util button{display:grid;justify-items:center;align-content:center;gap:4px;min-height:52px;font-size:1em}.util canvas{width:24px;height:24px}
+@media(hover:hover){.menu button:not(.losa):hover{color:#fff}}
+@media(max-height:480px){#inicio{padding-block:10px 6px}.menu{gap:4px}#bJugar{min-height:46px;font-size:19px}.modos button{min-height:44px}.util button{grid-auto-flow:column;gap:6px;min-height:44px}.util canvas{width:18px;height:18px}.menu{width:min(520px,72vw)}}
 
 /* Esquina */
-#esquina{position:fixed;z-index:20;top:10px;right:10px;display:flex;gap:6px;align-items:center;--claude-color:#fff;--claude-background:#13122ecc}
+#esquina{position:fixed;z-index:20;top:10px;right:10px;display:flex;gap:2px;align-items:center;--claude-color:#fff;--claude-background:#13122ecc}
 .ico{width:44px;height:44px;padding:0;border:0;border-radius:50%;background:#13122ecc;color:#fff;display:grid;place-items:center;font-weight:900;font-size:14px}
 .ico canvas,.acciones canvas,.flecha canvas{width:24px;height:24px}
+body[data-pantalla=inicio] .ico{background:none;text-shadow:0 0 5px var(--tinta)}
 @media(hover:hover){.ico:hover{background:var(--rojo)}}
 body[data-pantalla=juego] #esquina #eIdioma,body[data-pantalla=juego] #esquina claude-share,body[data-pantalla=juego] #esquina claude-people{display:none!important}
 
@@ -99,7 +104,6 @@ body[data-pantalla=juego] #esquina #eIdioma,body[data-pantalla=juego] #esquina c
   .acciones{gap:4px}.acciones button{min-height:44px;font-size:11.5px;padding:2px}.acciones canvas{width:20px;height:20px}
   #aviso,#esperaMesa{left:calc((100vw - 236px)/2)}#esperaMesa{padding:12px;gap:8px;max-height:96vh;overflow:auto}#esperaMesa strong{font-size:40px}#esperaMesa .nota{display:none}
   #vitrina .texto{padding:4px 16px 12px;border-top:54px solid var(--papel);gap:8px;justify-content:flex-start}#vitrina h2{font-size:30px}#vitrina p{font-size:14.5px;line-height:1.35}
-  #inicio h1{font-size:38px;margin-bottom:12px}
   #globo{right:8px;top:124px;width:220px;padding:7px 9px;gap:6px;font-size:13.5px;line-height:1.25}#globo .fila{flex-wrap:nowrap}#globo .losa{flex:auto;font-size:12.5px;line-height:1.1;padding:4px 12px}#globo .rojo{flex:none}
   dialog form>.fila:last-child{position:sticky;bottom:0;margin:0 -20px -20px;padding:8px 20px;background:var(--papel)}
 }
@@ -170,12 +174,13 @@ input[type=range]{width:100%;height:32px;accent-color:var(--rojo)}input[type=che
 #lMesas{list-style:none;margin:0;padding:0;display:grid;gap:6px}#lMesas li{display:flex;align-items:center;gap:10px;justify-content:space-between;background:#efe8d7;padding:6px 6px 6px 12px;font-weight:700}#lMesas li.nada{background:none;padding:0;font-weight:500;color:var(--gris)}#lMesas b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #coronas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#coronas button{border:0;padding:6px 2px 8px;background:#e5ddc9;font-weight:900;display:grid;justify-items:center}#coronas canvas{width:100%;height:auto}@media(hover:hover){#coronas button:hover{background:var(--oro)}}
 #hEmblemas{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;text-align:center;font-weight:700;font-size:13px}#hEmblemas canvas{width:44px;height:44px;margin:auto}
-.menu .tres{grid-template-columns:repeat(3,1fr)}.menu .dos.tres .losa{padding-inline:6px}.losa.oro::before{background:var(--oro)!important}a.losa{display:grid;place-items:center;text-decoration:none}
+.losa.oro::before{background:var(--oro)!important}a.losa{display:grid;place-items:center;text-decoration:none}
 .opciones.temas{grid-auto-flow:row;grid-template-columns:repeat(4,1fr)}.temas button{display:grid;gap:4px;justify-items:center;padding:5px 4px 6px;font-size:14px}.temas canvas{width:100%;max-width:96px;height:auto;display:block}
 #sHay,#sJuego,#sElige,#sHace,#sListo{display:grid;gap:12px;min-width:0}#sHay[hidden],#sElige[hidden],#sHace[hidden],#sListo[hidden]{display:none}#sJuego{border-top:2px solid #e5ddc9;padding-top:14px}#sPara{margin-top:6px}
 #sLienzo{display:grid;justify-items:center}#sLienzo canvas,#sVe{max-width:100%;max-height:38vh;background:var(--tinta);display:block;margin:auto}#sVe{width:100%;aspect-ratio:16/9}#sVe.alto{width:auto;height:44vh;max-height:44vh;aspect-ratio:9/16}#sBarra{width:100%;height:14px;accent-color:var(--rojo)}
 .redes{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:8px}.redes .losa{padding-inline:10px}textarea{width:100%;padding:10px 12px;border:2px solid var(--tinta);border-radius:0;background:#fff;color:var(--tinta);font:500 16px/1.4 inherit;font-family:inherit;resize:vertical}
 #oPartidas .par{display:flex;gap:6px}#oPartidas .sola{padding-inline:12px}#oPartidas .sola canvas{width:22px;height:22px;filter:invert(1)}
-@media(max-width:360px){.menu .dos.tres .losa{font-size:13.5px}}
 @media(prefers-reduced-motion:reduce){*,::before{animation-duration:.01s!important;transition-duration:.01s!important}#aviso.va{animation:quieto 1.1s both!important}}
 @keyframes quieto{0%,80%{opacity:1}100%{opacity:0}}
+/* Letra del sistema agrandada en pantallas estrechas: estas filas no pueden crecer del todo sin cortarse */
+@media(max-width:400px){.opciones button{font-size:calc(14.5px*min(1,1.04/var(--z,1)))}.opciones.temas button{font-size:calc(14px*min(1,1.04/var(--z,1)))}#oTabla{font-size:calc(13.5px*min(1,1/var(--z,1)))}.acciones button,.acciones[data-n="7"] button{font-size:calc(10.5px*min(1,1.02/var(--z,1)))}}

@@ -8,7 +8,7 @@
 
   // ---- Memoria del dispositivo ----
   const M = (() => { try { return JSON.parse(localStorage.getItem(CLAVE)) || {}; } catch (e) { return {}; } })();
-  const aj = Object.assign({ idioma: /^es/i.test(navigator.language || 'es') ? 'es' : 'en', duelos: calma ? 1 : 2, mus: 60, fx: 90, mudo: false, emblemas: true, calma, gira: true, nivel: 1, bando: 'w', reloj: 0, nombre: '', visible: true, modelo: 'claude-opus-5-6', voces: true, vibra: true, vista: 'auto', escena: 'auto', tema: 'marmol', formato: 'v', largo: 'corto', relojL: 0, reac: true }, M.ajustes || {});
+  const aj = Object.assign({ idioma: /^es/i.test(navigator.language || 'es') ? 'es' : 'en', duelos: calma ? 1 : 2, mus: 60, fx: 90, mudo: false, emblemas: true, calma, gira: true, nivel: 1, bando: 'w', reloj: 0, nombre: '', visible: true, modelo: 'claude-opus-5-6', voces: true, vibra: true, vista: 'auto', escena: 'auto', tema: 'marmol', formato: 'v', largo: 'corto', relojL: 0, reac: true, rival: 'ia' }, M.ajustes || {});
   aj.modelo = Claude.modelo(aj.modelo).id; M.est = Logros.limpia(M.est); for (const k of ['logros', 'vR']) if (!M[k] || typeof M[k] !== 'object') M[k] = {}; if (!Array.isArray(M.partidas)) M.partidas = [];
   const guarda = () => { M.ajustes = aj; try { localStorage.setItem(CLAVE, JSON.stringify(M)); } catch (e) { /* sin almacenamiento */ } };
   const T = (k, ...a) => (TEXTOS[aj.idioma][k] || TEXTOS.es[k] || k).replace(/\{(\d)\}/g, (_, i) => a[i]);
@@ -30,6 +30,9 @@
     completa: (g) => { for (const [x, y, a, b] of [[4, 4, 1, 1], [20, 4, -1, 1], [4, 20, 1, -1], [20, 20, -1, -1]]) { g.moveTo(x + a * 5, y); g.lineTo(x, y); g.lineTo(x, y + b * 5); } },
     difundir: (g) => { g.moveTo(8.6, 10.7); g.lineTo(15.4, 7.1); g.moveTo(8.6, 13.3); g.lineTo(15.4, 16.9); for (const [x, y] of [[6, 12], [18, 5.8], [18, 18.2]]) { g.moveTo(x + 2.8, y); g.arc(x, y, 2.8, 0, 7); } },
     compartir: (g) => { g.moveTo(12, 15); g.lineTo(12, 3.5); g.moveTo(7.8, 7.5); g.lineTo(12, 3.5); g.lineTo(16.2, 7.5); g.moveTo(5, 12); g.lineTo(5, 20); g.lineTo(19, 20); g.lineTo(19, 12); },
+    personajes: (g) => { g.moveTo(5, 13); g.lineTo(5, 11); g.arc(12, 11, 7, Math.PI, 2 * Math.PI); g.lineTo(19, 19); g.lineTo(14.5, 21); g.lineTo(14.5, 13); g.lineTo(5, 13); g.lineTo(5, 19); g.lineTo(9.5, 21); g.lineTo(9.5, 13); g.moveTo(12, 4); g.lineTo(12, 9); },
+    logros: (g) => { g.moveTo(7, 4); g.lineTo(17, 4); g.lineTo(17, 9); g.arc(12, 9, 5, 0, Math.PI); g.closePath(); g.moveTo(7, 6); g.lineTo(3.5, 6); g.quadraticCurveTo(3.5, 11, 7.6, 11.4); g.moveTo(17, 6); g.lineTo(20.5, 6); g.quadraticCurveTo(20.5, 11, 16.4, 11.4); g.moveTo(12, 14); g.lineTo(12, 20); g.moveTo(8, 20); g.lineTo(16, 20); },
+    ayuda: (g) => { g.moveTo(12, 7); g.quadraticCurveTo(8, 4, 3.5, 5); g.lineTo(3.5, 18); g.quadraticCurveTo(8, 17, 12, 20); g.quadraticCurveTo(16, 17, 20.5, 18); g.lineTo(20.5, 5); g.quadraticCurveTo(16, 4, 12, 7); g.lineTo(12, 20); },
     pista: (g) => { g.arc(12, 9.5, 5.5, 0.75 * Math.PI, 2.25 * Math.PI); g.lineTo(15, 16.5); g.lineTo(9, 16.5); g.closePath(); g.moveTo(9.5, 20.5); g.lineTo(14.5, 20.5); },
     repasar: (g) => { g.moveTo(5, 5); g.lineTo(5, 19); g.lineTo(19, 19); g.moveTo(7.5, 14); g.lineTo(11, 10); g.lineTo(14, 13); g.lineTo(19, 6.5); },
     reaccionar: (g) => { g.moveTo(4, 5); g.lineTo(20, 5); g.lineTo(20, 16); g.lineTo(12, 16); g.lineTo(8, 20); g.lineTo(8, 16); g.lineTo(4, 16); g.closePath(); g.moveTo(8, 10.5); g.lineTo(16, 10.5); },
@@ -81,7 +84,13 @@
     if (cine) mideCine();
   }
   // Hueco entre el título y los botones, donde se ven los reyes.
-  function zonaReyes() { const l = $('inicio').querySelector('.lema'), a = (l.offsetParent ? l : document.querySelector('h1')).getBoundingClientRect().bottom, b = document.querySelector('.menu').getBoundingClientRect().top; portada.zona = b - a > 60 ? { a: a + 8, b: b - 8 } : null; }
+  function zonaReyes() { encaja(); const a = document.querySelector('h1').getBoundingClientRect().bottom, b = document.querySelector('.menu').getBoundingClientRect().top; portada.zona = b - a > 60 ? { a: a + 8, b } : null; portada.suelo = b; }
+  // Android puede agrandar la letra de la página: el rótulo mantiene su tamaño y las filas que no quepan se encogen lo justo.
+  const regla = document.createElement('span'); regla.textContent = 'CHESS M8 CHESS M8'; regla.style.cssText = 'position:fixed;left:-3000px;top:0;visibility:hidden;white-space:nowrap;font:700 40px/1 sans-serif'; regla.ariaHidden = 'true'; document.body.append(regla);
+  function encaja() {
+    gc.save(); gc.font = '700 40px sans-serif'; const z = regla.offsetWidth / gc.measureText(regla.textContent).width; gc.restore(); document.documentElement.style.setProperty('--z', z > 0.5 && z < 4 ? z.toFixed(3) : 1);
+    for (const f of document.querySelectorAll('.modos,.util')) { f.style.setProperty('--k', 1); for (let i = 0; i < 3 && f.scrollWidth > f.clientWidth + 2; i++) f.style.setProperty('--k', (f.style.getPropertyValue('--k') * f.clientWidth / f.scrollWidth * 0.985).toFixed(3)); }
+  }
   function mideCine() { const d = min(D, Math.sqrt(2.3e6 * FXq / (W * H))), c = $('cine'); cine.d = max(0.6, d); c.width = round(W * cine.d); c.height = round(H * cine.d); cine.o.mide(W, H, cine.d); }
   let FXq = 1;                                                     // calidad de las cinemáticas: baja sola si el equipo no llega
 
@@ -264,7 +273,7 @@
     let r = null, code = ''; try { r = await Claude.juega(P.juego, P.sans.map((s) => s[1]), { modelo: P.modelo, idioma: aj.idioma, signal: ac.signal }); } catch (e) { code = (e && e.code) || 'otro'; } clearTimeout(lento);
     await espera(max(0, 0.55 - (seg() - t))); if (!vale()) return; aborta = null; globo('');
     if (code) {
-      P.pensando = false; P.atasco = true; pintaHud(); const no = Claude.negado(code); if (no) $('bClaude').hidden = true;
+      P.pensando = false; P.atasco = true; pintaHud(); const no = Claude.negado(code); if (no) { $('bClaude').hidden = true; pintaModos(); }
       globo(T(no ? 'cPermiso' : code === 'rate_limited' ? 'cLimite' : code === 'session_expired' ? 'cSesion' : 'cFallo'), no ? [['maqJuega', () => relevo(true)]] : [['reintentar', () => { if (P && !P.fin && P.ucis.length === n) piensaClaude(); }], ['maqJuega', () => relevo()]]); return;
     }
     const real = Claude.nombre(r.aplicado), pedido = Claude.modelo(P.modelo).nombre, cambio = real && real !== pedido && P.real !== real; if (real) P.real = real;
@@ -526,7 +535,8 @@
     const ul = $('lMesas'); if (!L.length) { const li = document.createElement('li'); li.className = 'nada'; li.textContent = T(n == null ? 'buscando' : 'ninguna'); ul.replaceChildren(li); return; }
     ul.replaceChildren(...L.map((m) => { const li = document.createElement('li'), b = document.createElement('b'), x = document.createElement('button'); b.textContent = (m.nombre || T('jugador')) + ' · ' + m.codigo + (m.min ? ' · ' + T('min', m.min) : ''); x.type = 'button'; x.className = 'losa baja'; x.textContent = T('entrar'); x.onclick = () => entraMesa({ codigo: m.codigo }); li.append(b, x); return li; }));
   }
-  $('bLinea').onclick = async () => {
+  const ABRE = {};                                             // qué hace Jugar con cada rival del menú
+  ABRE.linea = async () => {
     abreD('dLinea').then(() => { if (!P) cierraVest(); }); $('lNombre').value = aj.nombre; $('lVisible').checked = aj.visible; $('lError').textContent = ''; $('lCon').hidden = !Red.posible(); $('lSinRed').hidden = Red.posible(); if (!Red.posible()) return; listaMesas([]);
     cierraVest(); const v = (vest = new Red.Vestibulo(listaMesas)); if (!(await v.abre()) && vest === v) { vest = null; $('lCon').hidden = true; $('lSinRed').hidden = false; }
   };
@@ -568,12 +578,19 @@
   $('bSalirMesa').onclick = () => { M.mesa = null; const m = P.mesa; m.cierra(); P.mesa = null; P.modo = 'local'; P.ucis = []; alMenu(); };
 
   // ---- Portada ----
-  function menuInicio() { const p = M.partida, m = M.mesa && Date.now() - M.mesa.hora < 864e5 ? M.mesa : null; $('bContinuar').hidden = !p; $('bMesa').hidden = !m; if (m) $('bMesa').textContent = T('volverMesa', m.codigo); zonaReyes(); }
-  $('bIA').onclick = async () => { if ((await abreD('dIA')) !== 'si') return; nueva({ modo: 'ia', color: aj.bando === 'x' ? (Math.random() < 0.5 ? 'w' : 'b') : aj.bando, nivel: aj.nivel, min: aj.reloj }); };
-  $('bLocal').onclick = async () => { $('oGira').checked = aj.gira; const r = await abreD('dLocal'); aj.gira = $('oGira').checked; guarda(); if (r === 'si') nueva({ modo: 'local', min: aj.reloj }); };
+  // Se elige rival abajo y la figura de la derecha cambia con él; Jugar abre sus opciones.
+  const RIVAL = { ia: 'R', claude: 'B', local: 'K', linea: 'N' }, modos = () => [...$('modos').children].filter((b) => !b.hidden), modo = () => (modos().find((b) => b.dataset.m === aj.rival) || $('bIA')).dataset.m;
+  function pintaModos() { const m = modo(); for (const b of $('modos').children) b.ariaPressed = String(b.dataset.m === m); portada.elige(RIVAL[m], seg(), aj.calma); vista('b' + RIVAL[m] + '.q').catch(() => {}); if (pantalla === 'inicio') zonaReyes(); }
+  function eligeModo(m) { if (m === modo()) return; aj.rival = m; guarda(); clic(); pintaModos(); }
+  for (const b of $('modos').children) b.onclick = () => eligeModo(b.dataset.m);
+  $('bJugar').onclick = () => ABRE[modo()]();
+  { let x0 = null, y0 = 0; const z = $('inicio'); z.addEventListener('pointerdown', (e) => { x0 = e.target.closest('button') ? null : e.clientX; y0 = e.clientY; }); z.addEventListener('pointerup', (e) => { const d = x0 == null ? 0 : e.clientX - x0; x0 = null; if (Math.abs(d) < 50 || Math.abs(e.clientY - y0) > Math.abs(d)) return; const L = modos(), i = L.findIndex((b) => b.dataset.m === modo()); eligeModo(L[(i + (d < 0 ? 1 : L.length - 1)) % L.length].dataset.m); }); }
+  function menuInicio() { const p = M.partida, m = M.mesa && Date.now() - M.mesa.hora < 864e5 ? M.mesa : null; $('bContinuar').hidden = !p; $('bMesa').hidden = !m; if (m) $('bMesa').textContent = T('volverMesa', m.codigo); pintaModos(); }
+  ABRE.ia = async () => { if ((await abreD('dIA')) !== 'si') return; nueva({ modo: 'ia', color: aj.bando === 'x' ? (Math.random() < 0.5 ? 'w' : 'b') : aj.bando, nivel: aj.nivel, min: aj.reloj }); };
+  ABRE.local = async () => { $('oGira').checked = aj.gira; const r = await abreD('dLocal'); aj.gira = $('oGira').checked; guarda(); if (r === 'si') nueva({ modo: 'local', min: aj.reloj }); };
   $('bContinuar').onclick = () => { const p = M.partida; if (p) continua(p); };
-  $('bClaude').onclick = async () => { if ((await abreD('dClaude')) !== 'si') return; nueva({ modo: 'claude', color: aj.bando === 'x' ? (Math.random() < 0.5 ? 'w' : 'b') : aj.bando, modelo: aj.modelo }); };
-  Claude.disponible().then((si) => { $('bClaude').hidden = $('aClaude').hidden = !si; });
+  ABRE.claude = async () => { if ((await abreD('dClaude')) !== 'si') return; nueva({ modo: 'claude', color: aj.bando === 'x' ? (Math.random() < 0.5 ? 'w' : 'b') : aj.bando, modelo: aj.modelo }); };
+  Claude.disponible().then((si) => { $('bClaude').hidden = $('aClaude').hidden = !si; pintaModos(); });
   $('bAyuda').onclick = () => abreD('dAyuda');
 
   // ---- Vitrina ----

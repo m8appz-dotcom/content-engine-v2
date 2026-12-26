@@ -27,8 +27,10 @@
   const pon = (g, f, dx) => { if (f.sx != null) g.drawImage(f.c, f.sx, f.sy, f.w, f.h, f.x0 - 415 + dx, f.y0, f.w / f.e, f.h / f.e); else g.drawImage(f.c, f.x - 415 + dx, f.y - f.pie, f.w, f.h); };
   const cocido = (horno, id, e, f) => { const h = horno.pide(id, e, f, 4.5); return h && Object.assign({ pie: id.endsWith('side') ? Figura.RIG[id[1]].pie : Sprites.PIE[id[1]] }, h); };
 
+  const TALLA = { K: 1150, R: 1235, B: 985, N: 1195 };                                // de los pies a la cabeza, para que las caras queden a la misma altura
   class Portada {
-    constructor(c) { this.c = c; this.g = c.getContext('2d'); this.horno = new Horno(); }
+    constructor(c) { this.c = c; this.g = c.getContext('2d'); this.horno = new Horno(); this.r = this.r0 = 'K'; this.tc = -9; }
+    elige(r, t, quieto) { if (r === this.r) return; this.r0 = this.r; this.r = r; this.tc = quieto ? -9 : t; }
     mide(w, h, dpr) { this.w = w; this.h = h; this.dpr = dpr; this.c.width = round(w * dpr); this.c.height = round(h * dpr); }
     lado(b, t) {                                                                      // medio cielo de cada reino
       const { g, w, h } = this, cl = b === 'w', m = cl ? 1 : -1, R = (w + h) * 1.1, cx = w * (cl ? 0.24 : 0.76), cy = h * 0.52;
@@ -43,17 +45,21 @@
       const { g, w, h, dpr } = this, alta = h > w * 1.05, q = E.saleF(u01(entra, 0, 0.6));
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       // zona: hueco libre entre el título y los botones; en vertical los reyes llenan ese hueco de la corona a la cintura
-      const z = this.zona, kf = max(0.12, alta ? min(w / 640, (z ? z.b - z.a : h * 0.4) / 600) : min(h / 1010, w / 1500)), pie = alta ? (z ? z.a : h * 0.2) + 1165 * kf : h * 0.56 + 660 * kf;
+      const z = this.zona, kf = max(0.12, alta ? min(w / 600, (z ? z.b - z.a + 90 : h * 0.4) / 640) : min(h / 1010, w / 1500));
+      // relevo del rival: el anterior sale por su lado y entra el nuevo
+      const u = t - this.tc, sale = u < 0.15, listo = Trazos.VISTAS['b' + this.r + '.q'], rival = sale ? this.r0 : listo ? this.r : 'K', dr = sale ? u / 0.15 : 1 - E.saleF(u01(u, 0.15, 0.5));
       for (const b of ['w', 'b']) {
-        const m = b === 'w' ? 1 : -1, fa = t + (b === 'w' ? 0 : 1.6), e = min(1, kf * dpr); g.save(); this.corta(b); g.clip(); this.lado(b, t);
+        const T = b === 'w' ? 'K' : rival, m = b === 'w' ? 1 : -1, pie = (alta ? (z ? z.a : h * 0.2) + 1150 * kf : h * 0.56 + 660 * kf) + (TALLA[T] - 1150) * kf, fa = t + (b === 'w' ? 0 : 1.6), e = min(1, kf * dpr); g.save(); this.corta(b); g.clip(); this.lado(b, t);
         // Mece el cuerpo entero y lo gira un poco a cada lado: así se le ve el volumen.
-        const S = Malla.lote([{ b, t: 'K', th: Malla.angulo('K', 'q') + 0.2 * sin(fa * 0.55), e, tuerce: 0.1 * sin(fa * 0.55 + 0.7), fn: (v) => Figura.vida('K', v, fa, b === 'w' ? 0.1 : 0.6, 1.15) }], true), f = (S && S[0]) || cocido(this.horno, b + 'K.q', e, fa / 3.4);
-        if (f) { const x = w / 2 - m * (alta ? w * 0.25 : max(w * 0.3, 210 * kf)) - m * (1 - q) * w * 0.6; g.save(); g.translate(x, pie); g.scale(m * kf, kf); g.globalAlpha = 0.24; pon(g, f, -50 - 10 * sin(fa * 0.9)); g.globalAlpha = 1; pon(g, f, 0); g.restore(); }
+        const S = Malla.lote([{ b, t: T, th: Malla.angulo(T, 'q') + 0.2 * sin(fa * 0.55), e, tuerce: 0.1 * sin(fa * 0.55 + 0.7), fn: (v) => Figura.vida(T, v, fa, b === 'w' ? 0.1 : 0.6, 1.15) }], true), f = (S && S[0]) || cocido(this.horno, b + T + '.q', e, fa / Figura.PERIODO[T]);
+        if (f) { const x = w / 2 - m * (alta ? w * 0.25 : max(w * 0.25, 210 * kf)) - m * ((1 - q) + (b === 'b' ? dr : 0)) * w * 0.6; g.save(); g.translate(x, pie); g.scale(m * kf, kf); g.globalAlpha = 0.24; pon(g, f, -50 - 10 * sin(fa * 0.9)); g.globalAlpha = 1; pon(g, f, 0); g.restore(); }
         g.restore();
       }
       g.save(); this.corta('w'); g.restore(); const kk = min(70, w * 0.11), x = w / 2, a = 5 + 2 * sin(t * 2.2);
       poli(g, [x + kk - a, -2, x + kk + a, -2, x - kk + a, h + 2, x - kk - a, h + 2]); g.fillStyle = '#fff'; g.fill();
       for (let i = 0; i < 26; i++) { const f = (hash(i + 9) + t * (0.03 + 0.05 * hash(i))) % 1, px = hash(i + 2) * w + sin(t + i) * 24, cl = px < w / 2, y = cl ? f * h : h - f * h, r = 3 + 5 * hash(i + 4); g.save(); g.translate(px, y); g.rotate(t + i); g.globalAlpha = min(1, 6 * f, 6 * (1 - f)) * 0.85; g.fillStyle = cl ? (i % 2 ? '#ffffff' : '#ffd0da') : i % 2 ? '#5fe3d8' : '#cda8ff'; g.beginPath(); if (cl) g.ellipse(0, 0, r, r * 0.5, 0, 0, 7); else poli(g, [0, -r, r * 0.5, 0, 0, r, -r * 0.5, 0]); g.fill(); g.restore(); }
+      if (this.suelo && !alta) { const ry = h - this.suelo + 70; g.save(); g.translate(w / 2, h); g.scale(min(w * 0.5, 520) / ry, 1); const gr = g.createRadialGradient(0, 0, ry * 0.45, 0, 0, ry * 1.25); gr.addColorStop(0, 'rgba(19,18,46,.96)'); gr.addColorStop(0.55, 'rgba(19,18,46,.86)'); gr.addColorStop(1, 'rgba(19,18,46,0)'); g.fillStyle = gr; g.fillRect(-w * 2, -h, w * 4, h); g.restore(); }
+      else if (this.suelo) { const y = this.suelo, gr = g.createLinearGradient(0, y - min(130, h * 0.2), 0, y + 40); gr.addColorStop(0, 'rgba(19,18,46,0)'); gr.addColorStop(0.55, 'rgba(19,18,46,.72)'); gr.addColorStop(1, 'rgba(19,18,46,.96)'); g.fillStyle = gr; g.fillRect(0, y - 200, w, h - y + 200); }
       this.horno.trabaja(7);
     }
   }
