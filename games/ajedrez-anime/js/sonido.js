@@ -32,6 +32,8 @@
     }
     return bufs[n];
   }
+  // Añade un sonido calculado en el momento (las voces): muestras mono, frecuencia, ganancia y pico.
+  function registra(n, y, fm, g, p) { if (!ctx) return; const b = ctx.createBuffer(1, y.length, fm); b.getChannelData(0).set(y); bufs[n] = b; M[n] = { g, p, d: y.length / fm }; }
   // Carga todos los efectos en segundo plano tras el primer toque.
   async function precarga() { arranca(); if (!ctx) return; const L = Object.keys(M); for (let i = 0; i < L.length; i += 6) await Promise.all(L.slice(i, i + 6).map(carga)); }
 
@@ -103,7 +105,7 @@
   });
 
   window.Sonido = {
-    arranca, precarga, toca, calla, musica, agacha, golpeMusical, cortaGolpe,
+    arranca, precarga, registra, toca, calla, musica, agacha, golpeMusical, cortaGolpe,
     precargaMusica: (L) => L.forEach(pista),
     volumen(fx, mus) { if (fx != null) volFx = fx; if (mus != null) volMus = mus; aplica(); mezcla(); },
     mudo(v) { if (v == null) return mudo; mudo = v; aplica(); mezcla(); return mudo; },

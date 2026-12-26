@@ -1,6 +1,6 @@
 # Jaque Mortal
 
-Ajedrez 2D con dos ejércitos de anime. Cada captura abre un duelo de unos 3,5 segundos con el remate propio de la pieza que ataca, y el jaque mate termina con el desfile del bando ganador.
+Ajedrez 2D con dos ejércitos de anime. Cada captura abre un duelo de unos 3,5 segundos con un remate de la pieza que ataca (hay tres por pieza y se van turnando), y el jaque mate termina con el desfile del bando ganador.
 
 Los personajes son código: cada módulo de `personajes/` guarda curvas y colores que se dibujan en un `<canvas>`. El juego no carga imágenes ni SVG.
 
@@ -16,16 +16,21 @@ No hay dependencias que instalar (Node 18 o superior). La consola muestra tambi�
 - **Contra la máquina**: cuatro niveles. La búsqueda corre en un Web Worker.
 - **Contra Claude**: solo aparece cuando el juego se abre como artifact de Claude. Se elige el modelo que mueve las piezas rivales. Cada jugada gasta del uso de Claude de quien juega, y la plataforma pide permiso la primera vez.
 - **Dos jugadores**: en la misma pantalla, con giro automático del tablero.
-- **En línea**: crea una mesa y pasa el código de cuatro caracteres, o entra desde la lista de mesas abiertas. Quien se desconecta puede volver a su asiento. Los terceros miran.
+- **En línea**: crea una mesa y pasa el código de cuatro caracteres, o entra desde la lista de mesas abiertas. El reloj es opcional (3, 5, 10 o 15 minutos) y corre con la hora real. Hay seis reacciones fijas, sin chat libre. Quien se desconecta puede volver a su asiento; en una partida sin reloj, el rival puede reclamar la victoria cuando pasa un minuto. Los terceros miran.
+- **Aprender**: doce lecciones interactivas.
+- **Repasar**: al terminar se puede avanzar y retroceder, ver los errores con la jugada mejor y copiar la partida en PGN. Se guardan las últimas diez.
+- **Logros**: estadísticas, álbum de remates vistos y catorce logros, guardados en el dispositivo.
 - **Personajes**: vitrina giratoria con los remates y el final de cada reino.
 
-Controles: tocar o arrastrar; con teclado, flechas e Intro. Un toque salta el duelo. En Ajustes se acortan o quitan los duelos y se reducen el movimiento y los destellos.
+Durante la partida, Pista señala una buena jugada y Tablas las ofrece; la máquina decide con su análisis y Claude responde él mismo.
+
+Controles: tocar o arrastrar; con teclado, flechas e Intro. Un toque salta el duelo. En Ajustes se acortan o quitan los duelos y se reducen el movimiento y los destellos; también se eligen la vista del tablero (en móvil, desde arriba), el escenario, los gritos y la vibración, que iOS no admite.
 
 ## Publicar el modo en línea
 
 `server/servidor.js` sirve el juego y releva las partidas por WebSocket en `/ws`. Cualquier alojamiento que mantenga un proceso de Node abierto sirve; el puerto se toma de `PORT`. Para usar un servidor de partidas en otro dominio, abre el juego con `?servidor=wss://ejemplo.com/ws`.
 
-El servidor guarda las mesas solo en memoria. Cada navegador valida las jugadas del rival con el motor, así que una jugada ilegal no se acepta. No hay cuentas ni protección contra quien consulta un motor externo.
+El servidor guarda las mesas solo en memoria. Cada navegador valida las jugadas del rival con el motor, así que una jugada ilegal no se acepta. No hay cuentas ni protección contra quien consulta un motor externo. Cada jugador lleva su propio reloj y el rival lo contrasta con el suyo, con 6 segundos de margen.
 
 Dentro de un artifact de Claude el juego usa la capacidad `room` en lugar de este servidor: todas las mesas comparten la sala común de la página y se separan por su código. Solo se conectan las personas con sesión iniciada que la plataforma admite (tu organización o invitados), no quien llega por un enlace público.
 
@@ -44,6 +49,8 @@ Los sonidos vienen de la biblioteca ReelHistorian y **no están en este reposito
 
 `js/sonidos.js` guarda la ganancia y el instante del pico de cada efecto para que el golpe suene justo en el fotograma del impacto. Si cambias un archivo, actualiza ahí sus valores.
 
+Los gritos y el relincho no son grabaciones: `js/voces.js` los sintetiza al empezar.
+
 ## Archivos
 
 | Archivo | Contenido |
@@ -51,7 +58,11 @@ Los sonidos vienen de la biblioteca ReelHistorian y **no están en este reposito
 | `js/ajedrez.js` | Reglas completas, notación y buscador |
 | `js/trazos.js`, `js/figura.js` | Dibujo de los trazos y esqueleto: reposo, poses y armas |
 | `js/sprites.js`, `js/tablero.js` | Fotogramas de reposo horneados, tablero en perspectiva y movimiento |
-| `js/efectos.js`, `js/duelo.js`, `js/victoria.js` | Efectos, seis coreografías de captura y final |
+| `js/efectos.js`, `js/duelo.js`, `js/victoria.js` | Efectos, motor de los duelos y final |
+| `js/remates.js` | Remates segundo y tercero de cada pieza |
+| `js/escenas.js` | Cinco escenarios con tres fases |
+| `js/repaso.js`, `js/lecciones.js`, `js/logros.js` | Análisis de la partida, lecciones y estadísticas |
+| `js/voces.js` | Gritos sintetizados |
 | `js/malla.js` | Movimiento continuo de las figuras de portada y vitrina con WebGL |
 | `js/portada.js` | Portada y vitrina |
 | `js/claude.js` | Rival Claude: consigna, lectura y comprobación de la respuesta |
@@ -62,5 +73,5 @@ Los sonidos vienen de la biblioteca ReelHistorian y **no están en este reposito
 ## Pruebas
 
 ```bash
-npm test        # reglas (perft incluido), buscador, rival Claude simulado y red
+npm test        # reglas (perft incluido), buscador, rival Claude simulado, lecciones, repaso, logros y red
 ```

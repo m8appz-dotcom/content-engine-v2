@@ -1,12 +1,10 @@
-// Duelos de captura: una coreografía por tipo de atacante. Todo se calcula a partir de t (s).
+// Duelos de captura: aquí, el primer remate de cada atacante; los otros dos, en remates.js. Todo se calcula a partir de t (s).
 (function () {
   'use strict';
   const { sin, cos, PI, min, max, floor, abs } = Math;
   const { E, lim, u01, lerp, hash, pista, pistaPose, velocidad, foco, estrella, choque, estela, tajo, onda, polvo, esquirlas, grietas, Actor, letra, temblor } = FX;
   const SUELO = 250, ESC = 0.5;
   const NOMBRE = { es: { P: 'PEÓN', N: 'CABALLO', B: 'ALFIL', R: 'TORRE', Q: 'DAMA', K: 'REY' }, en: { P: 'PAWN', N: 'KNIGHT', B: 'BISHOP', R: 'ROOK', Q: 'QUEEN', K: 'KING' } };
-  // Trazo del golpe final: estocada, velocidad, aniquilar, quebrar, destello, cortar.
-  const KANJI = { P: '突', N: '疾', B: '滅', R: '砕', Q: '閃', K: '斬' };
   const CRISTAL = { w: ['#e8f3ff', '#9fd0ff', '#3f63d8', '#d8343c'], b: ['#58e6dc', '#8d5bd0', '#31204f', '#cbb4ff'] };
   const CARA = { P: [408, 262], N: [388, 282], B: [420, 236], R: [408, 112], Q: [420, 246], K: [416, 226] };
 
@@ -41,7 +39,7 @@
   // ---- Fondos ----
   function fondo(e, t, o) {
     o = o || {};
-    const { g, X, Y } = e, C = (o.c || e.CA).fondo, d = o.oscuro || 0, hz = o.hz == null ? 96 : o.hz, x = X * 1.25, y = Y * 1.25;
+    const { g, X, Y } = e, C = (o.c || e.CA).fondo, d = o.oscuro || 0, hz = o.hz == null ? 96 : o.hz, x = X * (o.ancho || 1.25), y = Y * 1.25;
     let gr = g.createLinearGradient(0, -y, 0, hz);
     gr.addColorStop(0, C[0]); gr.addColorStop(0.72, C[1]); gr.addColorStop(1, C[2]);
     g.fillStyle = gr; g.fillRect(-x, -y * 3, x * 2, y * 3 + hz + 1);
@@ -64,7 +62,7 @@
   function impacto(e, t, t0, dur, cx, cy, figuras) {
     if (e.reducido || t < t0 || t >= t0 + dur) return false;
     const { g, X, Y } = e, b = t - t0 < dur * 0.45, R = (X + Y) * 1.6;
-    g.fillStyle = b ? '#ffffff' : '#07040f'; g.fillRect(-X * 1.3, -Y * 1.3, X * 2.6, Y * 2.6);
+    g.fillStyle = b ? '#ffffff' : '#07040f'; g.fillRect(-X * 2, -Y * 2, X * 4, Y * 4);
     foco(g, cx, cy, 190, R, 64, b ? '#07040f' : '#ffffff', b ? 1 : 2, 0.022);
     if (!b) foco(g, cx, cy, 300, R, 26, e.CA.acento, 5, 0.02);
     figuras(b ? '#07040f' : '#ffffff');
@@ -115,7 +113,8 @@
   // ---- Coreografías ----
   const COREO = {
     // Peón: ráfaga de estocadas y lanzada que atraviesa.
-    P: {
+    P: [{
+      kanji: '突', nombre: { es: 'Ráfaga de estocadas', en: 'Thrust Flurry' },
       dur: 2.35, golpe: 1.46,
       sonidos: [[0.02, 'whoosh2'], [0.5, 'sword4', 0.7], [0.62, 'hit5', 0.8, 1.15], [0.72, 'sword5', 0.7, 1.1], [0.82, 'hit5', 0.8, 1.3], [0.92, 'sword4', 0.7, 1.2], [1.02, 'hit2', 0.9, 1.1], [1.2, 'tik', 1], [1.46, 'katana', 1], [1.46, 'impact5', 1], [1.6, 'glass59', 0.9], [1.66, 'explosion', 0.6]],
       pinta(e, t) {
@@ -145,10 +144,11 @@
         polvo(g, xa - 60, SUELO, (t - 1.7) / 0.7, 14, 260, 'rgba(255,255,255,.55)', 4);
         impacto(e, t, 1.46, 0.14, xv - 20, 0, (c) => { V.pinta(g, Object.assign({}, ov, { tinte: c, brillo: 0 })); A.pinta(g, Object.assign({}, oa, { tinte: c })); });
       },
-    },
+    }],
 
     // Caballo: carga de lanza, silencio y corte que llega después.
-    N: {
+    N: [{
+      kanji: '疾', nombre: { es: 'Carga del viento', en: 'Wind Charge' },
       dur: 2.75, golpe: 1.58,
       sonidos: [[0, 'whoosh5', 0.8], [0.06, 'thud', 0.8], [0.22, 'thud', 0.8, 1.1], [0.38, 'thud', 0.9], [0.54, 'thud', 0.9, 1.1], [0.7, 'anime3', 0.9], [0.8, 'sword1', 1], [0.84, 'whoosh1', 1, 1.3], [1.2, 'tik', 0.7], [1.58, 'anime1', 1], [1.58, 'impact7', 1], [1.66, 'glass21', 1], [1.72, 'explosion', 0.6]],
       pinta(e, t) {
@@ -184,10 +184,11 @@
         impacto(e, t, 1.58, 0.14, xv, -10, (c) => { V.pinta(g, Object.assign({}, ov, { tinte: c })); A.pinta(g, Object.assign({}, oa, { tinte: c })); });
       },
       mano: true,
-    },
+    }],
 
     // Torre: salto y martillazo con el escudo.
-    R: {
+    R: [{
+      kanji: '砕', nombre: { es: 'Martillo del castillo', en: 'Castle Hammer' },
       dur: 2.75, golpe: 1.14,
       sonidos: [[0.1, 'riser8', 0.7], [0.4, 'whoosh3', 1], [0.42, 'hit2', 0.7], [0.72, 'whoosh4', 0.9], [1.14, 'boom', 1], [1.14, 'impact6', 1], [1.16, 'explosion', 1], [1.24, 'crack', 1], [1.32, 'glass59', 0.8], [1.6, 'thud', 0.6]],
       pinta(e, t) {
@@ -213,10 +214,11 @@
         esquirlas(g, xv, 40, t - 1.28, 34, 950, CRISTAL[e.bV], 12, null, 24);
         impacto(e, t, 1.14, 0.14, 130, 60, (c) => { V.pinta(g, Object.assign({}, ov, { tinte: c })); A.pinta(g, Object.assign({}, oa, { tinte: c })); });
       },
-    },
+    }],
 
     // Alfil: círculo sagrado, carga de cristales y rayo.
-    B: {
+    B: [{
+      kanji: '滅', nombre: { es: 'Rayo sagrado', en: 'Sacred Beam' },
       dur: 2.8, golpe: 1.2, letra: [1.78, 0.02],
       sonidos: [[0.02, 'bell', 0.7], [0.12, 'magic', 1], [0.35, 'buildup', 0.9], [1.2, 'anime2', 1], [1.2, 'bassdrop', 1], [1.24, 'thunder', 0.7], [1.86, 'glass21', 0.8], [1.9, 'healing', 0.7]],
       pinta(e, t) {
@@ -254,10 +256,11 @@
         onda(g, xv, 0, 420, (t - 1.86) / 0.6, e.CA.luz, 24);
         impacto(e, t, 1.2, 0.12, xv - 20, s[1], (c) => { V.pinta(g, Object.assign({}, ov, { tinte: c, brillo: 0 })); A.pinta(g, Object.assign({}, oa, { tinte: c })); });
       },
-    },
+    }],
 
     // Dama: desaparece, seis tajos en un parpadeo y la víctima cae al apoyar el cetro.
-    Q: {
+    Q: [{
+      kanji: '閃', nombre: { es: 'Seis destellos', en: 'Six Flashes' },
       dur: 2.65, golpe: 1.68,
       sonidos: [[0.02, 'dabell', 0.7], [0.24, 'whoosh1', 0.9, 1.4], [0.36, 'sword2', 0.9, 1.1], [0.46, 'sword5', 0.9, 1.2], [0.56, 'katana', 0.8, 1.1], [0.66, 'sword2', 0.9, 1.3], [0.76, 'sword5', 0.9], [0.86, 'katana', 1], [1.06, 'reverse4', 0.35, 2.4], [1.64, 'bamboo', 1], [1.68, 'anime4', 1], [1.7, 'impact9', 1], [1.72, 'glass59', 1], [1.78, 'glass21', 0.8]],
       pinta(e, t) {
@@ -289,10 +292,11 @@
         esquirlas(g, xv, -20, t - 1.8, 40, 980, CRISTAL[e.bV], 15, null, 24); onda(g, xv, -10, 520, (t - 1.8) / 0.5, '#fff', 26);
         impacto(e, t, 1.68, 0.13, xv, -20, (c) => { V.pinta(g, Object.assign({}, ov, { tinte: c, brillo: 0 })); A.pinta(g, { x: 330, y: SUELO, e: ESC, tinte: c }); });
       },
-    },
+    }],
 
     // Rey: silencio, un solo tajo que parte la pantalla.
-    K: {
+    K: [{
+      kanji: '斬', nombre: { es: 'Corte del reino', en: 'Realm Cleaver' },
       dur: 2.7, golpe: 1.3,
       sonidos: [[0.02, 'gong', 0.8], [0.2, 'riser2', 0.9], [0.3, 'thud', 0.6], [0.55, 'thud', 0.6], [1.0, 'tik', 0.8], [1.3, 'sword3', 1], [1.3, 'boom', 1], [1.32, 'impact5', 1], [1.62, 'crack', 0.9], [1.7, 'glass59', 0.9], [1.76, 'explosion', 0.7]],
       pinta(e, t) {
@@ -323,18 +327,22 @@
         if (q > 0 && !e.reducido) e.parte(ang, 46 * E.saleF(q));
         if (t > 1.44 && t < 2.0) { const L = e.X * 1.6, c = cos(ang), s = sin(ang), k = 1 - u01(t, 1.6, 2.0), w = 9 * k; FX.poli(g, [-c * L + s * w, -s * L - c * w, c * L + s * w, s * L - c * w, c * L - s * w, s * L + c * w, -c * L - s * w, -s * L + c * w]); g.fillStyle = '#fff'; g.fill(); }
       },
-    },
+    }],
   };
 
   class Duelo {
     constructor(o) {
       Object.assign(this, { tA: o.tA, bA: o.bA, tV: o.tV, bV: o.bV, idioma: o.idioma || 'es', reducido: !!o.reducido });
       this.CA = Figura.BANDO[o.bA]; this.CV = Figura.BANDO[o.bV]; this.espejo = o.bA === 'b';
-      this.intro = o.corto ? 0 : 0.74; this.co = COREO[o.tA]; this.dur = this.intro + this.co.dur + 0.12;
+      this.intro = o.corto ? 0 : 0.74; this.variante = (o.v || 0) % COREO[o.tA].length; this.co = COREO[o.tA][this.variante]; this.dur = this.intro + this.co.dur + 0.12;
       this.mide(o.W, o.H, o.dpr);
       const S = [];
       if (this.intro) S.push([0, 'whoosh2', 0.9, 1.2], [0.14, 'hit5', 0.7, 0.9], [this.intro - 0.06, 'simple9', 0.8]);
       for (const [t, n, v, r] of this.co.sonidos) S.push([t + this.intro, n, v == null ? 1 : v, r || 1]);
+      // Voces: el atacante grita al lanzarse y la víctima, al recibir el golpe final.
+      const lt = this.co.letra ? this.co.letra[0] : this.co.golpe + 0.15, caballo = (t, dx) => (t === 'N' ? [[dx, 'relincho', 0.8]] : []);
+      if (o.voces) { const n = (b, t, h) => 'v' + b + t + (h ? 'h' : 'a'), g = max(0.12, this.co.golpe - 0.34); S.push([this.intro + g, n(o.bA, o.tA), 1], [this.intro + this.co.golpe + 0.07, n(o.bV, o.tV, 1), 1]); if (lt - this.co.golpe > 0.45) S.push([this.intro + lt - 0.2, n(o.bA, o.tA), 0.9, 1.08]); S.push(...caballo(o.tV, this.intro + this.co.golpe + 0.3)); if (this.intro) S.push(...caballo(o.tA, 0.1)); }
+      this.sacude = o.vibra ? [[this.intro + this.co.golpe, 45], [this.intro + lt, [30, 40, 70]]] : []; this.iv = 0;
       this.sonidos = S.sort((a, b) => a[0] - b[0]); this.is = 0; this.golpe = this.intro + this.co.golpe;
     }
     mide(W, H, dpr) {
@@ -353,7 +361,8 @@
       const L = this.X * 3, m = this.espejo ? -1 : 1, co = cos(ang), si = sin(ang);
       for (const s of [-1, 1]) { g.save(); FX.poli(g, [-co * L, -si * L, co * L, si * L, co * L - si * s * L, si * L + co * s * L, -co * L - si * s * L, -si * L + co * s * L]); g.clip(); g.setTransform(1, 0, 0, 1, m * co * d * s * this.S * this.dpr, si * d * s * this.S * this.dpr); g.drawImage(k, 0, 0); g.restore(); }
     }
-    suena(t) { while (this.is < this.sonidos.length && this.sonidos[this.is][0] <= t + 0.1) { const [t0, n, v, r] = this.sonidos[this.is++]; Sonido.toca(n, { v, r, retraso: max(0, t0 - t), golpe: true }); } }
+    suena(t) { while (this.iv < this.sacude.length && this.sacude[this.iv][0] <= t) { try { navigator.vibrate(this.sacude[this.iv][1]); } catch (e) { /* sin vibración */ } this.iv++; }
+      while (this.is < this.sonidos.length && this.sonidos[this.is][0] <= t + 0.1) { const [t0, n, v, r] = this.sonidos[this.is++]; Sonido.toca(n, { v, r, retraso: max(0, t0 - t), golpe: true }); } }
     pinta(g, t) {
       this.g = g; const { S, dpr, X, Y } = this;
       g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalAlpha = 1;
@@ -364,12 +373,12 @@
       g.restore();
       if (t < this.intro) rotulos(this, t, this.intro);
       const lt = this.co.letra, k = (t - (lt ? this.intro + lt[0] : this.golpe + 0.15)) / 0.85, tam = min(330, X * 0.62);
-      letra(g, KANJI[this.tA], m * (lt ? lt[1] : -0.51) * X, -min(Y, 560) * 0.46, tam, k, '#fff', this.CA.fondo[0], -0.1 * m);
+      letra(g, this.co.kanji, m * (lt ? lt[1] : -0.51) * X, -min(Y, 560) * 0.46, tam, k, '#fff', this.CA.fondo[0], -0.1 * m);
       // bandas de cine y salida
       const b = 46 * E.saleF(u01(t, this.intro, this.intro + 0.2)) + max(0, Y - 640); g.fillStyle = '#05030c'; g.fillRect(-X, -Y, X * 2, b); g.fillRect(-X, Y - b, X * 2, b);
       const f = u01(t, this.dur - 0.22, this.dur); if (f) { g.fillStyle = `rgba(5,3,12,${f})`; g.fillRect(-X, -Y, X * 2, Y * 2); }
       g.restore();
     }
   }
-  window.Duelo = Duelo; window.DueloKit = { GUARDIA, HERIDO, carrera, galope, pose, fondo, sombra, camara, CRISTAL, NOMBRE, KANJI, CARA, SUELO, ESC, COREO };
+  window.Duelo = Duelo; window.DueloKit = { GUARDIA, HERIDO, carrera, galope, pose, fondo, sombra, camara, CRISTAL, NOMBRE, CARA, SUELO, ESC, COREO, tv, anima, sufre, impacto, mz };
 })();

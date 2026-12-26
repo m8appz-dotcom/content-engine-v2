@@ -412,14 +412,23 @@
     }
   }
 
-  const API = { Juego, Buscador, DE, A, CAP, PRO, FL, casilla, nombre, INICIAL, LETRA, evalua };
+  // Análisis de una posición: mejor jugada y valoración en centipeones para las blancas.
+  function analiza(j, ms) {
+    const L = j.legales(); if (!L.length) return { m: 0, v: j.jaque() ? -MATE * j.t : 0 };
+    const B = new Buscador(j); B.tope = Date.now() + (ms || 200); let m = L[0], v = evalua(j);
+    for (let d = 1; d <= 12; d++) { const x = B.negamax(d, -1e8, 1e8, 0, false); if (B.alto) break; v = x; const T = B.tt.get(j.h1 * 4294967296 + (j.h2 >>> 0)); if (T && T[1]) m = T[1]; if (Math.abs(v) > MATE - 200 && MATE - Math.abs(v) <= d) break; }
+    return { m, v: v * j.t };
+  }
+
+  const API = { Juego, Buscador, analiza, MATE, DE, A, CAP, PRO, FL, casilla, nombre, INICIAL, LETRA, evalua };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else raiz.Ajedrez = API;
 
   // Modo worker: recibe la partida y contesta con la jugada elegida.
   if (typeof importScripts === 'function' && typeof document === 'undefined') {
     raiz.onmessage = (e) => {
-      const { id, fen, jugadas, nivel, semilla: s } = e.data, j = new Juego(fen);
+      const { id, fen, jugadas, nivel, semilla: s, ms } = e.data, j = new Juego(fen);
       for (const u of jugadas) j.haz(j.deUci(u));
+      if (ms) { const r = analiza(j, ms); raiz.postMessage({ id, uci: r.m ? j.uci(r.m) : '', v: r.v }); return; }
       let x = (s | 0) || 1;
       const azar = () => { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; return (x >>> 0) / 4294967296; };
       const m = new Buscador(j).piensa(nivel, azar);

@@ -58,6 +58,17 @@
     }
     return { m: 0, frase: '', aplicado };
   }
-  const API = { MODELOS, disponible, modelo, nombre, consigna, interpreta, juega, negado: (c) => NEGADO.includes(c), get lista() { return !!sample; } };
+  // Le propone tablas. Devuelve { acepta, frase }.
+  async function tablas(j, sans, op) {
+    const M = modelo(op.modelo), mio = j.t > 0 ? 'Black' : 'White', H = []; for (let i = 0; i < sans.length; i += 2) H.push(i / 2 + 1 + '. ' + sans[i] + (sans[i + 1] ? ' ' + sans[i + 1] : ''));
+    const r = await sample([{ role: 'user', content: [`You are playing a game of chess as ${mio} against a person, and they have just offered you a draw. Accept only if your position is not better than theirs or the game is heading for a draw. Decline if you have winning chances.`, `FEN: ${j.fen()}`, `Board (uppercase = White, lowercase = Black, rank 8 on top):\n${tablero(j)}`, `Moves so far: ${H.join(' ')}`, `Reply with only this JSON and nothing else: {"acepta":true or false,"frase":"<one line of at most 12 words, in ${op.idioma === 'es' ? 'Spanish' : 'English'}, spoken by the commander of the ${mio === 'White' ? 'white' : 'black'} army of an anime chess game, answering the offer; good sportsmanship>"}`].join('\n\n') }], { model: M.id, modelTier: M.tier, cache: false, signal: op.signal });
+    return respuesta(r.text);
+  }
+  // Ante la duda, no hay tablas.
+  function respuesta(texto) {
+    const s = String(texto || ''), a = s.indexOf('{'), b = s.lastIndexOf('}'); let o = {}; if (a >= 0 && b > a) try { o = JSON.parse(s.slice(a, b + 1)) || {}; } catch (e) { o = {}; }
+    return { acepta: o.acepta === true, frase: typeof o.frase === 'string' ? o.frase.replace(/\s+/g, ' ').trim().slice(0, 140) : '' };
+  }
+  const API = { MODELOS, tablas, respuesta, disponible, modelo, nombre, consigna, interpreta, juega, negado: (c) => NEGADO.includes(c), get lista() { return !!sample; } };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else raiz.Claude = API;
 })(typeof window !== 'undefined' ? window : globalThis);

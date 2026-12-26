@@ -70,7 +70,7 @@
       g.setTransform(dpr, 0, 0, dpr, 0, 0); const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, C[0]); gr.addColorStop(0.72, C[1]); gr.addColorStop(1, C[2]); g.fillStyle = gr; g.fillRect(0, 0, w, h);
       const cx = z.x + z.w / 2, e = min((z.h - 16) / 1420, z.w / 760), y = z.y + z.h - 125 * e - 6;
       g.save(); g.translate(cx, z.y + z.h * 0.46); foco(g, 0, 0, max(z.w, z.h) * 0.42, (w + h) * 1.2, 40, 'rgba(255,255,255,.14)', 3, 0.02); g.restore();
-      g.save(); g.translate(cx, z.y + z.h * 0.45); g.globalAlpha = 0.16; g.fillStyle = '#fff'; g.font = `400 ${min(z.w * 0.95, z.h * 0.8)}px "Dela Gothic One",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(DueloKit.KANJI[this.t], 0, 0); g.restore();
+      g.save(); g.translate(cx, z.y + z.h * 0.45); g.globalAlpha = 0.16; g.fillStyle = '#fff'; g.font = `400 ${min(z.w * 0.95, z.h * 0.8)}px "Dela Gothic One",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(DueloKit.COREO[this.t][0].kanji, 0, 0); g.restore();
       const pi = Sprites.PIE[this.t], r = 330 * e; g.fillStyle = 'rgba(5,4,24,.42)'; g.beginPath(); g.ellipse(cx, y, r, r * 0.2, 0, 0, 7); g.fill(); g.lineWidth = max(2, 7 * e); g.strokeStyle = B.luz; g.beginPath(); g.ellipse(cx, y, r * 1.12, r * 0.235, 0, 0, 7); g.stroke();
       const i = floor(this.ang + 0.5) % 6, fr = this.ang + 0.5 - floor(this.ang + 0.5), [v, m] = VUELTA[i], sq = min(1, min(fr, 1 - fr) / 0.13), k = E.sale(u01(t, this.cambio, this.cambio + 0.35));
       let id = `${this.b}${this.t}.${v}`; if (!Trazos.VISTAS[id]) id = `${this.b}${this.t}.front`; const fa = t / Figura.PERIODO[this.t], f = vive(this.horno, id, min(1, e * dpr), fa, 4.5, 8);

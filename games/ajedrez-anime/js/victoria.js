@@ -6,8 +6,8 @@
   const { GUARDIA, HERIDO, galope, pose, fondo, sombra, camara, CRISTAL, NOMBRE, SUELO, ESC } = DueloKit;
   const CAIDA = 2.4, CORTE = 0.8, ORDEN = 'PNBRQK', DESFILE = CAIDA + CORTE * 6;
   const T = {
-    es: { mate: 'JAQUE MATE', abandono: 'RENDICIÓN', tiempo: 'TIEMPO', victoria: 'VICTORIA', w: 'EL REINO BLANCO CONQUISTA EL TABLERO', b: 'EL REINO NEGRO CONQUISTA EL TABLERO' },
-    en: { mate: 'CHECKMATE', abandono: 'RESIGNATION', tiempo: 'TIME OUT', victoria: 'VICTORY', w: 'THE WHITE REALM CONQUERS THE BOARD', b: 'THE BLACK REALM CONQUERS THE BOARD' },
+    es: { mate: 'JAQUE MATE', abandono: 'RENDICIÓN', ausencia: 'ABANDONO', tiempo: 'TIEMPO', victoria: 'VICTORIA', w: 'EL REINO BLANCO CONQUISTA EL TABLERO', b: 'EL REINO NEGRO CONQUISTA EL TABLERO' },
+    en: { mate: 'CHECKMATE', abandono: 'RESIGNATION', ausencia: 'FORFEIT', tiempo: 'TIME OUT', victoria: 'VICTORY', w: 'THE WHITE REALM CONQUERS THE BOARD', b: 'THE BLACK REALM CONQUERS THE BOARD' },
   };
   const HEROE = {
     P: (q) => pose('P', { torso: -0.06 + 0.03 * sin(q * 5), brazo: -0.75, cabeza: -0.06, pN: [0.4, 0.15], pF: [-0.45, 0.35], capa: 0.5 }, -0.95 + 0.04 * sin(q * 6)),

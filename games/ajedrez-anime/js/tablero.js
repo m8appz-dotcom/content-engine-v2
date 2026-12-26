@@ -18,6 +18,7 @@
       this.piezas = []; this.gira = false; this.sel = -1; this.destinos = []; this.ultima = null; this.jaque = -1; this.cursor = -1; this.sobre = -1;
       this.anim = []; this.fondo = null; this.emblemas = true; this.reducido = false; this.arrastre = null; this.humo = []; this.restos = []; this.turno = null; this.animo = { w: 1, b: 1 }; this.antes = 0;
       this.margen = { a: 60, b: 60, i: 0, d: 0 };
+      this.vistaT = 'auto'; this.arriba = false; this.escena = 'reino'; this.fase = 0; this.flecha = null; this.cambio = null;
     }
 
     // ---- Geometría ----
@@ -26,14 +27,16 @@
       this.c.width = round(w * dpr); this.c.height = round(h * dpr);
       const M = this.margen, aw = w - M.i - M.d, ah = h - M.a - M.b;
       // y total = tablero + cabezas de la última fila; se busca el mayor ancho que cabe
-      const incl = aw / ah < 0.9 ? 1 : 0.72;
-      let W = min((aw - 8) / 1.115, 1000);
-      const sobra = (W0) => ah - (W0 * incl + W0 / 8 * 1.02 + W0 / 8 * 0.42);
-      if (sobra(W) < 0) W = (ah) / (incl + 1.02 / 8 + 0.42 / 8);
-      this.W = W; this.H = W * incl; this.p = 0.29; this.celda = W / 8;
+      // Vista desde arriba: casillas cuadradas a todo el ancho, para acertar con el dedo. En automático, solo en pantallas estrechas.
+      const N = (this.arriba = this.vistaT === 'arriba' || (this.vistaT !== 'perspectiva' && aw < 560 && aw / ah < 1.1)), cab = N ? 0.26 : 1.02;
+      const incl = N ? 1 : aw / ah < 0.9 ? 1 : 0.72;
+      let W = min(N ? aw - (aw < 560 ? 0 : 60) : (aw - 8) / 1.115, 1000);
+      const sobra = (W0) => ah - (W0 * incl + W0 / 8 * cab + W0 / 8 * 0.42);
+      if (sobra(W) < 0) W = (ah) / (incl + cab / 8 + 0.42 / 8);
+      this.W = W; this.H = W * incl; this.p = N ? 0 : 0.29; this.celda = W / 8; this.pie = N ? 0.88 : 0.72;
       this.cx = M.i + aw / 2; this.y1 = M.a + ah - this.celda * 0.4 - max(0, sobra(W)) * 0.42;
       this.y0 = this.y1 - this.H;
-      this.k = this.celda * 1.2 / 1100;                                 // px css por px de lámina en primera fila
+      this.k = this.celda * (N ? 1.1 : 1.2) / 1100;                     // px css por px de lámina en primera fila
       Sprites.escala(this.k * dpr * 1.02);
       this.fondo = null; this.losa = null;
     }
@@ -48,11 +51,12 @@
     de(u, v) { return this.gira ? (7 - v) * 16 + (7 - u) : v * 16 + u; }
     casillaEn(x, y) { const [u, v] = this.inversa(x, y); if (u < 0 || v < 0 || u >= 8 || v >= 8 || !(v === v)) return -1; return this.de(floor(u), floor(v)); }
     piezaEn(x, y) {
+      if (this.arriba) { const c = this.casillaEn(x, y); return c < 0 ? null : this.en(c) || null; }
       for (const p of this.piezas) if (!p.muerta && p.med && Math.hypot(x - p.med[0], y - p.med[1]) < Math.max(p.med[2] * 1.25, 11)) return p;   // el emblema se ve siempre: manda
       let r = null, mejor = -1;
       for (const p of this.piezas) {
         if (p.muerta) continue;
-        const [u, v] = this.uv(p.c), [px, py, s] = this.pos(u + 0.5, v + 0.72), k = this.k * s * ALTO[p.t];
+        const [u, v] = this.uv(p.c), [px, py, s] = this.pos(u + 0.5, v + this.pie), k = this.k * s * ALTO[p.t];
         if (abs(x - px) < this.celda * s * 0.33 && y < py + 6 && y > py - k * 1010 && v > mejor) { mejor = v; r = p; }
       }
       return r;
@@ -81,7 +85,7 @@
     // Aterrizaje: se aplasta, rebota y levanta polvo; los de alrededor lo notan.
     pisa(p, t, k) {
       const [u, v] = this.uv(p.c); p.anim = null; this.anim = this.anim.filter((a) => a.p !== p); if (this.reducido) return;
-      k = (k || 1) * PESO[p.t]; p.cae = { t, k }; this.polvo(u + 0.5, v + 0.72, t, 0.5 + 0.6 * k);
+      k = (k || 1) * PESO[p.t]; p.cae = { t, k }; this.polvo(u + 0.5, v + this.pie, t, 0.5 + 0.6 * k);
       if (k > 0.9) for (const o of this.piezas) { if (o === p || o.muerta || o.anim) continue; const [x, y] = this.uv(o.c), d = Math.hypot(x - u, y - v); if (d < 2.4) o.brinco = { t: t + d * 0.05, k: k * (1 - d / 2.7) }; }
     }
 
@@ -90,32 +94,8 @@
       const c = document.createElement('canvas'); c.width = this.c.width; c.height = this.c.height;
       const g = c.getContext('2d'), w = this.w, h = this.h; g.scale(this.dpr, this.dpr);
       const lejos = this.gira ? 'w' : 'b';                                   // el cielo es del ejército de enfrente
-      const cielo = lejos === 'b' ? ['#180d38', '#3b1f6e', '#8a4f9c', '#f0a27c'] : ['#14256e', '#3f6fd0', '#94c6f2', '#fff0d2'];
-      const hz = this.y0 + this.celda * 0.1;
-      let gr = g.createLinearGradient(0, 0, 0, hz + 20);
-      cielo.forEach((q, i) => gr.addColorStop([0, 0.42, 0.78, 1][i], q));
-      g.fillStyle = gr; g.fillRect(0, 0, w, hz + 24);
-      // astro
-      const ax = this.margen.i + (w - this.margen.i - this.margen.d) * (w > h ? 0.9 : 0.74), ay = max(this.margen.a > 40 ? 118 : 46, hz * 0.42), R = min(w, h) * (w > h ? 0.045 : 0.085);
-      g.fillStyle = lejos === 'b' ? 'rgba(255,214,190,.16)' : 'rgba(255,255,240,.22)';
-      for (const q of [2.1, 1.55, 1.2]) { g.beginPath(); g.arc(ax, ay, R * q, 0, 7); g.fill(); }
-      g.fillStyle = lejos === 'b' ? '#ffe3cf' : '#fffbe8'; g.beginPath(); g.arc(ax, ay, R, 0, 7); g.fill();
-      // sierras en tres planos
-      const sierra = (y, a, n, col, sem) => { g.fillStyle = col; g.beginPath(); g.moveTo(0, hz + 30); for (let i = 0; i <= n; i++) { const x = (w * i) / n, k = hash(i * 3.1 + sem); g.lineTo(x, y - a * (i % 2 ? 0.35 + 0.65 * k : 0.25 * k)); } g.lineTo(w, hz + 30); g.fill(); };
-      const M = lejos === 'b' ? ['#74448f', '#4b2b74', '#2b1850'] : ['#7fa9dc', '#4f7cc0', '#2d5299'];
-      sierra(hz, h * 0.15, 14, M[0], 1); sierra(hz + 6, h * 0.1, 22, M[1], 7);
-      // castillo lejano
-      const bx = w * 0.2, u = min(min(w, h) * 0.017, hz / 17.5), by = hz + 4;
-      g.fillStyle = M[2];
-      const torre = (x, a, al) => { g.fillRect(bx + x * u, by - al * u, a * u, al * u + 20); for (let i = 0; i < a; i += 1.6) g.fillRect(bx + (x + i) * u, by - (al + 0.9) * u, 0.9 * u, u); };
-      torre(-7, 14, 3.4); torre(-8, 3.4, 6); torre(5, 3.4, 6); torre(-3.4, 6.8, 7); torre(-1.7, 3.4, 11);
-      g.beginPath(); g.moveTo(bx - 2.2 * u, by - 11.6 * u); g.lineTo(bx, by - 16 * u); g.lineTo(bx + 2.2 * u, by - 11.6 * u); g.fill();
-      sierra(hz + 14, h * 0.035, 40, M[2], 13);
-      // explanada de piedra
-      gr = g.createLinearGradient(0, hz, 0, h);
-      const S = lejos === 'b' ? ['#3a2a5c', '#23204a', '#121433'] : ['#3a5490', '#26305f', '#17142f'];
-      S.forEach((q, i) => gr.addColorStop(i / 2, q));
-      g.fillStyle = gr; g.fillRect(0, hz + 14, w, h - hz);
+      const hz = this.y0 + this.celda * 0.1, M = this.margen;
+      Escenas.pinta(g, { w, h, hz, lejos, escena: this.escena, fase: this.fase, ax: M.i + (w - M.i - M.d) * (w > h ? 0.9 : 0.74), ay: max(M.a > 40 ? 118 : 46, hz * 0.3), R: min(w, h) * (w > h ? 0.045 : 0.085) });
       g.strokeStyle = 'rgba(255,255,255,.055)'; g.lineWidth = 1.2;
       for (let i = -14; i <= 22; i += 2) { const a = this.pos(i, -0.5), b = this.pos(i, 11); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }
       for (let v = 0; v <= 12; v += 2) { const y = this.pos(0, v)[1]; g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
@@ -148,20 +128,23 @@
       g.fillStyle = '#e8d5a6'; g.textAlign = 'center'; g.textBaseline = 'middle';
       for (let i = 0; i < 8; i++) {
         const f = this.gira ? 7 - i : i, r = this.gira ? i + 1 : 8 - i;
+        if (this.arriba) {
+          g.font = `900 ${max(9, e * 0.2)}px "Zen Kaku Gothic New",system-ui,sans-serif`; g.textAlign = 'left';
+          let q = this.pos(i, 7); g.fillStyle = (i + 7) & 1 ? '#fff' : '#3d4a78'; g.fillText('abcdefgh'[f], q[0] + e * 0.06, q[1] + e * 0.87);
+          q = this.pos(0, i); g.fillStyle = i & 1 ? '#fff' : '#3d4a78'; g.fillText(r, q[0] + e * 0.06, q[1] + e * 0.15); continue;
+        }
         let p = this.pos(i + 0.5, 8.18); g.font = `700 ${max(9, e * 0.17)}px "Zen Kaku Gothic New",system-ui,sans-serif`; g.fillText('abcdefgh'[f], p[0], p[1]);
         p = this.pos(-0.19, i + 0.5); g.font = `700 ${max(8, e * 0.16 * p[2])}px "Zen Kaku Gothic New",system-ui,sans-serif`; g.fillText(r, p[0], p[1]);
       }
     }
 
-    nubes(g, t) {
-      const hz = this.y0, w = this.w, lejos = this.gira ? 'w' : 'b';
-      for (let i = 0; i < 5; i++) {
-        const v = 3 + hash(i) * 5, L = min(w, 620) * (0.24 + 0.2 * hash(i + 9)), x = ((hash(i + 3) * (w + L) + (this.reducido ? 0 : t * v)) % (w + L * 2)) - L, y = hz * (0.16 + 0.6 * hash(i + 21));
-        g.fillStyle = lejos === 'b' ? `rgba(255,190,190,${0.12 + 0.1 * hash(i + 5)})` : `rgba(255,255,255,${0.35 + 0.25 * hash(i + 5)})`;
-        g.beginPath();
-        for (let j = 0; j < 6; j++) { const r = L * (0.07 + 0.075 * hash(i * 9 + j)); g.moveTo(x + L * j / 6 + r, y); g.arc(x + L * j / 6, y - r * 0.35, r, 0, 7); }
-        g.rect(x - L * 0.05, y - L * 0.03, L * 0.95, L * 0.07); g.fill();
-      }
+    // Cambia de escenario o de fase con un fundido.
+    ponEscena(n, f, ahora) { if (n === this.escena && f === this.fase) return; if (this.fondo && ahora != null) this.cambio = { c: this.fondo, t: ahora }; this.escena = n; this.fase = f; this.fondo = null; }
+
+    // Flecha de una casilla a otra (pistas y repaso), con sus colores.
+    pintaFlecha(g, t) {
+      const F = this.flecha; if (!F) return; const a = this.uv(F[0]), b = this.uv(F[1]), p = this.pos(a[0] + 0.5, a[1] + 0.5), q = this.pos(b[0] + 0.5, b[1] + 0.5), d = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, ux = (q[0] - p[0]) / d, uy = (q[1] - p[1]) / d, e = this.celda * q[2], w = e * 0.1, c = e * 0.34, la = this.reducido ? 0 : sin(t * 4) * e * 0.03;
+      const L = d - e * 0.05 + la, P = [[e * 0.12, -w], [L - c, -w], [L - c, -w * 2.6], [L, 0], [L - c, w * 2.6], [L - c, w], [e * 0.12, w]]; g.beginPath(); for (const [x, y] of P) g.lineTo(p[0] + ux * x - uy * y, p[1] + uy * x + ux * y); g.closePath(); g.lineJoin = 'round'; g.globalAlpha = 0.9; g.lineWidth = max(3, e * 0.09); g.strokeStyle = '#13122e'; g.stroke(); g.fillStyle = F[2] || '#3fe0bd'; g.fill(); g.globalAlpha = 1;
     }
 
     marca(g, c, color, borde) { const [u, v] = this.uv(c); this.cuad(g, u + 0.03, v + 0.03, u + 0.97, v + 0.97); if (color) { g.fillStyle = color; g.fill(); } if (borde) { g.strokeStyle = borde; g.lineWidth = max(2, this.celda * 0.05); g.stroke(); } }
@@ -170,8 +153,9 @@
       const g = this.g, t = ahora, e = this.celda;
       if (!this.fondo) this.pintaFondo();
       g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(this.fondo, 0, 0);
+      if (this.cambio) { const k = (t - this.cambio.t) / 1.6; if (k >= 1 || k < 0 || this.cambio.c.width !== this.c.width || this.cambio.c.height !== this.c.height) this.cambio = null; else { g.globalAlpha = 1 - ambos(k); g.drawImage(this.cambio.c, 0, 0); g.globalAlpha = 1; } }
       g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-      g.save(); g.beginPath(); g.rect(0, 0, this.w, this.y0 - e * 0.42 * this.esc(0)); g.clip(); this.nubes(g, t); g.restore();
+      g.save(); g.beginPath(); g.rect(0, 0, this.w, this.y0 - e * 0.42 * this.esc(0)); g.clip(); Escenas.ambiente(g, { w: this.w, hz: this.y0, lejos: this.gira ? 'w' : 'b', escena: this.escena, fase: this.fase, quieto: this.reducido }, t); g.restore();
       // marcas
       if (this.ultima) { this.marca(g, this.ultima[0], 'rgba(240,190,60,.34)'); this.marca(g, this.ultima[1], 'rgba(240,190,60,.52)'); }
       if (this.jaque >= 0) this.marca(g, this.jaque, `rgba(214,38,48,${0.5 + 0.22 * sin(t * 6)})`, '#ff5a4e');
@@ -181,7 +165,7 @@
       for (const m of this.destinos) {
         const [u, v] = this.uv(m.a);
         if (m.cap) { this.marca(g, m.a, 'rgba(216,44,56,.42)', '#ff8f7d'); }
-        else { const [x, y, s] = this.pos(u + 0.5, v + 0.5); g.beginPath(); g.ellipse(x, y, e * s * 0.17, e * s * 0.115, 0, 0, 7); g.fillStyle = 'rgba(18,150,130,.9)'; g.fill(); g.lineWidth = 2; g.strokeStyle = 'rgba(235,255,250,.9)'; g.stroke(); }
+        else { const [x, y, s] = this.pos(u + 0.5, v + 0.5); g.beginPath(); g.ellipse(x, y, e * s * 0.17, e * s * (this.arriba ? 0.17 : 0.115), 0, 0, 7); g.fillStyle = 'rgba(18,150,130,.9)'; g.fill(); g.lineWidth = 2; g.strokeStyle = 'rgba(235,255,250,.9)'; g.stroke(); }
       }
       // piezas de atrás hacia delante
       for (const a of this.anim.slice()) if (t >= a.t0 + a.pre + a.dur && !a.queda) { if (a.p.anim === a) this.pisa(a.p, t, a.p.t === 'N' ? 1.15 : 0.85); else this.anim = this.anim.filter((x) => x !== a); }
@@ -190,16 +174,16 @@
       const L = this.piezas.filter((p) => !p.muerta).map((p) => this.gesto(p, t)).sort((a, b) => a.v - b.v || a.u - b.u);
       this.nubecillas(g, t, true);
       for (const q of L) {
-        const { p } = q, [x, y, s] = this.pos(q.u + 0.5, q.v + 0.72), r = e * s, aire = lim(q.alto, 0, 1);
+        const { p } = q, [x, y, s] = this.pos(q.u + 0.5, q.v + this.pie), r = e * s, aire = lim(q.alto, 0, 1);
         g.beginPath(); g.ellipse(x, y, r * 0.36 * (1 - aire * 0.35), r * 0.2 * (1 - aire * 0.35), 0, 0, 7); g.fillStyle = `rgba(16,10,34,${0.42 - aire * 0.14})`; g.fill();
         g.beginPath(); g.ellipse(x, y, r * 0.35, r * 0.19, 0, 0, 7); g.lineWidth = max(1.5, r * 0.035); g.strokeStyle = p.b === 'w' ? 'rgba(74,116,240,.95)' : 'rgba(70,214,198,.95)'; g.stroke();
         this.figura(g, q, t, x, y - q.alto * r + r * 0.05, this.k * s * ALTO[p.t]);
-        p.med = q.m = [x + r * 0.27, y + r * 0.1 - q.alto * r, r * 0.145];
+        p.med = q.m = [x + r * (this.arriba ? 0.31 : 0.27), y + r * (this.arriba ? -0.07 : 0.1) - q.alto * r, r * 0.145];
       }
       // los emblemas van encima de todo: el tipo de pieza se lee aunque otra la tape
       if (this.emblemas) for (const q of L) if (q.m) Emblemas.medalla(g, q.p.t, q.p.b, q.m[0], q.m[1], q.m[2]);
       this.nubecillas(g, t, false);
-      this.pintaRestos(g, t);
+      this.pintaRestos(g, t); this.pintaFlecha(g, t);
       Sprites.trabaja(this.ocupado ? 0 : 7);
     }
 
@@ -234,7 +218,7 @@
         } else {
           q.fn = Figura.marcha(p.t, a.vista, f, en); q.alto = abs(cos(f)) * 0.05 * en + sin(PI * n) * a.salto; tr.rot = 0.045 * sin(f) * en; tr.sy = 1 + 0.05 * sin(PI * n); tr.sx = 1 - 0.03 * sin(PI * n);
         }
-        const z = floor(f / PI); if (p.t !== 'N' && z > a.paso) { a.paso = z; this.polvo(q.u + 0.5, q.v + 0.74, t, 0.34); }
+        const z = floor(f / PI); if (p.t !== 'N' && z > a.paso) { a.paso = z; this.polvo(q.u + 0.5, q.v + this.pie + 0.02, t, 0.34); }
         q.tr = tr; return q;
       }
       if (this.arrastre && this.arrastre.p === p) {
@@ -278,7 +262,7 @@
     }
     polvo(u, v, t, k) { this.humo.push({ u, v, t0: t, k }); }
     // Cristales de la pieza caída y destello de coronación, sobre la casilla.
-    estalla(c, b, t) { const [u, v] = this.uv(c); this.restos.push({ u: u + 0.5, v: v + 0.55, b, t0: t, s: (c * 7) % 31 }); }
+    estalla(c, b, t) { const [u, v] = this.uv(c); this.restos.push({ u: u + 0.5, v: v + 0.6, b, t0: t, s: (c * 7) % 31 }); }
     brilla(c, t) { const [u, v] = this.uv(c); this.restos.push({ u: u + 0.5, v: v + 0.55, luz: true, t0: t }); }
     pintaRestos(g, t) {
       this.restos = this.restos.filter((h) => t < h.t0 + 1);

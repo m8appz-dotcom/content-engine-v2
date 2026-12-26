@@ -70,18 +70,22 @@
   const LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   const azar = (n) => { const a = new Uint8Array(n); crypto.getRandomValues(a); return [...a].map((x) => LETRAS[x % LETRAS.length]).join(''); };
   const limpio = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, n);
+  const minutos = (v) => ([3, 5, 10, 15].includes(v) ? v : 0);
   const codigo = (s) => { s = String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return s.length === 4 && [...s].every((c) => LETRAS.includes(c)) ? s : null; };
 
   // ---- Mesa: dos asientos y espectadores ----
   // Presencia: v versión, n nombre, k llave del asiento, s asiento (0 anfitrión, 1 invitado, -1 mira), e hora de entrada,
-  //            c color del anfitrión en la partida 1, g número de partida, j* jugadas, f 'r' si se rinde, t jugada en la que ofrece tablas, q revancha pedida
+  //            c color del anfitrión en la partida 1, g número de partida, j* jugadas, f 'r' si se rinde, t jugada en la que ofrece tablas, q revancha pedida,
+  //            min minutos de reloj (0 = sin reloj, lo fija el anfitrión), x relojes "blancas,negras" en décimas tras su última jugada, em reacción "contador:índice"
+  //            f también vale: p perdió por tiempo, t gana por tiempo, v gana porque el rival se fue
   class Mesa {
     constructor(o) {
       this.codigo = o.codigo; this.nombre = limpio(o.nombre, 20) || 'Jugador'; this.k = o.k || azar(10); this.e = o.e || Date.now();
       this.s = o.s == null ? null : o.s; this.c = o.c || 'w'; this.g = o.g || 1; this.U = o.U || []; this.f = o.f || ''; this.t = -1; this.q = 0;
+      this.min = o.min || 0; this.x = o.x || ''; this.hx = o.hx || 0; this.em = ''; this.nem = 0;
       this.nueva = o.s == null || !this.U.length; this.pares = []; this.rival = null; this.enlace = true; this.alCambio = null; this.eco = null;
     }
-    mio() { return Object.assign({ v: 1, n: this.nombre, k: this.k, s: this.s == null ? -2 : this.s, e: this.e, c: this.c, g: this.g, f: this.f, t: this.t, q: this.q }, empaca(this.U)); }
+    mio() { return Object.assign({ v: 1, n: this.nombre, k: this.k, s: this.s == null ? -2 : this.s, e: this.e, c: this.c, g: this.g, f: this.f, t: this.t, q: this.q, min: this.min, x: this.x, em: this.em }, empaca(this.U)); }
     async abre() {
       this.T = await abre('mesa-' + this.codigo.toLowerCase(), this.mio()); if (!this.T) return false;
       this.T.alEnlace = (v) => { this.enlace = v; this.avisa(); };
@@ -97,7 +101,7 @@
     sienta() {
       const h = this.enAsiento(0), i = this.enAsiento(1);
       this.s = !h && i ? 0 : h && i ? -1 : h ? 1 : 0;
-      const x = h || i; if (x) { this.c = x.p.c === 'b' ? 'b' : 'w'; if (Number.isInteger(x.p.g) && x.p.g > 0 && x.p.g < 999) this.g = x.p.g; }
+      const x = h || i; if (x) { this.c = x.p.c === 'b' ? 'b' : 'w'; if (Number.isInteger(x.p.g) && x.p.g > 0 && x.p.g < 999) this.g = x.p.g; this.min = minutos((h || x).p.min); }
       this.pon();
     }
     pon() { this.T.pon(this.mio()); if (this.eco) this.eco(); }
@@ -129,8 +133,18 @@
       return M;
     }
     aplicada(u) { this.U.push(u); this.pon(); }
-    juega(u) { this.nueva = false; this.U.push(u); this.pon(); }
-    rinde() { this.f = 'r'; this.pon(); }
+    juega(u, x) { this.nueva = false; this.U.push(u); if (x != null) this.x = x; this.pon(); }
+    rinde(f) { this.f = f || 'r'; this.pon(); }
+    // Reloj que publicó un asiento: { w, b } en segundos, o null.
+    relojDe(p) { const q = /^(\d{1,6}),(\d{1,6})$/.exec(p && typeof p.x === 'string' ? p.x : ''); return q ? { w: +q[1] / 10, b: +q[2] / 10 } : null; }
+    // Reacciones: seis frases fijas por índice. El contador distingue dos iguales seguidas.
+    reacciona(i) { this.em = ++this.nem + ':' + i; this.pon(); }
+    get reaccion() { const q = this.rival && /^(\d{1,5}):([0-5])$/.exec(this.rival.p.em || ''); return q ? { n: this.rival.id + ':' + q[1], i: +q[2] } : null; }
+    // Cómo dicen los asientos que acabó la partida: { tipo, gana } o null.
+    get final() {
+      for (const s of [0, 1]) { const x = s === this.s ? { p: { g: this.g, f: this.f } } : this.enAsiento(s); if (!x || x.p.g !== this.g) continue; const c = this.color(s), o = c === 'w' ? 'b' : 'w', f = x.p.f; if (f === 'r') return { tipo: 'abandono', gana: o }; if (f === 'p' && this.min) return { tipo: 'tiempo', gana: o }; if (f === 't' && this.min) return { tipo: 'tiempo', gana: c, de: s }; if (f === 'v') return { tipo: 'ausencia', gana: c, de: s }; }
+      return null;
+    }
     tablas() { this.t = this.U.length; this.pon(); }
     get rivalRinde() { return !!(this.rival && this.rival.p.g === this.g && this.rival.p.f === 'r'); }
     get ofrecen() { return !!(this.rival && this.rival.p.g === this.g && this.rival.p.t === this.U.length && this.U.length); }
@@ -140,18 +154,18 @@
     // Avanza a la partida siguiente cuando ambos la piden (o cuando el rival ya avanzó).
     avanza() {
       const obs = this.s === -1, h = obs ? this.enAsiento(0) : this.rival; if (!h) return false;
-      if (obs ? h.p.g > this.g && h.p.g < 999 : this.q === this.g + 1 && this.revanchaRival) { this.g = obs ? h.p.g : this.g + 1; this.U = []; this.f = ''; this.t = -1; this.q = 0; this.nueva = obs; this.pon(); return true; }
+      if (obs ? h.p.g > this.g && h.p.g < 999 : this.q === this.g + 1 && this.revanchaRival) { this.g = obs ? h.p.g : this.g + 1; this.U = []; this.f = ''; this.t = -1; this.q = 0; this.x = ''; this.hx = 0; this.nueva = obs; this.pon(); return true; }
       return false;
     }
     cierra() { this.alCambio = null; if (this.T) this.T.cierra(); }
-    copia() { return { codigo: this.codigo, nombre: this.nombre, k: this.k, e: this.e, s: this.s, c: this.c, g: this.g, U: this.U, f: this.f }; }
+    copia() { return { codigo: this.codigo, nombre: this.nombre, k: this.k, e: this.e, s: this.s, c: this.c, g: this.g, U: this.U, f: this.f, min: this.min, x: this.x, hx: this.hx }; }
   }
 
   // ---- Vestíbulo: lista de mesas abiertas ----
   class Vestibulo {
     constructor(fn) { this.fn = fn; this.vivo = true; }
-    async abre(yo) { this.T = await abre('vestibulo', yo || { v: 1, m: '' }); if (!this.T) return false; if (!this.vivo) { this.T.cierra(); return false; } this.T.pares((L) => { const V = new Map(); for (const x of L) if (!x.yo && x.p.v === 1) { const m = codigo(x.p.m); if (m && !V.has(m)) V.set(m, { codigo: m, nombre: limpio(x.p.n, 20), color: x.p.c === 'b' ? 'b' : 'w' }); } this.fn([...V.values()].slice(0, 20), L.length); }); return true; }
-    anuncia(m, n, c) { if (this.T) this.T.pon({ v: 1, m: m || '', n: n || '', c: c || 'w' }); }
+    async abre(yo) { this.T = await abre('vestibulo', yo || { v: 1, m: '' }); if (!this.T) return false; if (!this.vivo) { this.T.cierra(); return false; } this.T.pares((L) => { const V = new Map(); for (const x of L) if (!x.yo && x.p.v === 1) { const m = codigo(x.p.m); if (m && !V.has(m)) V.set(m, { codigo: m, nombre: limpio(x.p.n, 20), min: minutos(x.p.min), color: x.p.c === 'b' ? 'b' : 'w' }); } this.fn([...V.values()].slice(0, 20), L.length); }); return true; }
+    anuncia(m, n, c, min) { if (this.T) this.T.pon({ v: 1, m: m || '', n: n || '', c: c || 'w', min: min || 0 }); }
     cierra() { this.vivo = false; if (this.T) this.T.cierra(); }
   }
 
