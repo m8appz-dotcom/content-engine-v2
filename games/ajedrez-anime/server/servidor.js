@@ -71,7 +71,7 @@ srv.on('upgrade', (q, s, cab) => {
 });
 
 if (require.main === module) srv.listen(PUERTO, () => {
-  console.log(`Jaque Mortal en http://localhost:${srv.address().port}`);
+  console.log(`Chess M8 en http://localhost:${srv.address().port}`);
   for (const L of Object.values(os.networkInterfaces())) for (const d of L || []) if (d.family === 'IPv4' && !d.internal) console.log(`En tu red:      http://${d.address}:${srv.address().port}`);
 });
 module.exports = srv;

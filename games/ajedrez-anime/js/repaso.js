@@ -16,7 +16,7 @@
   function pgn(o) {                                                      // o: { sans, res, blancas, negras, fecha }
     const c = (s) => String(s || '?').replace(/["\\]/g, ''), d = new Date(o.fecha || Date.now()), f = [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('.'), L = []; let s = '';
     for (const x of o.sans.map((y, i) => (i % 2 ? '' : i / 2 + 1 + '. ') + y).concat(o.res)) { if ((s + ' ' + x).length > 78) { L.push(s); s = x; } else s = s ? s + ' ' + x : x; } L.push(s);
-    return `[Event "Jaque Mortal"]\n[Date "${f}"]\n[White "${c(o.blancas)}"]\n[Black "${c(o.negras)}"]\n[Result "${o.res}"]\n\n${L.join('\n')}\n`;
+    return `[Event "Chess M8"]\n[Date "${f}"]\n[White "${c(o.blancas)}"]\n[Black "${c(o.negras)}"]\n[Result "${o.res}"]\n\n${L.join('\n')}\n`;
   }
   const API = { califica, motivo, pgn, lim }; if (nodo) module.exports = API; else raiz.Repaso = API;
 })(typeof window !== 'undefined' ? window : globalThis);

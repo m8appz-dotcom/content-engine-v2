@@ -1,6 +1,6 @@
-# Jaque Mortal
+# Chess M8
 
-Ajedrez 2D con dos ejércitos de anime. Cada captura abre un duelo de unos 3,5 segundos con un remate de la pieza que ataca (hay tres por pieza y se van turnando), y el jaque mate termina con el desfile del bando ganador.
+Ajedrez 2D con dos ejércitos de anime. Cada captura abre un duelo de unos 3,5 segundos con un remate de la pieza que ataca (hay tres por pieza y se van turnando), y el jaque mate («CHECK M8») termina con el desfile del bando ganador.
 
 Los personajes son código: cada módulo de `personajes/` guarda curvas y colores que se dibujan en un `<canvas>`. El juego no carga imágenes ni SVG.
 
@@ -19,12 +19,15 @@ No hay dependencias que instalar (Node 18 o superior). La consola muestra tambi�
 - **En línea**: crea una mesa y pasa el código de cuatro caracteres, o entra desde la lista de mesas abiertas. El reloj es opcional (3, 5, 10 o 15 minutos) y corre con la hora real. Hay seis reacciones fijas, sin chat libre. Quien se desconecta puede volver a su asiento; en una partida sin reloj, el rival puede reclamar la victoria cuando pasa un minuto. Los terceros miran.
 - **Aprender**: doce lecciones interactivas.
 - **Repasar**: al terminar se puede avanzar y retroceder, ver los errores con la jugada mejor y copiar la partida en PGN. Se guardan las últimas diez.
+- **Compartir**: crea en el propio navegador un vídeo de la partida, vertical (1080×1920) u horizontal (1920×1080), de menos de un minuto o de hasta tres. Se guarda en MP4, o en WebM si el navegador no puede, y se sube a mano a cada red.
 - **Logros**: estadísticas, álbum de remates vistos y catorce logros, guardados en el dispositivo.
 - **Personajes**: vitrina giratoria con los remates y el final de cada reino.
 
 Durante la partida, Pista señala una buena jugada y Tablas las ofrece; la máquina decide con su análisis y Claude responde él mismo.
 
-Controles: tocar o arrastrar; con teclado, flechas e Intro. Un toque salta el duelo. En Ajustes se acortan o quitan los duelos y se reducen el movimiento y los destellos; también se eligen la vista del tablero (en móvil, desde arriba), el escenario, los gritos y la vibración, que iOS no admite.
+Solo se mueve en reposo el ejército que tiene el turno.
+
+Controles: tocar o arrastrar; con teclado, flechas e Intro. Un toque salta el duelo. En Ajustes se acortan o quitan los duelos y se reducen el movimiento y los destellos; también se eligen el tema del tablero (ocho texturas), la vista (en móvil, desde arriba), el escenario, los gritos y la vibración, que iOS no admite.
 
 ## Publicar el modo en línea
 
@@ -62,8 +65,11 @@ Los gritos y el relincho no son grabaciones: `js/voces.js` los sintetiza al empe
 | `js/remates.js` | Remates segundo y tercero de cada pieza |
 | `js/escenas.js` | Cinco escenarios con tres fases |
 | `js/repaso.js`, `js/lecciones.js`, `js/logros.js` | Análisis de la partida, lecciones y estadísticas |
+| `js/temas.js` | Ocho temas de tablero y su contraste |
+| `js/video.js` | Vídeo de la partida: guion, imagen y sonido |
+| `js/lib/mp4-muxer.js` | Empaquetador MP4 de terceros (licencia MIT) |
 | `js/voces.js` | Gritos sintetizados |
-| `js/malla.js` | Movimiento continuo de las figuras de portada y vitrina con WebGL |
+| `js/malla.js` | Volumen, giro y reposo de las figuras con WebGL |
 | `js/portada.js` | Portada y vitrina |
 | `js/claude.js` | Rival Claude: consigna, lectura y comprobación de la respuesta |
 | `js/red.js`, `server/servidor.js` | Mesas en línea y servidor |

@@ -2,8 +2,9 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>Jaque Mortal</title>
-<meta name="claude:search" content="Jaque Mortal is a 2D chess game with anime characters. Two armies, white and black, stand on a marble board, and every capture opens a fast anime duel with a finishing move; checkmate ends in an epic victory scene. Play the computer, Claude with a choice of model, two players on one screen, or online with a table code and clock. Has interactive lessons, hints, game review and achievements. Also called anime chess, battle chess or ajedrez anime. Interface in Spanish and English.">
+<title>Chess M8</title>
+<meta name="claude:search" content="Chess M8 is a 2D chess game with anime characters drawn in code. Two armies face each other and every capture opens a fast anime duel; checkmate ends in a victory parade. Play against the computer at four levels, against Claude, with two players on one screen, or online with a table code. It has eight board themes, five settings, twelve lessons, hints, game review with marked mistakes and achievements. Finished games can be turned into a vertical or horizontal video to share.">
+<meta name="juego:enlace" content="">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#12112e">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,7 +19,7 @@
 <div id="cargando" role="status"><b data-t="cargando">Dibujando los ejércitos…</b><div class="barra"><i id="barra"></i></div></div>
 
 <main id="inicio" hidden>
-  <h1><span>JAQUE</span> <span>MORTAL</span></h1>
+  <h1><span>CHESS</span> <span>M8</span></h1>
   <p class="lema" data-t="lema"></p>
   <nav class="menu">
     <button id="bContinuar" class="losa rojo" hidden data-t="continuar"></button>
@@ -28,7 +29,7 @@
     <button id="bLocal" class="losa" data-t="local"></button>
     <button id="bLinea" class="losa" data-t="linea"></button>
     <div class="dos"><button id="bPersonajes" class="losa baja" data-t="personajes"></button><button id="bLogros" class="losa baja" data-t="logros"></button></div>
-    <div class="dos"><button id="bAjustes" class="losa baja" data-t="ajustes"></button><button id="bAyuda" class="losa baja" data-t="ayuda"></button></div>
+    <div class="dos tres"><button id="bAjustes" class="losa baja" data-t="ajustes"></button><button id="bAyuda" class="losa baja" data-t="ayuda"></button><button id="bCompartir" class="losa baja" data-t="difundir"></button></div>
   </nav>
 </main>
 
@@ -40,7 +41,7 @@
   <section id="repaso" hidden>
     <canvas id="rGraf" aria-hidden="true"></canvas>
     <p id="rTexto" role="status"></p>
-    <nav><button id="rInicio" data-i="primera"></button><button id="rAtras" data-i="atras"></button><button id="rSig" data-i="adelante"></button><button id="rFin" data-i="ultima"></button><button id="rCopia" data-i="copiaPgn"></button><button id="rSalir" data-i="salir"></button></nav>
+    <nav><button id="rInicio" data-i="primera"></button><button id="rAtras" data-i="atras"></button><button id="rSig" data-i="adelante"></button><button id="rFin" data-i="ultima"></button><button id="rCopia" data-i="copiaPgn"></button><button id="rVideo" data-i="difundir"></button><button id="rSalir" data-i="salir"></button></nav>
   </section>
   <section id="guia" hidden>
     <h2 id="uTitulo"></h2><p id="uTexto"></p><p id="uNota" role="status"></p>
@@ -66,7 +67,7 @@
 <p id="saltar" hidden data-t="saltar"></p>
 
 <section id="fin" hidden>
-  <button id="fRevancha" class="losa rojo"></button><button id="fVer" class="losa" data-t="repasar"></button><button id="fMenu" class="losa" data-t="menu"></button>
+  <button id="fRevancha" class="losa rojo"></button><button id="fVideo" class="losa oro" data-t="difundir"></button><button id="fVer" class="losa" data-t="repasar"></button><button id="fMenu" class="losa" data-t="menu"></button>
 </section>
 
 <section id="vitrina" hidden>
@@ -120,9 +121,25 @@
   <p id="lError" class="error" role="alert"></p>
   <div class="fila"><button id="lCerrar" type="button" class="losa baja" data-t="cerrar"></button></div></div></dialog>
 
+<dialog id="dVideo"><div class="cuerpo"><h2 data-t="difundir"></h2>
+  <section id="sHay"><h3 data-t="sVideo"></h3><p class="nota" id="sCual"></p>
+    <div id="sElige"><fieldset><legend data-t="sFormato"></legend><div class="opciones" id="oFormato"></div><p class="nota" id="sPara"></p></fieldset>
+      <fieldset><legend data-t="sLargo"></legend><div class="opciones" id="oLargo"></div></fieldset>
+      <button id="sCrear" type="button" class="losa rojo ancha" data-t="sCrear"></button></div>
+    <div id="sHace" hidden><div id="sLienzo"></div><p id="sAvance" role="status"></p><progress id="sBarra" max="100" value="0"></progress><p class="nota" data-t="sNoCierres"></p><button id="sCancela" type="button" class="losa baja ancha" data-t="cancelar"></button></div>
+    <div id="sListo" hidden><video id="sVe" controls playsinline></video><p id="sDatos"></p>
+      <div class="fila"><button id="sGuarda" type="button" class="losa rojo"></button><button id="sOtro" type="button" class="losa baja" data-t="sOtro"></button></div>
+      <p id="sSube" data-t="sSubir"></p><div class="redes" id="sRedes"></div>
+      <label class="campo"><span data-t="sTexto"></span><textarea id="sTexto" rows="3"></textarea></label><button id="sCopia" type="button" class="losa baja ancha" data-t="sCopiar"></button></div>
+    <p id="sError" class="error" role="alert"></p></section>
+  <p id="sNada" class="nota" data-t="sSinPartida" hidden></p>
+  <section id="sJuego"><h3 data-t="sJuego"></h3><div class="redes" id="sEnlaces"></div><p class="nota" id="sPriv" data-t="sPrivado" hidden></p></section>
+  <div class="fila"><button id="sCierra" type="button" class="losa baja" data-t="cerrar"></button></div></div></dialog>
+
 <dialog id="dAjustes"><form method="dialog"><h2 data-t="ajustes"></h2>
   <fieldset><legend data-t="duelos"></legend><div class="opciones" id="oDuelos"></div></fieldset>
   <fieldset><legend data-t="vista"></legend><div class="opciones" id="oVista"></div></fieldset>
+  <fieldset><legend data-t="tema"></legend><div class="opciones temas" id="oTema"></div></fieldset>
   <fieldset><legend data-t="escena"></legend><div class="opciones tres" id="oEscena"></div></fieldset>
   <label class="campo"><span data-t="musica"></span><input type="range" id="aMus" min="0" max="100"></label>
   <label class="campo"><span data-t="efectos"></span><input type="range" id="aFx" min="0" max="100"></label>
@@ -160,11 +177,13 @@
 <script src="js/sonido.js"></script>
 <script src="js/voces.js"></script>
 <script src="js/escenas.js"></script>
+<script src="js/temas.js"></script>
 <script src="js/tablero.js"></script>
 <script src="js/duelo.js"></script>
 <script src="js/remates.js"></script>
 <script src="js/victoria.js"></script>
 <script src="js/portada.js"></script>
+<script src="js/video.js"></script>
 <script src="js/red.js"></script>
 <script src="js/logros.js"></script>
 <script src="js/lecciones.js"></script>

@@ -1,5 +1,5 @@
-// Sprites de reposo: el dibujo vectorial se hornea a la resolución exacta del tablero y se funde entre fotogramas,
-// de modo que el movimiento es continuo. Las piezas que caminan se dibujan en vivo (vivo).
+// Sprites del tablero: el dibujo vectorial se hornea a la resolución exacta. Con WebGL basta el dibujo quieto (quieta) y lo mueve
+// la malla; sin WebGL se hornean fotogramas de reposo que se funden entre sí. Las piezas que caminan se dibujan en vivo (vivo).
 (function () {
   'use strict';
   const N = 18, AMP = 6.5;              // fotogramas por ciclo de reposo y amplitud (1 = lámina)
@@ -66,6 +66,13 @@
     return s;
   }
 
+  // La lámina sin mover, con su contorno: la pieza que espera su turno, y la textura de la malla.
+  const quietas = new Map();
+  function quieta(b, t, v) {
+    const k = id(b, t, v); let s = quietas.get(k); if (s) return s; s = crea(b, t, v); if (!s) return null; if (v === 'side') s.pie = Figura.base(t, b, {}), s.r = razon(b, t);
+    s.c = document.createElement('canvas'); s.c.width = s.w; s.c.height = s.h; estampa(s.c, s, (q) => Trazos.pinta(q, s.vista, null)); quietas.set(k, s); return s;
+  }
+
   // Trabaja la cola unos milisegundos por cuadro para no congelar la interfaz.
   function trabaja(ms) {
     const fin = performance.now() + ms;
@@ -75,7 +82,7 @@
 
   function escala(e) {
     if (Math.abs(e - altoRef) < altoRef * 0.03) return;
-    altoRef = e; cache.clear(); cola.length = 0;
+    altoRef = e; cache.clear(); quietas.clear(); cola.length = 0;
   }
 
   // Fotograma para la fase f (0..1); si aún no está horneado usa el más cercano ya listo.
@@ -91,7 +98,7 @@
     const m = s.r || 1, e = (k * m) / s.e, w = s.w * e, h = s.h * e, ox = (415 - s.x0) * k * m, oy = (s.pie - s.y0) * k * m;
     g.save(); g.translate(x, y);
     if (tr) { if (tr.rot) g.rotate(tr.rot); if (tr.inc) g.transform(1, 0, tr.inc, 1, 0, 0); g.scale(tr.sx * (espejo ? -1 : 1), tr.sy); } else if (espejo) g.scale(-1, 1);
-    if (s.c) g.drawImage(s.c, -ox, -oy, w, h);
+    if (s.sx != null) g.drawImage(s.c, s.sx, s.sy, s.w, s.h, -ox, -oy, w, h); else if (s.c) g.drawImage(s.c, -ox, -oy, w, h);
     else {
       const q = (((f % 1) + 1) % 1) * N, i = s.hechos < N ? 0 : Math.floor(q), a = s.hechos < N ? 0 : q - i, A = cuadro(s, i); g.drawImage(A, -ox, -oy, w, h);
       if (Sprites.funde && a > 0.08) { const B = cuadro(s, i + 1); if (B !== A) { g.globalAlpha *= a; g.drawImage(B, -ox, -oy, w, h); } }
@@ -99,5 +106,5 @@
     g.restore();
   }
 
-  window.Sprites = { pide, vivo, trabaja, escala, dibuja, PIE, N, AMP, funde: true, pendientes: () => cola.length, get e() { return altoRef; } };
+  window.Sprites = { pide, quieta, razon, vivo, trabaja, escala, dibuja, PIE, N, AMP, funde: true, pendientes: () => cola.length, get e() { return altoRef; } };
 })();

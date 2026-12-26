@@ -99,13 +99,28 @@
   function golpeMusical(n, v) { const p = pista(n); p.meta = v == null ? 1 : v; p.fijo = true; p.bucle = false; p.v = p.meta; try { p.a.currentTime = 0; } catch (e) { /* aún sin metadatos */ } p.a.volume = mudo ? 0 : Math.min(1, p.v * volMus * 1.25); p.a.play().catch(() => {}); mezcla(); }
   const cortaGolpe = () => { for (const [n, p] of Object.entries(pistas)) if (n.startsWith('duelo')) { p.meta = 0; p.fijo = false; } mezcla(); };
 
+  // Mezcla fuera de tiempo real el sonido de un vídeo. fx: [t, nombre, volumen, ritmo, golpe]; pistas: { n, t, dur, v, desde, cola }.
+  async function mezclaVideo(fx, musicas, dur) {
+    arranca(); const C = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!C || !ctx) return null; const fm = 48000, o = new C(2, Math.ceil(dur * fm), fm), comp = o.createDynamicsCompressor(), sal = o.createGain(); comp.threshold.value = -12; comp.ratio.value = 5; comp.attack.value = 0.002; comp.release.value = 0.16; sal.gain.value = 0.68; sal.connect(comp); comp.connect(o.destination);
+    const N = [...new Set(fx.map((f) => f[1]))]; for (const n of N) if (bufs[n] === 'cargando') bufs[n] = null; await Promise.all(N.map(carga));
+    for (const [t, n, v, r, golpe] of fx) { const b = bufs[n], m = M[n]; if (!m || !b || !b.duration) continue; const s = o.createBufferSource(), g = o.createGain(); s.buffer = b; s.playbackRate.value = r; g.gain.value = v * m.g; s.connect(g); g.connect(sal); const en = golpe ? t - m.p / r : t; s.start(Math.max(0, en), en < 0 ? -en * r : 0); }
+    const duelos = musicas.filter((x) => x.n.startsWith('duelo')), B = {}; await Promise.all([...new Set(musicas.map((x) => x.n))].map(async (n) => { const r = await fetch(BASE + n + '.mp3'); if (r.ok) B[n] = await ctx.decodeAudioData(await r.arrayBuffer()); }));
+    for (const x of musicas) {
+      if (!B[x.n]) continue; const s = o.createBufferSource(), g = o.createGain(), fin = x.t + x.dur, q = x.cola || 0.3; s.buffer = B[x.n]; s.loop = !x.n.startsWith('duelo'); s.connect(g); g.connect(o.destination); const v = x.v * 0.42, G = g.gain; G.setValueAtTime(v, x.t);
+      if (x.n === 'mus_tablero') for (const d of duelos) { G.setValueAtTime(v, Math.max(x.t, d.t - 0.12)); G.linearRampToValueAtTime(v * 0.06, d.t); G.setValueAtTime(v * 0.06, d.t + d.dur - 0.1); G.linearRampToValueAtTime(v, d.t + d.dur + 0.35); }
+      else { G.setValueAtTime(v, Math.max(x.t, fin - q)); G.linearRampToValueAtTime(0.0001, fin); }
+      s.start(x.t, x.desde); s.stop(Math.min(dur, fin));
+    }
+    return o.startRendering();
+  }
+
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { for (const p of Object.values(pistas)) { p.sigue = !p.a.paused; p.a.pause(); } if (ctx) ctx.suspend(); }
     else { for (const p of Object.values(pistas)) if (p.sigue && p.meta) p.a.play().catch(() => {}); if (ctx) ctx.resume(); }
   });
 
   window.Sonido = {
-    arranca, precarga, registra, toca, calla, musica, agacha, golpeMusical, cortaGolpe,
+    arranca, precarga, registra, toca, calla, musica, agacha, golpeMusical, cortaGolpe, mezclaVideo, contexto: () => ctx,
     precargaMusica: (L) => L.forEach(pista),
     volumen(fx, mus) { if (fx != null) volFx = fx; if (mus != null) volMus = mus; aplica(); mezcla(); },
     mudo(v) { if (v == null) return mudo; mudo = v; aplica(); mezcla(); return mudo; },

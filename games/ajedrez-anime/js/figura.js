@@ -15,11 +15,11 @@
   // ---- Reposo -------------------------------------------------------------
   // arma: cápsula rígida [x0,y0,x1,y1,r]; el resto respira y se mece.
   const ARMA = {
-    P: { front: [172, 90, 258, 1015, 30], back: [657, 95, 572, 1015, 30] },
-    N: { front: [165, 35, 258, 1020, 45], back: [665, 40, 575, 1015, 45] },
-    B: { front: [175, 85, 262, 1015, 34], back: [655, 85, 573, 1010, 34] },
-    R: { front: [130, 480, 170, 1150, 110], back: [660, 500, 650, 1150, 100] },
-    Q: { front: [165, 35, 258, 1015, 34], back: [665, 40, 572, 1015, 34] },
+    P: { front: [172, 90, 258, 1015, 30], q: [177, 110, 262, 1030, 30], back: [657, 95, 572, 1015, 30] },
+    N: { front: [165, 35, 258, 1020, 45], q: [170, 40, 252, 1015, 45], back: [665, 40, 575, 1015, 45] },
+    B: { front: [175, 85, 262, 1015, 34], q: [673, 90, 618, 1030, 34], back: [655, 85, 573, 1010, 34] },
+    R: { front: [130, 480, 170, 1150, 110], q: [165, 640, 180, 1120, 100], back: [660, 500, 650, 1150, 100] },
+    Q: { front: [165, 35, 258, 1015, 34], q: [172, 40, 262, 1030, 34], back: [665, 40, 572, 1015, 34] },
     K: { front: [412, 395, 412, 1145, 35], back: [693, 390, 660, 1115, 40] },
   };
   const PERIODO = { P: 2.4, N: 2.9, B: 3.4, R: 3.6, Q: 3.2, K: 3.8 };
@@ -57,6 +57,33 @@
       }
     };
   }
+
+  // Reposo vivo para la malla: no es un ciclo corto, el peso pasa de una pierna a otra, los hombros compensan, la cabeza mira
+  // alrededor, el arma cabecea sobre su punta y la tela llega tarde. T: segundos; s: semilla de la pieza; k: 0 quieta … 1 viva.
+  function vida(tipo, vista, T, s, k) {
+    const cx = 415, caballo = tipo === 'N', cadera = caballo ? 640 : 690, hombro = caballo ? 420 : 400, w = (2 * PI * T) / PERIODO[tipo] + s * 6.28, det = vista === 'back' ? -1 : 1, arma = vista === 'side' ? LADO(tipo) : ARMA[tipo] && ARMA[tipo][vista];
+    const r0 = sin(w) + 0.22 * sin(2 * w + 0.6), r1 = sin(w - 0.5) + 0.22 * sin(2 * w - 0.4), r2 = sin(w - 1), pe = sin(w * 0.5 + s * 9) + 0.35 * sin(w * 0.23 + s * 4), pt = sin(w * 0.5 + s * 9 - 0.9) + 0.35 * sin(w * 0.23 + s * 4 - 0.4), m = sin(w * 0.31 + s * 17), mira = m * m * m * 0.62, ar = 0.024 * k * sin(w * 0.5 + s * 9 - 0.6), ca = cos(ar), sa = sin(ar), P = caballo ? 11 : 19;
+    return (nombre, p, o) => {
+      for (let i = 0; i < p.length; i += 2) {
+        const x = p[i], y = p[i + 1], X = x - cx, cab = 1 - suave(hombro - 130, hombro - 20, y), alto = 1 - suave(hombro, cadera + 110, y), base = 1 - suave(cadera, 1060, y), tor = suave(hombro - 20, cadera, y), lejos = suave(60, 210, abs(X)), bajo = suave(560, 1000, y) * (1 - suave(1085, 1140, y) * 0.8) * lejos;
+        let dx = P * pe * base * (tor * 1.45 - 0.45) - P * 0.5 * pt * cab, dy = -17 * alto * (r0 + (r1 - r0) * cab) + 5 * abs(pe) * base;
+        dx += 0.022 * X * r0 * alto * (1 - cab); dy += X * 0.02 * pt * alto;                                                    // pecho que se llena y hombros que se ladean
+        const z = 1 - (X * X) / 10000; if (cab && z > 0) dx += det * 60 * z * mira * cab;                                        // la cara se adelanta hacia donde mira
+        if (cab) dx += (hombro - 60 - y) * 0.045 * pt * cab;
+        dx += bajo * (24 * sin(w - 1.4 - y * 0.005 + (X > 0 ? 0.7 : 0)) + 12 * sin(1.9 * w - y * 0.013 + (X > 0 ? 1.7 : 0)) - 13 * pt); dy += bajo * 7 * sin(w * 1.5 - y * 0.008 + X * 0.01);
+        if (tipo === 'Q' || caballo || tipo === 'B') dx += 17 * suave(230, 420, y) * (1 - suave(560, 720, y)) * suave(80, 170, abs(X)) * (r2 + 0.5 * sin(1.7 * w - y * 0.012));
+        dx *= k; dy *= k;
+        if (arma) {
+          const [x0, y0, x1, y1, r] = arma, vx = x1 - x0, vy = y1 - y0, u = lim(((x - x0) * vx + (y - y0) * vy) / (vx * vx + vy * vy), 0, 1), f = suave(r, r + 80, hypot(x - x0 - u * vx, y - y0 - u * vy)), a = x - x1, b = y - y1;
+          dx = dx * f + (1 - f) * (a * ca - b * sa - a); dy = dy * f + (1 - f) * (a * sa + b * ca - b);
+        }
+        o[i] = x + dx; o[i + 1] = y + dy;
+      }
+    };
+  }
+  // El arma en la vista lateral: la recta que pasa por la mano y la punta.
+  const LADOS = {};
+  function LADO(t) { if (LADOS[t]) return LADOS[t]; const R = RIG[t], p = PUNTA[t], q = R.man, m = (q[0] - p[0]) / (q[1] - p[1]), y0 = p[1] < q[1] ? p[1] : q[1] - 60, y1 = p[1] < q[1] ? R.pie - 20 : p[1]; return (LADOS[t] = [q[0] + (y0 - q[1]) * m, y0, q[0] + (y1 - q[1]) * m, y1, t === 'R' ? 90 : 34]); }
 
   // Paso visto de frente o de espaldas: rodillas alternas, vaivén de cadera y tela que se queda atrás.
   // f: fase del paso en radianes. v: 0 parado … 1 a la carrera.
@@ -154,7 +181,7 @@
       if (nombre === 'coat') {                                     // faldón trasero: se dobla hacia atrás
         for (let i = 0; i < n; i += 2) {
           let x = p[i], y = p[i + 1];
-          const l = max(0, y - hy - 10), a = (capa * l) / 400 + media * 0.35, u = rot(x, y, hx, hy, cos(a), sin(a));
+          const l = max(0, y - hy - 10), a = (capa * l) / 400 + media * 0.35 + (g.onda == null ? 0 : (0.05 + 0.1 * min(1, abs(capa))) * suave(0, 260, l) * sin(g.onda - l * 0.013)), u = rot(x, y, hx, hy, cos(a), sin(a));
           const w = suave(hy + 90, hy - 120, y), t = torso * (0.25 + 0.75 * w), v = rot(u[0], u[1], hx, hy, cos(t), sin(t));
           o[i] = v[0]; o[i + 1] = v[1];
         }
@@ -176,7 +203,7 @@
         } else {
           if (pelo) { const w = suave(R.cue[0] - 20, R.cue[0] - 180, x0) * suave(720, 560, y0) * (y0 > R.cue[1] - 90 ? 1 : 0.4); x -= pelo * 70 * w; y -= pelo * 45 * w; }
           if (cab) { const w = suave(R.cue[1] + 25, R.cue[1] - 25, y0); if (w) { const u = rot(x, y, R.cue[0], R.cue[1], cc, sc); x += (u[0] - x) * w; y += (u[1] - y) * w; } }
-          const w = suave(hy + 70, hy - 130, y0);
+          const w = suave(hy + 90, hy - 205, y0);                       // la espalda se arquea, no se quiebra por la cintura
           if (y0 > hy) {                                           // bajos: siguen a las piernas y ondean
             const l = suave(hy, hy + 420, y0) * (y0 - hy), s = media * 0.55 + (x0 < hx ? capa * 0.35 : falda + capa * 0.12);
             x -= s * l; y -= abs(s) * l * 0.18;
@@ -274,9 +301,10 @@
   // suelta: cabeza, brazo, tela y pelo llegan más tarde que el torso y se pasan de largo. fn: t → pose.
   function suelta(fn, t, k) {
     const a = fn(t), b = fn(t - 0.055), c = fn(t - 0.13), q = (n) => (p) => (p && p[n]) || 0, T = q('torso'), g = k == null ? 1 : k, dT = lim(T(a) - T(c), -0.9, 0.9), dB = lim(T(a) + q('brazo')(a) - T(b) - q('brazo')(b), -1, 1);
-    const o = vive(a, t, 0.55 * g), tarde = (n, x) => { const Q = q(n); o[n] = (o[n] || 0) + g * ((Q(b) - Q(a)) * 0.55 + (Q(c) - Q(a)) * 0.35 + x); };
-    tarde('capa', dT * 1.1); tarde('pelo', dT * 1.4); tarde('cola', dT * 0.9); o.cabeza -= g * dT * 0.28; o.arma -= g * dB * 0.2; return o;
+    const o = vive(a, t, 0.75 * g), tarde = (n, x) => { const Q = q(n); o[n] = (o[n] || 0) + g * ((Q(b) - Q(a)) * 0.55 + (Q(c) - Q(a)) * 0.35 + x); };
+    tarde('capa', dT * 1.1); tarde('pelo', dT * 1.4); tarde('cola', dT * 0.9); o.cabeza -= g * dT * 0.34; o.arma -= g * dB * 0.26; o.onda = t * 13; return o;
   }
 
-  window.Figura = { base, BANDO, PERIODO, RIG, EJE, reposo, marcha, vive, suelta, combate, dibuja, punta, punto, mezcla, suave, lim };
+  const arma = (t, v) => (v === 'side' ? LADO(t) : ARMA[t] && ARMA[t][v]) || null;
+  window.Figura = { arma, base, BANDO, PERIODO, RIG, EJE, reposo, vida, marcha, vive, suelta, combate, dibuja, punta, punto, mezcla, suave, lim };
 })();

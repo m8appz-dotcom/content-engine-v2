@@ -23,9 +23,9 @@
     vacia() { this.m.clear(); this.cola.length = 0; }
   }
 
-  // Figura que respira sin saltos: malla si hay WebGL; si no, fotogramas horneados.
-  function vive(horno, id, e, f, amp, viento) { return Malla.figura(id, e, Figura.reposo(id[1], id.slice(3), f, amp, viento)) || horno.pide(id, e, f, amp); }
-  const pon = (g, f, x, y) => { if (f.sw) g.drawImage(f.c, f.sx, f.sy, f.sw, f.sh, x, y, f.w, f.h); else g.drawImage(f.c, x, y, f.w, f.h); };
+  // Pinta con los pies en el origen y el eje del cuerpo en x = 0: malla si hay WebGL; si no, fotograma horneado.
+  const pon = (g, f, dx) => { if (f.sx != null) g.drawImage(f.c, f.sx, f.sy, f.w, f.h, f.x0 - 415 + dx, f.y0, f.w / f.e, f.h / f.e); else g.drawImage(f.c, f.x - 415 + dx, f.y - f.pie, f.w, f.h); };
+  const cocido = (horno, id, e, f) => { const h = horno.pide(id, e, f, 4.5); return h && Object.assign({ pie: id.endsWith('side') ? Figura.RIG[id[1]].pie : Sprites.PIE[id[1]] }, h); };
 
   class Portada {
     constructor(c) { this.c = c; this.g = c.getContext('2d'); this.horno = new Horno(); }
@@ -42,12 +42,13 @@
     pinta(t, entra) {
       const { g, w, h, dpr } = this, alta = h > w * 1.05, q = E.saleF(u01(entra, 0, 0.6));
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const k = alta ? min(w / 560, h / 1500) : min(h / 1010, w / 1500), kf = max(0.12, k);
+      // zona: hueco libre entre el título y los botones; en vertical los reyes llenan ese hueco de la corona a la cintura
+      const z = this.zona, kf = max(0.12, alta ? min(w / 640, (z ? z.b - z.a : h * 0.4) / 600) : min(h / 1010, w / 1500)), pie = alta ? (z ? z.a : h * 0.2) + 1165 * kf : h * 0.56 + 660 * kf;
       for (const b of ['w', 'b']) {
-        const m = b === 'w' ? 1 : -1; g.save(); this.corta(b); g.clip(); this.lado(b, t);
-        const v = b + 'K.q', fa = t / 3.4 + (b === 'w' ? 0 : 0.4), f = vive(this.horno, Trazos.VISTAS[v] ? v : b + 'K.side', min(1, kf * dpr), fa, 4, 7), bal = sin(fa * PI + (b === 'w' ? 0 : 1.3));
-        if (f) { const x = w / 2 - m * (alta ? w * 0.235 : max(w * 0.27, 210 * kf)) - m * (1 - q) * w * 0.6, y = alta ? h * 0.18 - 60 * kf : h * 0.5 - 520 * kf + h * 0.06;
-          g.save(); g.translate(x, y + 1160 * kf); g.rotate(bal * 0.011); g.translate(0, -1160 * kf); g.scale(m * kf, kf); g.globalAlpha = 0.28; pon(g, f, f.x - 415 - 46 - bal * 9, f.y + 14); g.globalAlpha = 1; pon(g, f, f.x - 415, f.y); g.restore(); }
+        const m = b === 'w' ? 1 : -1, fa = t + (b === 'w' ? 0 : 1.6), e = min(1, kf * dpr); g.save(); this.corta(b); g.clip(); this.lado(b, t);
+        // Mece el cuerpo entero y lo gira un poco a cada lado: así se le ve el volumen.
+        const S = Malla.lote([{ b, t: 'K', th: Malla.angulo('K', 'q') + 0.2 * sin(fa * 0.55), e, tuerce: 0.1 * sin(fa * 0.55 + 0.7), fn: (v) => Figura.vida('K', v, fa, b === 'w' ? 0.1 : 0.6, 1.15) }], true), f = (S && S[0]) || cocido(this.horno, b + 'K.q', e, fa / 3.4);
+        if (f) { const x = w / 2 - m * (alta ? w * 0.25 : max(w * 0.3, 210 * kf)) - m * (1 - q) * w * 0.6; g.save(); g.translate(x, pie); g.scale(m * kf, kf); g.globalAlpha = 0.24; pon(g, f, -50 - 10 * sin(fa * 0.9)); g.globalAlpha = 1; pon(g, f, 0); g.restore(); }
         g.restore();
       }
       g.save(); this.corta('w'); g.restore(); const kk = min(70, w * 0.11), x = w / 2, a = 5 + 2 * sin(t * 2.2);
@@ -57,24 +58,27 @@
     }
   }
 
-  // Vuelta completa con las vistas dibujadas; los perfiles que faltan se reflejan.
+  // Vuelta completa. ang: 0..6, una unidad por vista; entre dos vistas el cuerpo gira con volumen (malla.js).
   const VUELTA = [['front', 1], ['q', 1], ['side', 1], ['back', 1], ['side', -1], ['q', -1]];
   class Vitrina {
-    constructor(c) { this.c = c; this.g = c.getContext('2d'); this.horno = new Horno(); this.t = 'Q'; this.b = 'w'; this.ang = 0; this.auto = true; this.cambio = 0; }
+    constructor(c) { this.c = c; this.g = c.getContext('2d'); this.horno = new Horno(); this.t = 'Q'; this.b = 'w'; this.ang = 0; this.gir = 0; this.ult = 0; this.auto = true; this.cambio = 0; }
     mide(w, h, dpr) { this.w = w; this.h = h; this.dpr = dpr; this.c.width = round(w * dpr); this.c.height = round(h * dpr); }
     elige(b, t, ahora) { if (b === this.b && t === this.t) return; this.b = b; this.t = t; this.ang = 0; this.cambio = ahora; this.horno.vacia(); }
     gira(d) { this.auto = false; this.ang = (((this.ang + d) % 6) + 6) % 6; }
     pinta(t, dt, zona) {
       const { g, w, h, dpr } = this, B = Figura.BANDO[this.b], C = B.fondo, z = zona || { x: 0, y: 0, w, h };
-      if (this.auto) this.ang = (this.ang + dt * 0.75) % 6;
+      if (this.auto) this.ang = (this.ang + dt * 0.62) % 6;
       g.setTransform(dpr, 0, 0, dpr, 0, 0); const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, C[0]); gr.addColorStop(0.72, C[1]); gr.addColorStop(1, C[2]); g.fillStyle = gr; g.fillRect(0, 0, w, h);
       const cx = z.x + z.w / 2, e = min((z.h - 16) / 1420, z.w / 760), y = z.y + z.h - 125 * e - 6;
       g.save(); g.translate(cx, z.y + z.h * 0.46); foco(g, 0, 0, max(z.w, z.h) * 0.42, (w + h) * 1.2, 40, 'rgba(255,255,255,.14)', 3, 0.02); g.restore();
       g.save(); g.translate(cx, z.y + z.h * 0.45); g.globalAlpha = 0.16; g.fillStyle = '#fff'; g.font = `400 ${min(z.w * 0.95, z.h * 0.8)}px "Dela Gothic One",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(DueloKit.COREO[this.t][0].kanji, 0, 0); g.restore();
-      const pi = Sprites.PIE[this.t], r = 330 * e; g.fillStyle = 'rgba(5,4,24,.42)'; g.beginPath(); g.ellipse(cx, y, r, r * 0.2, 0, 0, 7); g.fill(); g.lineWidth = max(2, 7 * e); g.strokeStyle = B.luz; g.beginPath(); g.ellipse(cx, y, r * 1.12, r * 0.235, 0, 0, 7); g.stroke();
-      const i = floor(this.ang + 0.5) % 6, fr = this.ang + 0.5 - floor(this.ang + 0.5), [v, m] = VUELTA[i], sq = min(1, min(fr, 1 - fr) / 0.13), k = E.sale(u01(t, this.cambio, this.cambio + 0.35));
-      let id = `${this.b}${this.t}.${v}`; if (!Trazos.VISTAS[id]) id = `${this.b}${this.t}.front`; const fa = t / Figura.PERIODO[this.t], f = vive(this.horno, id, min(1, e * dpr), fa, 4.5, 8);
-      if (f) { g.save(); g.translate(cx, y + (1 - k) * 60); g.globalAlpha = k; g.rotate(0.012 * sin(fa * PI)); g.scale(m * e * lerp(0.12, 1, E.sale(sq)) * (1 - 0.006 * sin(fa * PI * 2)), e * (1 + 0.01 * sin(fa * PI * 2))); pon(g, f, f.x - 415, f.y - pi); g.restore(); }
+      const r = 330 * e; g.fillStyle = 'rgba(5,4,24,.42)'; g.beginPath(); g.ellipse(cx, y, r, r * 0.2, 0, 0, 7); g.fill(); g.lineWidth = max(2, 7 * e); g.strokeStyle = B.luz; g.beginPath(); g.ellipse(cx, y, r * 1.12, r * 0.235, 0, 0, 7); g.stroke();
+      const n = floor(this.ang), fr = this.ang - n, k = E.sale(u01(t, this.cambio, this.cambio + 0.35)), A = (j) => { const [v, m] = VUELTA[j % 6], a = Malla.angulo(this.t, v, m < 0); return a + (a < 0 || j > 5 ? 2 * PI : 0); };
+      // se demora en cada vista y pasa rápido de una a otra; al arrastrar, sigue al dedo
+      const paso = this.auto ? fr * 0.12 + 0.88 * E.ambos(u01(fr, 0.3, 0.86)) : fr, th = lerp(A(n), A(n + 1), paso); let d = (th - this.ult) % (2 * PI); if (d > PI) d -= 2 * PI; if (d < -PI) d += 2 * PI; this.ult = th; this.gir += (max(-1, min(1, d / max(0.004, dt) / 3.6)) - this.gir) * min(1, dt * 11);
+      const s = Malla.lote([{ b: this.b, t: this.t, th, e: min(1, e * dpr), tuerce: 0.34 * this.gir, vuela: 0.2 * abs(this.gir), fn: (v) => Figura.vida(this.t, v, t, 0.3, 1.15) }], true); let f = s && s[0], m = 1;
+      if (!f) { const j = floor(this.ang + 0.5) % 6; m = VUELTA[j][1]; const id = `${this.b}${this.t}.${VUELTA[j][0]}`; f = cocido(this.horno, Trazos.VISTAS[id] ? id : `${this.b}${this.t}.front`, min(1, e * dpr), t / Figura.PERIODO[this.t]); }
+      if (f) { g.save(); g.translate(cx, y + (1 - k) * 60); g.globalAlpha = k; g.scale(m * e, e); pon(g, f, 0); g.restore(); }
       this.horno.trabaja(7);
     }
   }
