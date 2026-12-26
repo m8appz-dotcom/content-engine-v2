@@ -11,7 +11,7 @@ cd games/ajedrez-anime
 node server/servidor.js        # http://localhost:8080 ; otro puerto: node server/servidor.js 3000
 ```
 
-No hay dependencias que instalar (Node 18 o superior). La consola muestra también la dirección para entrar desde otros equipos de tu red.
+No hay dependencias que instalar (Node 22 o superior). La consola muestra también la dirección para entrar desde otros equipos de tu red.
 
 En el menú se elige rival y se pulsa Jugar; el personaje de la derecha cambia con el rival. En una pantalla táctil también se cambia deslizando.
 

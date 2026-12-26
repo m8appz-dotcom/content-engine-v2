@@ -72,8 +72,8 @@
   }
   // dib(valor) devuelve un lienzo: la opción se enseña como viñeta.
   function opciones(id, L, clave, fn, dib) {
-    $(id).setAttribute('role', 'group'); $(id).classList.toggle('vin', !!dib); $(id).dataset.n = L.length; $(id).style.setProperty('--n', L.length === 8 ? 4 : L.length);
-    $(id).replaceChildren(...L.map(([v, t]) => { const b = document.createElement('button'), r = document.createElement('span'); b.type = 'button'; r.textContent = t; if (dib) b.append(dib(v)); b.append(r); b.ariaPressed = String(aj[clave] === v); b.onclick = () => { aj[clave] = v; guarda(); clic(); for (const x of $(id).children) x.ariaPressed = String(x === b); if (fn) fn(v); }; return b; }));
+    $(id).setAttribute('role', 'group'); $(id).classList.toggle('vin', !!dib); $(id).dataset.n = L.length; $(id).dataset.clave = clave; $(id).style.setProperty('--n', L.length === 8 ? 4 : L.length);
+    $(id).replaceChildren(...L.map(([v, t]) => { const b = document.createElement('button'), r = document.createElement('span'); b.type = 'button'; r.textContent = t; if (dib) b.append(dib(v)); b.append(r); b.value = String(v); b.ariaPressed = String(aj[clave] === v); b.onclick = () => { aj[clave] = v; guarda(); clic(); for (const x of document.querySelectorAll(`[data-clave="${clave}"]>button`)) x.ariaPressed = String(x.value === String(v)); if (fn) fn(v); }; return b; }));
   }
   function pintaNiveles() { [...$('oNivel').children].forEach((b, n) => b.querySelector('canvas').replaceWith(Vinetas.nivel(n, aj.bando))); }
   // Ningún botón corta su texto: si algo no cabe, encoge todo su grupo a la vez; si aún así queda pequeño, las viñetas pasan a dos columnas.

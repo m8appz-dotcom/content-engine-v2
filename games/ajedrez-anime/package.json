@@ -3,6 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "commonjs",
+  "engines": { "node": ">=22" },
   "description": "Ajedrez 2D con personajes dibujados por código, duelos anime y partidas locales y en línea",
   "scripts": {
     "start": "node server/servidor.js",

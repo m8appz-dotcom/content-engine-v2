@@ -33,7 +33,7 @@
 
   window.TRAZO = function (id, v) {
     VISTAS[id] = decodifica(v); if (window.Trazos.alCargar) window.Trazos.alCargar(id, VISTAS[id]);
-    (ESPERA[id] || []).forEach((f) => f(VISTAS[id]));
+    (ESPERA[id] || []).forEach(([ok]) => ok(VISTAS[id]));
     delete ESPERA[id];
   };
 
@@ -41,11 +41,11 @@
     if (VISTAS[id]) return Promise.resolve(VISTAS[id]);
     return new Promise((ok, mal) => {
       const primera = !ESPERA[id];
-      (ESPERA[id] = ESPERA[id] || []).push(ok);
+      (ESPERA[id] = ESPERA[id] || []).push([ok, mal]);
       if (!primera) return;
       const s = document.createElement('script');
       s.src = (base || 'personajes/') + id.replace('.', '-') + '.js';
-      s.onerror = () => mal(new Error('No se pudo cargar ' + id));
+      s.onerror = () => { const L = ESPERA[id] || []; delete ESPERA[id]; s.remove(); for (const [, f] of L) f(new Error('No se pudo cargar ' + id)); };   // así se puede reintentar
       document.head.appendChild(s);
     });
   }

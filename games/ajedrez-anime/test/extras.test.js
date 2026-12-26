@@ -17,4 +17,10 @@ assert.strictEqual(R.califica(0, -300, true, 'a', 'b'), '??'); assert.strictEqua
   G.partida(e, { modo: 'linea', color: null, gana: 'b', jugadas: 9 }); assert.strictEqual(G.total(e), 4); assert.deepStrictEqual(G.limpia({ ia: 'x', racha: 2, otra: 1 }).ia, [0, 0, 0]); assert.strictEqual(G.limpia({ racha: 2 }).racha, 2); bien('estadísticas, rachas y logros'); }
 { assert.deepStrictEqual(Object.keys(T.es).sort(), Object.keys(T.en).sort()); for (const [id] of G.LISTA) for (const i of ['es', 'en']) assert(T[i]['l_' + id] && T[i]['ld_' + id], id); bien('los dos idiomas tienen los mismos textos'); }
 { const Te = require('../js/temas.js'), L8 = Array.isArray(Te.TEMAS) ? Te.TEMAS : Object.values(Te.TEMAS); assert.strictEqual(L8.length, 8); for (const x of L8) assert(Te.contraste(x.claro, x.oscuro) >= 3.4, JSON.stringify(x).slice(0, 80)); for (const id of Te.NOMBRES) for (const i of ['es', 'en']) assert(T[i]['t_' + id], id); for (const i of ['es', 'en']) assert(T[i].fMate.includes('Check M8') && T[i].sMate.includes('CHECK M8')); bien('los ocho temas tienen contraste y nombre, y el mate dice Check M8'); }
-console.log(n + '/' + n + ' pruebas de extras correctas');
+(async () => {
+  // Una carga de personaje que falla avisa a todos los que esperaban y se puede repetir.
+  const S = []; globalThis.document = { createElement: () => ({ remove() {} }), head: { appendChild: (x) => S.push(x) } }; require('../js/trazos.js');
+  const Tz = window.Trazos, dos = Promise.allSettled([Tz.carga('wK.front'), Tz.carga('wK.front')]); assert.strictEqual(S.length, 1); S[0].onerror();
+  assert.deepStrictEqual((await dos).map((r) => r.status), ['rejected', 'rejected']); Tz.carga('wK.front').catch(() => {}); assert.strictEqual(S.length, 2); bien('una carga fallida se puede reintentar');
+  console.log(n + '/' + n + ' pruebas de extras correctas');
+})().catch((e) => { console.error(e); process.exit(1); });

@@ -8,7 +8,8 @@ const TIPO = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 const PUBLICO = /^(index\.html|estilo\.css|js\/(lib\/)?[\w-]+\.js|personajes\/[\w.-]+\.js|audio\/[\w-]+\.mp3)$/;       // solo se sirve el juego
 const MAX = { mensaje: 6144, estado: 4096, porSala: 24, salas: 2000, clientes: 5000, porSegundo: 30 };
 
-try { process.loadEnvFile(path.join(RAIZ, '.env')); } catch (e) { /* sin .env: valen las variables del sistema */ }
+if (!process.loadEnvFile) { console.error('Hace falta Node 22 o superior; este es ' + process.version + '.'); process.exit(1); }
+try { process.loadEnvFile(path.join(RAIZ, '.env')); } catch (e) { if (e.code !== 'ENOENT') throw e; /* sin .env: valen las variables del sistema */ }
 const tienda = require('./tienda.js').crea(process.env);
 
 const srv = http.createServer((q, r) => {
