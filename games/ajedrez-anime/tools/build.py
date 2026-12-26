@@ -133,7 +133,7 @@ def make(name):
     Ls=layers(v,rig(name),SHAFT.get(name[:2]) or SHAFT.get(name[1])) if vw=='side' else [('body',mask,lb,f)]
     pal=[];out=[]; res=[]
     def col(c):
-        h='#%02x%02x%02x'%tuple(int(round(z)) for z in T.bgr(c)[::-1]); 
+        h='#%02x%02x%02x'%tuple(int(round(z)) for z in T.bgr(c)[::-1]);
         if h not in pal: pal.append(h)
         return pal.index(h)
     npt=0; nsh=0

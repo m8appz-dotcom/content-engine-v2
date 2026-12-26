@@ -20,7 +20,7 @@ EL=lambda r: cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*r+1,2*r+1))
 def load(d):
     im=cv2.imread(f"up/{d}.png",cv2.IMREAD_UNCHANGED); im=cv2.resize(im,None,fx=.5,fy=.5,interpolation=cv2.INTER_AREA)
     a=im[...,3]; mask=(a>140).astype(np.uint8)
-    n,cc,st,_=cv2.connectedComponentsWithStats(mask); 
+    n,cc,st,_=cv2.connectedComponentsWithStats(mask);
     for i in range(1,n):
         if st[i,4]<120: mask[cc==i]=0
     return im[...,:3],a,mask
@@ -38,7 +38,7 @@ def lines(L,mask,inv=False):
     f=np.where(con>need,f,-np.abs(con)*.3-1).astype(np.float32)
     f=np.where(mask>0,f,-3)
     m=(f>0).astype(np.uint8); n,cc,st,_=cv2.connectedComponentsWithStats(m,connectivity=8)
-    pk=gmax(hi-l,cc,n); 
+    pk=gmax(hi-l,cc,n);
     bad=(st[:,4]<16)|(pk<np.where(True,14,14)*0.7); bad[0]=False
     f[bad[cc]]=-2
     return f,lo,hi

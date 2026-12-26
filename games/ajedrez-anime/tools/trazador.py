@@ -116,7 +116,7 @@ def lab(img): return cv2.cvtColor(img.astype(np.float32)/255,cv2.COLOR_BGR2LAB)
 
 def segment(bgr, mask, K=30, seed=7, merge=5.0):
     f=cv2.bilateralFilter(bgr,7,22,5); L=lab(f)
-    rng=np.random.default_rng(seed); ys,xs=np.nonzero(cv2.erode(mask,np.ones((3,3),np.uint8))); 
+    rng=np.random.default_rng(seed); ys,xs=np.nonzero(cv2.erode(mask,np.ones((3,3),np.uint8)));
     # pondera: mitad uniforme, mitad en zonas planas de colores raros (saturados)
     S=L[ys,xs]; n=min(len(S),160000); pick=rng.choice(len(S),n,replace=False); A=S[pick]
     ch=np.hypot(S[:,1],S[:,2]); p=(ch+4)**1.2; p/=p.sum(); B=S[rng.choice(len(S),60000,p=p)]
@@ -158,7 +158,7 @@ def clean(lb,C,mask,minarea=70,thin=2.3):
                     lr=C[lb[sl][ring],0]; l=C[k,0]; hi=(lr>l+3).mean(); lo=(lr<l-3).mean()
                     bad=hi>.18 and lo>.18
                 else: bad=False
-                if bad: kill[cc==i]=True if a>5e5 else False; 
+                if bad: kill[cc==i]=True if a>5e5 else False;
                 if bad and a<=5e5:
                     x,y,w,h=st[i,:4]; s=(slice(y,y+h),slice(x,x+w)); kill[s]|=cc[s]==i; cnt+=1
         if cnt==0: break
@@ -204,7 +204,7 @@ def trace_layer(lb,C,mask,inkL,tol=1.0):
         m=np.zeros((y1-y0,x1-x0),np.uint8); cv2.drawContours(m,keep,-1,1,-1,offset=(-x0,-y0)); s=(slice(y0,y1),slice(x0,x1)); m=m[:cv[s].shape[0],:cv[s].shape[1]]
         t=(m>0); same=cv[s][t]==label; want=(lb[s][t]==label)&(~same)
         if kind==2 and want.sum()<max(28,0.02*t.sum()): continue
-        cv[s][t]=label; 
+        cv[s][t]=label;
         paths=[]
         for c in keep:
             p0,sg=contour_to_cubics(c,tol)
