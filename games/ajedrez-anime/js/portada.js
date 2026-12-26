@@ -50,9 +50,9 @@
       const u = t - this.tc, sale = u < 0.15, listo = Trazos.VISTAS['b' + this.r + '.q'], rival = sale ? this.r0 : listo ? this.r : 'K', dr = sale ? u / 0.15 : 1 - E.saleF(u01(u, 0.15, 0.5));
       for (const b of ['w', 'b']) {
         const T = b === 'w' ? 'K' : rival, m = b === 'w' ? 1 : -1, pie = (alta ? (z ? z.a : h * 0.2) + 1150 * kf : h * 0.56 + 660 * kf) + (TALLA[T] - 1150) * kf, fa = t + (b === 'w' ? 0 : 1.6), e = min(1, kf * dpr); g.save(); this.corta(b); g.clip(); this.lado(b, t);
-        // Mece el cuerpo entero y lo gira un poco a cada lado: así se le ve el volumen.
-        const S = Malla.lote([{ b, t: T, th: Malla.angulo(T, 'q') + 0.2 * sin(fa * 0.55), e, tuerce: 0.1 * sin(fa * 0.55 + 0.7), fn: (v) => Figura.vida(T, v, fa, b === 'w' ? 0.1 : 0.6, 1.15) }], true), f = (S && S[0]) || cocido(this.horno, b + T + '.q', e, fa / Figura.PERIODO[T]);
-        if (f) { const x = w / 2 - m * (alta ? w * 0.25 : max(w * 0.25, 210 * kf)) - m * ((1 - q) + (b === 'b' ? dr : 0)) * w * 0.6; g.save(); g.translate(x, pie); g.scale(m * kf, kf); g.globalAlpha = 0.24; pon(g, f, -50 - 10 * sin(fa * 0.9)); g.globalAlpha = 1; pon(g, f, 0); g.restore(); }
+        // Sin giros ni torsiones: respira despacio y se balancea entero, como un bloque, desde los pies.
+        const S = Malla.lote([{ b, t: T, th: Malla.angulo(T, 'q'), e, fn: (v) => Figura.sereno(T, v, t, b === 'w' ? 0.1 : 0.45) }], true), f = (S && S[0]) || cocido(this.horno, b + T + '.q', e, 0);
+        if (f) { const x = w / 2 - m * (alta ? w * 0.25 : max(w * 0.25, 210 * kf)) - m * ((1 - q) + (b === 'b' ? dr : 0)) * w * 0.6; g.save(); g.translate(x, pie); g.scale(m * kf, kf); g.rotate(0.005 * sin(fa * 0.6)); g.globalAlpha = 0.2; pon(g, f, -50 - 4 * sin(fa * 0.6)); g.globalAlpha = 1; pon(g, f, 0); g.restore(); }
         g.restore();
       }
       g.save(); this.corta('w'); g.restore(); const kk = min(70, w * 0.11), x = w / 2, a = 5 + 2 * sin(t * 2.2);

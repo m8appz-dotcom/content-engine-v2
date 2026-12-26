@@ -81,6 +81,18 @@
       }
     };
   }
+  // Reposo sereno de la portada: cabeza, torso, manos y arma suben y bajan juntos, sin deformarse; solo ondean los bajos de la capa.
+  function sereno(tipo, vista, T, s) {
+    const cx = 415, w = (2 * PI * T) / 4.6 + s * 6.28, r = sin(w), arma = ARMA[tipo] && ARMA[tipo][vista], cadera = tipo === 'N' ? 640 : 690;
+    return (nombre, p, o) => {
+      for (let i = 0; i < p.length; i += 2) {
+        const x = p[i], y = p[i + 1]; let dx = 9 * suave(620, 1080, y) * suave(90, 260, abs(x - cx)) * sin(w * 0.75 - y * 0.0035 + (x > cx ? 0.8 : 0));
+        if (arma) { const [x0, y0, x1, y1, q] = arma, vx = x1 - x0, vy = y1 - y0, u = lim(((x - x0) * vx + (y - y0) * vy) / (vx * vx + vy * vy), 0, 1); dx *= suave(q, q + 80, hypot(x - x0 - u * vx, y - y0 - u * vy)); }
+        o[i] = x + dx; o[i + 1] = y - 4.5 * r * (1 - suave(cadera - 60, 1080, y));
+      }
+    };
+  }
+
   // Pose de héroe de frente. o: { baja: px que se agacha, vuelo: 0..1 tela y pelo al viento, alza: px que levanta el arma, ladea: rad }
   function heroe(tipo, T, s, o) {
     const cx = 415, V = vida(tipo, 'front', T, s, 0.9, true), caballo = tipo === 'N', cadera = caballo ? 640 : 690, hombro = caballo ? 420 : 400, arma = ARMA[tipo].front, { baja = 0, vuelo = 0, alza = 0, ladea = 0 } = o || {};
@@ -321,5 +333,5 @@
   }
 
   const arma = (t, v) => (v === 'side' ? LADO(t) : ARMA[t] && ARMA[t][v]) || null;
-  window.Figura = { arma, base, BANDO, PERIODO, RIG, EJE, reposo, vida, heroe, marcha, vive, suelta, combate, dibuja, punta, punto, mezcla, suave, lim };
+  window.Figura = { arma, base, BANDO, PERIODO, RIG, EJE, reposo, vida, sereno, heroe, marcha, vive, suelta, combate, dibuja, punta, punto, mezcla, suave, lim };
 })();
