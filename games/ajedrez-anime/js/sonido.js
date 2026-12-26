@@ -1,0 +1,112 @@
+// Audio: efectos con Web Audio (sincronizados por el instante del golpe) y música en streaming con cruces suaves.
+(function () {
+  'use strict';
+  const BASE = 'audio/', M = window.SONIDOS;
+  let ctx = null, bus = null, volFx = 0.9, volMus = 0.6, mudo = false;
+  const bufs = {}, pistas = {};
+  let actual = null, agachado = 1;
+
+  function arranca() {
+    if (!ctx) {
+      const C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return;
+      ctx = new C();
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -12; comp.ratio.value = 5; comp.attack.value = 0.002; comp.release.value = 0.16;
+      bus = ctx.createGain(); bus.connect(comp); comp.connect(ctx.destination);
+      aplica();
+    }
+    if (ctx.state === 'suspended') ctx.resume();
+  }
+  const aplica = () => { if (bus) bus.gain.setTargetAtTime(mudo ? 0 : volFx, ctx.currentTime, 0.02); if (actual) mezcla(); };
+
+  async function carga(n) {
+    if (bufs[n] || !M[n]) return bufs[n];
+    bufs[n] = 'cargando';
+    try {
+      const r = await fetch(BASE + n + '.mp3');
+      if (!r.ok) throw new Error(r.status);
+      bufs[n] = await ctx.decodeAudioData(await r.arrayBuffer());
+    } catch (e) {
+      const a = new Audio(BASE + n + '.mp3'); a.preload = 'auto'; bufs[n] = { html: a };   // respaldo sin fetch
+    }
+    return bufs[n];
+  }
+  // Carga todos los efectos en segundo plano tras el primer toque.
+  async function precarga() { arranca(); if (!ctx) return; const L = Object.keys(M); for (let i = 0; i < L.length; i += 6) await Promise.all(L.slice(i, i + 6).map(carga)); }
+
+  // Toca un efecto. `retraso` en s; con `golpe` el pico cae justo en ese retraso.
+  function toca(n, op) {
+    op = op || {};
+    const m = M[n];
+    if (!m || mudo || !ctx) return;
+    const b = bufs[n], v = (op.v == null ? 1 : op.v) * m.g, rate = op.r || 1;
+    if (!b || b === 'cargando') { carga(n); return; }
+    let en = op.retraso || 0, desde = 0;
+    if (op.golpe) { en -= m.p / rate; if (en < 0) { desde = -en * rate; en = 0; } }
+    if (b.html) { const a = b.html.cloneNode(); a.volume = Math.min(1, v * volFx); a.playbackRate = rate; a.currentTime = desde; setTimeout(() => a.play().catch(() => {}), en * 1000); return; }
+    const s = ctx.createBufferSource(), g = ctx.createGain();
+    s.buffer = b; s.playbackRate.value = rate; g.gain.value = v;
+    let fin = g;
+    if (op.pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = op.pan; g.connect(p); fin = p; }
+    s.connect(g); fin.connect(bus); s.start(ctx.currentTime + en, desde);
+    vivos.add(s); s.onended = () => vivos.delete(s);
+  }
+  const vivos = new Set();
+  const calla = () => { for (const s of vivos) { try { s.stop(); } catch (e) { /* ya terminó */ } } vivos.clear(); };
+
+  function pista(n) {
+    if (pistas[n]) return pistas[n];
+    const a = new Audio(BASE + n + '.mp3'); a.preload = 'auto';
+    return (pistas[n] = { a, v: 0, meta: 0, n });
+  }
+  let reloj = 0;
+  function mezcla() {
+    if (reloj) return;
+    reloj = setInterval(() => {
+      let quieto = true;
+      for (const p of Object.values(pistas)) {
+        const meta = p.meta * (p.fijo ? 1 : agachado), paso = p.fijo ? 0.2 : 0.045;
+        p.v += Math.max(-paso, Math.min(paso, meta - p.v));
+        p.a.volume = Math.max(0, Math.min(1, mudo ? 0 : p.v * volMus));
+        if (p.v <= 0.001 && !p.meta && !p.a.paused) p.a.pause();
+        if (Math.abs(meta - p.v) > 0.001 || (p.bucle && !p.a.paused)) quieto = false;
+        // bucle con salto cruzado al principio de la pista
+        if (p.bucle && p.meta && p.a.duration && p.a.currentTime > p.a.duration - 0.35) { p.a.currentTime = p.inicio || 0; p.a.play().catch(() => {}); }
+      }
+      if (quieto) { clearInterval(reloj); reloj = 0; }
+    }, 50);
+  }
+  function musica(n, op) {
+    op = op || {};
+    if (actual === n && !op.reinicia) return;
+    for (const p of Object.values(pistas)) p.meta = 0;
+    actual = n;
+    if (n) {
+      const p = pista(n);
+      p.meta = op.v == null ? 1 : op.v; p.bucle = op.bucle !== false; p.inicio = op.inicio || 0; p.fijo = !!op.ya;
+      if (op.reinicia || p.a.paused) { try { p.a.currentTime = op.desde || 0; } catch (e) { /* aún sin metadatos */ } }
+      if (op.ya) p.v = p.meta;
+      p.a.volume = mudo ? 0 : p.v * volMus;
+      p.a.play().catch(() => { if (actual === n) actual = null; });
+    }
+    mezcla();
+  }
+  // Baja la música del tablero mientras suena un duelo.
+  const agacha = (v) => { agachado = v; mezcla(); };
+  function golpeMusical(n, v) { const p = pista(n); p.meta = v == null ? 1 : v; p.fijo = true; p.bucle = false; p.v = p.meta; try { p.a.currentTime = 0; } catch (e) { /* aún sin metadatos */ } p.a.volume = mudo ? 0 : Math.min(1, p.v * volMus * 1.25); p.a.play().catch(() => {}); mezcla(); }
+  const cortaGolpe = () => { for (const [n, p] of Object.entries(pistas)) if (n.startsWith('duelo')) { p.meta = 0; p.fijo = false; } mezcla(); };
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { for (const p of Object.values(pistas)) { p.sigue = !p.a.paused; p.a.pause(); } if (ctx) ctx.suspend(); }
+    else { for (const p of Object.values(pistas)) if (p.sigue && p.meta) p.a.play().catch(() => {}); if (ctx) ctx.resume(); }
+  });
+
+  window.Sonido = {
+    arranca, precarga, toca, calla, musica, agacha, golpeMusical, cortaGolpe,
+    precargaMusica: (L) => L.forEach(pista),
+    volumen(fx, mus) { if (fx != null) volFx = fx; if (mus != null) volMus = mus; aplica(); mezcla(); },
+    mudo(v) { if (v == null) return mudo; mudo = v; aplica(); mezcla(); return mudo; },
+    get listo() { return !!ctx; }, get actual() { return actual; },
+  };
+})();

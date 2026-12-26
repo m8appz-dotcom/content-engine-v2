@@ -194,6 +194,28 @@
     return true;
   }
 
+  // Punto más bajo de los pies en una pose: ancla la figura al suelo aunque doble las rodillas.
+  const PIES = {};
+  function base(tipo, bando, q) {
+    const v = Trazos.VISTAS[bando + tipo + '.side'], R = RIG[tipo], g = q || {};
+    if (!v) return R.pie;
+    const L = tipo === 'N' ? [['legHF', R.HF, g.HF], ['legFF', R.FF, g.FF], ['legHN', R.HN, g.HN], ['legFN', R.FN, g.FN]] : [['legN', R.N, g.pN], ['legF', R.F, g.pF]];
+    let m = -1e9;
+    for (const [n, j, a] of L) {
+      const c = v.capas[n]; if (!c) continue;
+      const id = bando + tipo + n;
+      if (!PIES[id]) {                                             // talón, punta y suela medidos en el propio dibujo
+        const p = c.pts; let y1 = -1e9; for (let i = 1; i < p.length; i += 2) y1 = max(y1, p[i]);
+        let a0 = null, a1 = null, a2 = null;
+        for (let i = 0; i < p.length; i += 2) if (p[i + 1] > y1 - 45) { const P = [p[i], p[i + 1]]; if (!a0 || P[0] < a0[0]) a0 = P; if (!a1 || P[0] > a1[0]) a1 = P; if (!a2 || P[1] > a2[1]) a2 = P; }
+        PIES[id] = [a0, a1, a2];
+      }
+      const [h, k] = a || [0, 0], [[ax, ay], [kx, ky]] = j;
+      for (const P of PIES[id]) { const u = rot(P[0], P[1], kx, ky, cos(k), sin(k)), w = rot(u[0], u[1], ax, ay, cos(h), sin(h)); m = max(m, w[1]); }
+    }
+    return m;
+  }
+
   // Mezcla de poses con interpolación numérica (números o pares).
   function mezcla(a, b, t) {
     const o = {};
@@ -205,5 +227,5 @@
     return o;
   }
 
-  window.Figura = { BANDO, PERIODO, RIG, EJE, reposo, combate, dibuja, punta, punto, mezcla, suave, lim };
+  window.Figura = { base, BANDO, PERIODO, RIG, EJE, reposo, combate, dibuja, punta, punto, mezcla, suave, lim };
 })();
