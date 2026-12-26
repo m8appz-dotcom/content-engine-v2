@@ -26,7 +26,7 @@ Controles: tocar o arrastrar; con teclado, flechas e Intro. Un toque salta el du
 
 El servidor guarda las mesas solo en memoria. Cada navegador valida las jugadas del rival con el motor, así que una jugada ilegal no se acepta. No hay cuentas ni protección contra quien consulta un motor externo.
 
-Dentro de un artifact de Claude el juego usa la capacidad `room` en lugar de este servidor.
+Dentro de un artifact de Claude el juego usa la capacidad `room` en lugar de este servidor: todas las mesas comparten la sala común de la página y se separan por su código. Solo se conectan las personas con sesión iniciada que la plataforma admite (tu organización o invitados), no quien llega por un enlace público.
 
 ## Audio
 

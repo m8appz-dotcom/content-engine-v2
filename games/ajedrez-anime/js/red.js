@@ -8,14 +8,30 @@
   let sala = null;
   const cap = () => (sala = sala || (async () => { try { return window.claude && claude.use ? await claude.use('room') : null; } catch (e) { return null; } })());
 
+  // Todas las mesas comparten la sala común de la página (las salas con nombre no siempre se ofrecen).
+  // Cada una ocupa un campo de la presencia: `l` para el vestíbulo, `m` para la mesa, con `r` = su nombre.
+  const ranura = {};
   async function porSala(nombre, estado) {
     const room = await cap(); if (!room) return null;
-    const r = await room.join(nombre); let fn = null, ult = [], vivo = true;
-    const da = (L) => { ult = L.filter((x) => x && x.kind !== 'agent').map((x) => ({ id: String(x.peer), yo: !!x.sameTab, p: x.presence && typeof x.presence === 'object' ? x.presence : {} })); if (fn && vivo) fn(ult); };
-    r.onPeers((e) => da(e.peers || []));
-    if (r.onConnection) try { r.onConnection((c) => { const ok = c === true || (c && (c.connected || c.state === 'connected' || c === 'connected')); if (T.alEnlace && vivo) T.alEnlace(ok !== false && ok !== undefined ? !!ok : true); }); } catch (e) { /* opcional */ }
-    const T = { tipo: 'sala', pon: (p) => { try { const q = r.presence(p); if (q && q.catch) q.catch(() => {}); } catch (e) { /* sin enlace: se reintenta en el siguiente cambio */ } }, pares: (f) => { fn = f; if (ult.length) f(ult); }, cierra: () => { vivo = false; try { r.leave(); } catch (e) { /* ya fuera */ } } };
-    T.pon(estado); return T;
+    const campo = nombre === 'vestibulo' ? 'l' : 'm', mio = Object.assign({}, estado); let fn = null, ult = [], vivo = true, muerta = false, visto = '', dicho = ''; const bajas = [];
+    const falla = () => { muerta = true; if (vivo && T.alEnlace) T.alEnlace(false); };
+    const manda = (v) => { try { const q = room.presence({ [campo]: v }); if (q && q.catch) q.catch(() => {}); } catch (e) { /* sin enlace: la plataforma reenvía al volver */ } };
+    const T = {
+      tipo: 'sala', margen: 2200, pon: (p) => { Object.assign(mio, p); const v = Object.assign({ r: nombre }, mio), d = JSON.stringify(v); if (vivo && d !== dicho) { dicho = d; manda(v); } }, pares: (f) => { fn = f; if (ult.length) f(ult); },
+      cierra: () => { if (!vivo) return; vivo = false; for (const f of bajas) try { f(); } catch (e) { /* ya fuera */ } if (ranura[campo] === T) { ranura[campo] = null; manda(null); } }
+    };
+    const unido = await new Promise((ok) => {
+      setTimeout(() => ok(false), 9000);
+      try { bajas.push(room.onConnection((c) => { if (c) ok(true); if (vivo && T.alEnlace) T.alEnlace(!!c); }, () => { falla(); ok(false); })); } catch (e) { ok(false); }
+    });
+    if (!unido || muerta) { T.cierra(); return null; }
+    ranura[campo] = T; T.pon({});
+    bajas.push(room.onPeers((e) => {
+      const L = []; for (const x of e.peers || []) { const q = x && x.kind !== 'agent' && x.presence && x.presence[campo]; if (q && typeof q === 'object' && q.r === nombre) L.push({ id: String(x.peer), yo: !!x.sameTab, p: q }); }
+      // la presencia cambia también por lo que hacen las otras mesas: solo se avisa si cambió esta
+      const d = JSON.stringify(L); if (d === visto) return; visto = d; ult = L; if (fn && vivo) fn(ult);
+    }, falla));
+    return T;
   }
 
   function urlServidor() {
@@ -70,7 +86,10 @@
       this.T = await abre('mesa-' + this.codigo.toLowerCase(), this.mio()); if (!this.T) return false;
       this.T.alEnlace = (v) => { this.enlace = v; this.avisa(); };
       this.T.pares((L) => this.llegan(L));
-      if (this.s == null) { await espera(900); this.sienta(); }                 // margen para ver quién está ya sentado
+      if (this.s == null) {                                                       // margen para ver quién está ya sentado
+        for (let i = 0, n = (this.T.margen || 900) / 100; i < n && !this.enAsiento(0); i++) await espera(100);
+        await espera(200); this.sienta();
+      }
       this.avisa(); return true;
     }
     otros() { return this.pares.filter((x) => !x.yo && x.p.v === 1 && x.p.k !== this.k); }
