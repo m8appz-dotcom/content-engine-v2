@@ -29,7 +29,7 @@ Durante la partida, Pista señala una buena jugada y Tablas las ofrece; la máqu
 
 Solo se mueve en reposo el ejército que tiene el turno.
 
-Controles: tocar o arrastrar; con teclado, flechas e Intro. Un toque salta el duelo. En Ajustes se acortan o quitan los duelos y se reducen el movimiento y los destellos; también se eligen el tema del tablero (ocho texturas), la vista (en móvil, desde arriba), el escenario, los gritos y la vibración, que iOS no admite.
+Controles: tocar o arrastrar; con teclado, flechas e Intro. Un toque salta el duelo. Con el dedo: deslizar a un lado (fuera de tus piezas) cambia de mapa, pellizcar o tocar dos veces acerca el tablero y arrastrar lo desplaza. En Ajustes se acortan o quitan los duelos y se reducen el movimiento y los destellos; también se eligen el tema del tablero (ocho texturas), la vista (en móvil, desde arriba), el escenario, los gritos y la vibración, que iOS no admite.
 
 ## Publicar el modo en línea
 

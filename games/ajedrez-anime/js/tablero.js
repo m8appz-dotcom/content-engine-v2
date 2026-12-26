@@ -19,6 +19,7 @@
       this.anim = []; this.fondo = null; this.emblemas = true; this.reducido = false; this.arrastre = null; this.humo = []; this.restos = []; this.turno = null; this.animo = { w: 0, b: 0 }; this.antes = 0;
       this.margen = { a: 60, b: 60, i: 0, d: 0 };
       this.vistaT = 'auto'; this.arriba = false; this.escena = 'reino'; this.fase = 0; this.flecha = null; this.cambio = null; this.tema = 'marmol'; this.vidaT = { w: 0, b: 0 };
+      this.zoom = { k: 1, x: 0, y: 0 }; this.nitida = null; this.quietoZ = 0; this.viaje = null;   // zoom: pantalla = base · k + (x, y)
     }
 
     // ---- Geometría ----
@@ -37,9 +38,22 @@
       this.cx = M.i + aw / 2; this.y1 = M.a + ah - this.celda * 0.4 - max(0, sobra(W)) * 0.42;
       this.y0 = this.y1 - this.H;
       this.k = this.celda * (N ? 1.1 : 1.2) / 1100;                     // px css por px de lámina en primera fila
-      Sprites.escala(this.k * dpr * 1.02);
+      this.viaje = null; this.acerca(this.zoom.k, this.zoom.x, this.zoom.y); Sprites.escala(this.k * this.zoom.k * dpr * 1.02);
       this.fondo = null; this.losa = null;
     }
+    // ---- Zoom con los dedos ----
+    acerca(k, x, y) { const Z = this.zoom; Z.k = lim(k, 1, 3); if (Z.k < 1.02) Z.k = 1; Z.x = lim(x, this.w * (1 - Z.k), 0); Z.y = lim(y, this.h * (1 - Z.k), 0); this.nitida = null; this.quietoZ = 0; }
+    base(x, y) { const Z = this.zoom; return [(x - Z.x) / Z.k, (y - Z.y) / Z.k]; }
+    // Zoom k dejando el punto base (bx, by) en (x, y) de la pantalla; con ahora, llega con un movimiento suave.
+    enfoca(k, bx, by, x, y, ahora) { k = lim(k, 1, 3); const a = [k, x - bx * k, y - by * k]; if (ahora == null || this.reducido) { this.viaje = null; this.acerca(...a); } else { a[1] = lim(a[1], this.w * (1 - k), 0); a[2] = lim(a[2], this.h * (1 - k), 0); this.viaje = { de: [this.zoom.k, this.zoom.x, this.zoom.y], a, t: ahora }; } }
+    // Con el tablero acercado, sigue la jugada si alguna de sus casillas queda fuera de la vista.
+    sigueA(L, ahora) {
+      const Z = this.zoom, M = this.margen; if (Z.k === 1) return; const P = L.map((c) => { const [u, v] = this.uv(c); return this.pos(u + 0.5, v + 0.5); }), e = this.celda * 0.5 * Z.k;
+      if (P.every(([x, y]) => { x = x * Z.k + Z.x; y = y * Z.k + Z.y; return x > M.i + e && x < this.w - M.d - e && y > M.a + e && y < this.h - M.b - e; })) return;
+      const X = P.map((p) => p[0]), Y = P.map((p) => p[1]), an = max(...X) - min(...X) + this.celda * 1.4, al = max(...Y) - min(...Y) + this.celda * 1.8, aw = this.w - M.i - M.d, ah = this.h - M.a - M.b;
+      this.enfoca(min(Z.k, aw / an, ah / al), (max(...X) + min(...X)) / 2, (max(...Y) + min(...Y)) / 2, M.i + aw / 2, M.a + ah / 2, ahora);
+    }
+    lamina(g, c) { const Z = this.zoom, d = this.dpr; g.setTransform(Z.k, 0, 0, Z.k, Z.x * d, Z.y * d); g.drawImage(c, 0, 0); }
     esc(v) { return 1 / (1 + this.p * (8 - v) / 8); }
     pos(u, v) { const s = this.esc(v), f = (8 - v) / 8; return [this.cx + (u - 4) * this.celda * s, this.y1 - this.H * f * (1 + this.p) * s, s]; }
     inversa(x, y) {
@@ -49,9 +63,10 @@
     // casilla 0x88 <-> coordenadas de pantalla (columna, fila visibles)
     uv(c) { const f = c & 7, r = c >> 4; return this.gira ? [7 - f, 7 - r] : [f, r]; }
     de(u, v) { return this.gira ? (7 - v) * 16 + (7 - u) : v * 16 + u; }
-    casillaEn(x, y) { const [u, v] = this.inversa(x, y); if (u < 0 || v < 0 || u >= 8 || v >= 8 || !(v === v)) return -1; return this.de(floor(u), floor(v)); }
+    casillaEn(x, y) { const [u, v] = this.inversa(...this.base(x, y)); if (u < 0 || v < 0 || u >= 8 || v >= 8 || !(v === v)) return -1; return this.de(floor(u), floor(v)); }
     piezaEn(x, y) {
       if (this.arriba) { const c = this.casillaEn(x, y); return c < 0 ? null : this.en(c) || null; }
+      [x, y] = this.base(x, y);
       for (const p of this.piezas) if (!p.muerta && p.med && Math.hypot(x - p.med[0], y - p.med[1]) < Math.max(p.med[2] * 1.25, 11)) return p;   // el emblema se ve siempre: manda
       let r = null, mejor = -1;
       for (const p of this.piezas) {
@@ -90,9 +105,9 @@
     }
 
     // ---- Dibujo ----
-    pintaFondo() {
+    pintaFondo(zoom) {
       const c = document.createElement('canvas'); c.width = this.c.width; c.height = this.c.height;
-      const g = c.getContext('2d'), w = this.w, h = this.h; g.scale(this.dpr, this.dpr);
+      const g = c.getContext('2d'), w = this.w, h = this.h, Z = this.zoom; g.scale(this.dpr, this.dpr); if (zoom) { g.translate(Z.x, Z.y); g.scale(Z.k, Z.k); } else this.nitida = null;
       const lejos = this.gira ? 'w' : 'b';                                   // el cielo es del ejército de enfrente
       const hz = this.y0 + this.celda * 0.1, M = this.margen;
       Escenas.pinta(g, { w, h, hz, lejos, escena: this.escena, fase: this.fase, ax: M.i + (w - M.i - M.d) * (w > h ? 0.9 : 0.74), ay: max(M.a > 40 ? 118 : 46, hz * 0.3), R: min(w, h) * (w > h ? 0.045 : 0.085) });
@@ -100,7 +115,7 @@
       for (let i = -14; i <= 22; i += 2) { const a = this.pos(i, -0.5), b = this.pos(i, 11); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }
       for (let v = 0; v <= 12; v += 2) { const y = this.pos(0, v)[1]; g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
       this.losas(g);
-      this.fondo = c;
+      if (zoom) this.nitida = c; else this.fondo = c;
     }
 
     cuad(g, u0, v0, u1, v1) { const a = this.pos(u0, v0), b = this.pos(u1, v0), c = this.pos(u1, v1), d = this.pos(u0, v1); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(c[0], c[1]); g.lineTo(d[0], d[1]); g.closePath(); }
@@ -129,6 +144,8 @@
       }
     }
 
+    // Cambio de mapa al deslizar: el nuevo entra con un corte en diagonal desde el lado del gesto.
+    ponMapa(n, esc, fase, ahora, dir) { const c = this.fondo; this.cambio = c && !this.reducido ? { c, t: ahora, dir } : null; this.tema = n; this.escena = esc; this.fase = fase; this.fondo = null; }
     ponTema(n, ahora) { if (n === this.tema) return; if (this.fondo && ahora != null) this.cambio = { c: this.fondo, t: ahora }; this.tema = n; this.fondo = null; }
     // Cambia de escenario o de fase con un fundido.
     ponEscena(n, f, ahora) { if (n === this.escena && f === this.fase) return; if (this.fondo && ahora != null) this.cambio = { c: this.fondo, t: ahora }; this.escena = n; this.fase = f; this.fondo = null; }
@@ -143,10 +160,17 @@
 
     pinta(ahora) {
       const g = this.g, t = ahora, e = this.celda;
+      const V = this.viaje; if (V) { const n = lim((t - V.t) / 0.32, 0, 1), q = sale(n); this.acerca(...V.a.map((z, i) => lerp(V.de[i], z, q))); if (n >= 1) this.viaje = null; }
       if (!this.fondo) this.pintaFondo();
-      g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(this.fondo, 0, 0);
-      if (this.cambio) { const k = (t - this.cambio.t) / 1.6; if (k >= 1 || k < 0 || this.cambio.c.width !== this.c.width || this.cambio.c.height !== this.c.height) this.cambio = null; else { g.globalAlpha = 1 - ambos(k); g.drawImage(this.cambio.c, 0, 0); g.globalAlpha = 1; } }
-      g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      // al acercar se estira la lámina; cuando el gesto para, tablero y figuras se redibujan nítidos
+      const Z = this.zoom; if (!this.quietoZ) this.quietoZ = t; if (!this.viaje && !this.cambio && t - this.quietoZ > 0.16) { if (Z.k > 1 && !this.nitida) this.pintaFondo(true); Sprites.escala(this.k * Z.k * this.dpr * 1.02); }
+      if (Z.k > 1 && this.nitida && !this.cambio) { g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(this.nitida, 0, 0); } else this.lamina(g, this.fondo);
+      if (this.cambio) { const dir = this.cambio.dir, k = (t - this.cambio.t) / (dir ? 0.5 : 1.6); if (k >= 1 || k < 0 || this.cambio.c.width !== this.c.width || this.cambio.c.height !== this.c.height) this.cambio = null; else if (dir) {
+        const s = this.h * 0.18, X = this.w + s * 2, x = dir > 0 ? this.w + s - X * sale(k) : -s + X * sale(k), L = dir > 0 ? 0 : this.w, w = 7 * dir; g.save(); g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+        g.beginPath(); g.moveTo(L, 0); g.lineTo(x + s, 0); g.lineTo(x - s, this.h); g.lineTo(L, this.h); g.clip(); this.lamina(g, this.cambio.c); g.restore();
+        g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x + s, 0); g.lineTo(x + s + w, 0); g.lineTo(x - s + w, this.h); g.lineTo(x - s, this.h); g.fill();
+      } else { g.globalAlpha = 1 - ambos(k); this.lamina(g, this.cambio.c); g.globalAlpha = 1; } }
+      g.setTransform(this.dpr * Z.k, 0, 0, this.dpr * Z.k, Z.x * this.dpr, Z.y * this.dpr);
       g.save(); g.beginPath(); g.rect(0, 0, this.w, this.y0 - e * 0.42 * this.esc(0)); g.clip(); Escenas.ambiente(g, { w: this.w, hz: this.y0, lejos: this.gira ? 'w' : 'b', escena: this.escena, fase: this.fase, quieto: this.reducido }, t); g.restore();
       // marcas
       if (this.ultima) { this.marca(g, this.ultima[0], 'rgba(240,190,60,.34)'); this.marca(g, this.ultima[1], 'rgba(240,190,60,.52)'); }
@@ -215,7 +239,7 @@
         q.tr = tr; return q;
       }
       if (this.arrastre && this.arrastre.p === p) {
-        const [iu, iv] = this.inversa(this.arrastre.x, this.arrastre.y); q.u = lim(iu - 0.5, -0.4, 7.4); q.v = lim(iv - 0.5, -0.4, 7.4); q.alto = 0.2; if (quieto) return q;
+        const [iu, iv] = this.inversa(...this.base(this.arrastre.x, this.arrastre.y)); q.u = lim(iu - 0.5, -0.4, 7.4); q.v = lim(iv - 0.5, -0.4, 7.4); q.alto = 0.2; if (quieto) return q;
         tr.inc = this.vaiven || 0; tr.sy = 1.05; tr.sx = 0.97; q.vista = this.deFrente(p, q.vista); q.tr = tr; return q;
       }
       const sel = this.sel === p.c; if (sel) q.vista = this.deFrente(p, q.vista); if (quieto) return q;

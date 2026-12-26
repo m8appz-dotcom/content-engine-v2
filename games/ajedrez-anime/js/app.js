@@ -51,27 +51,44 @@
     document.querySelectorAll('[data-i]').forEach((e) => { const k = e.dataset.i, t = T(k), s = document.createElement('span'); s.textContent = t; s.className = e.classList.contains('ico') ? 'oculto' : ''; e.replaceChildren(icono(k), s); e.title = t; });
     $('vIzq').replaceChildren(icono('izq')); $('vDer').replaceChildren(icono('der')); $('vIzq').ariaLabel = T('anterior'); $('vDer').ariaLabel = T('siguiente');
     $('eIdioma').textContent = aj.idioma === 'es' ? 'EN' : 'ES'; $('eIdioma').ariaLabel = aj.idioma === 'es' ? 'English' : 'Español'; $('eIdioma').lang = aj.idioma === 'es' ? 'en' : 'es'; $('eSonido').ariaPressed = String(!aj.mudo);
+    $('oTema').classList.add('color'); $('lupa').ariaLabel = $('lupa').title = T('lupa');
     $('mesa').ariaLabel = T('tablero'); $('vBando').ariaLabel = T('bando'); $('vTipos').ariaLabel = T('personajes'); $('jugadas').ariaLabel = T('jugadas');
     const he = $('hEmblemas'); he.replaceChildren(...[...TIPOS].map((t) => { const d = document.createElement('div'); d.append(emblema(t, '#13122e'), T(t)); return d; }));
-    opciones('oBando', [['w', T('blancas')], ['b', T('negras')], ['x', T('azar')]], 'bando'); opciones('oBando2', [['w', T('blancas')], ['b', T('negras')], ['x', T('azar')]], 'bando');
-    opciones('oBando3', [['w', T('blancas')], ['b', T('negras')], ['x', T('azar')]], 'bando');
+    opciones('oBando', [['w', T('blancas')], ['b', T('negras')], ['x', T('azar')]], 'bando', pintaNiveles, Vinetas.bando); opciones('oBando2', [['w', T('blancas')], ['b', T('negras')], ['x', T('azar')]], 'bando', pintaNiveles, Vinetas.bando);
+    opciones('oBando3', [['w', T('blancas')], ['b', T('negras')], ['x', T('azar')]], 'bando', pintaNiveles, Vinetas.bando);
     const nota = () => { $('cModelo').textContent = T('m' + Claude.modelo(aj.modelo).nombre.split(' ')[0]); }; opciones('oModelo', Claude.MODELOS.map((m) => [m.id, m.nombre]), 'modelo', nota); nota();
-    opciones('oNivel', [0, 1, 2, 3].map((n) => [n, T('n' + n)]), 'nivel');
-    opciones('oRelojL', [[0, T('sinReloj')], ...[3, 5, 10, 15].map((n) => [n, T('min', n)])], 'relojL');
+    opciones('oNivel', [0, 1, 2, 3].map((n) => [n, T('n' + n)]), 'nivel', null, (n) => Vinetas.nivel(n, aj.bando));
+    opciones('oRelojL', [[0, T('sinReloj')], ...[3, 5, 10, 15].map((n) => [n, T('min', n)])], 'relojL', null, Vinetas.reloj);
     opciones('oVista', [['auto', T('vAuto')], ['arriba', T('vArriba')], ['perspectiva', T('vPersp')]], 'vista', () => { tab.vistaT = aj.vista; mide(); });
     opciones('oEscena', [['auto', T('eAuto')], ...Escenas.NOMBRES.map((n) => [n, T('e_' + n)])], 'escena', () => { if (P) escenario(seg()); });
-    opciones('oTema', Temas.NOMBRES.map((n) => [n, T('t_' + n)]), 'tema', (v) => tab.ponTema(v, seg())); [...$('oTema').children].forEach((b, i) => b.prepend(Temas.muestra(Temas.NOMBRES[i])));
+    opciones('oTema', Temas.NOMBRES.map((n) => [n, T('t_' + n)]), 'tema', (v) => tab.ponTema(v, seg()), (v) => Temas.muestra(v));
     const para = () => { $('sPara').textContent = T(aj.formato === 'v' ? 'sVertPara' : 'sHorPara'); }; opciones('oFormato', [['v', T('sVert')], ['h', T('sHor')]], 'formato', para); para(); opciones('oLargo', [['corto', T('sCorto')], ['completo', T('sCompleto')]], 'largo');
-    for (const i of ['oReloj', 'oReloj2']) opciones(i, [[0, T('sinReloj')], ...[3, 5, 10].map((n) => [n, T('min', n)])], 'reloj');
+    for (const i of ['oReloj', 'oReloj2']) opciones(i, [[0, T('sinReloj')], ...[3, 5, 10].map((n) => [n, T('min', n)])], 'reloj', null, Vinetas.reloj);
     opciones('oDuelos', [[2, T('d2')], [1, T('d1')], [0, T('d0')]], 'duelos'); opciones('oIdioma', [['es', 'Español'], ['en', 'English']], 'idioma', () => { traduce(); pintaHud(); });
     $('reacciones').replaceChildren(...[0, 1, 2, 3, 4, 5].map((i) => { const b = document.createElement('button'); b.className = 'losa'; b.textContent = T('r' + i); b.value = String(i); return b; }));
     if (P && P.modo === 'leccion') pintaGuia(); if (rep) pintaRepaso();
     textoVitrina(); menuInicio();
   }
-  function opciones(id, L, clave, fn) {
-    $(id).setAttribute('role', 'group');
-    $(id).replaceChildren(...L.map(([v, t]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.ariaPressed = String(aj[clave] === v); b.onclick = () => { aj[clave] = v; guarda(); clic(); for (const x of $(id).children) x.ariaPressed = String(x === b); if (fn) fn(v); }; return b; }));
+  // dib(valor) devuelve un lienzo: la opción se enseña como viñeta.
+  function opciones(id, L, clave, fn, dib) {
+    $(id).setAttribute('role', 'group'); $(id).classList.toggle('vin', !!dib); $(id).dataset.n = L.length; $(id).style.setProperty('--n', L.length === 8 ? 4 : L.length);
+    $(id).replaceChildren(...L.map(([v, t]) => { const b = document.createElement('button'), r = document.createElement('span'); b.type = 'button'; r.textContent = t; if (dib) b.append(dib(v)); b.append(r); b.ariaPressed = String(aj[clave] === v); b.onclick = () => { aj[clave] = v; guarda(); clic(); for (const x of $(id).children) x.ariaPressed = String(x === b); if (fn) fn(v); }; return b; }));
   }
+  function pintaNiveles() { [...$('oNivel').children].forEach((b, n) => b.querySelector('canvas').replaceWith(Vinetas.nivel(n, aj.bando))); }
+  // Ningún botón corta su texto: si algo no cabe, encoge todo su grupo a la vez; si aún así queda pequeño, las viñetas pasan a dos columnas.
+  const GRUPOS = '.opciones,.acciones,#vRemates,#vBando,#reacciones,.redes,.fila,#coronas,#oPartidas li,dialog h2,#sCrear,#sCopia,#sCancela,#lCrear,#aLecciones,#lEntrar>.losa', medida = document.createRange();
+  function sobra(b) { medida.selectNodeContents(b.querySelector(':scope>span') || b); const c = getComputedStyle(b), h = b.parentElement.matches('.opciones:not(.vin)') ? b.parentElement.clientWidth : b.clientWidth - (b.classList.contains('losa') ? min(30, parseFloat(c.paddingLeft) + parseFloat(c.paddingRight)) : b.tagName === 'H2' ? parseFloat(c.paddingLeft) + parseFloat(c.paddingRight) - 1 : 0); return h > 0 ? medida.getBoundingClientRect().width / h : 1; }
+  function cabe() {
+    for (const f of document.querySelectorAll(GRUPOS)) {
+      if (!f.offsetParent && getComputedStyle(f).position !== 'fixed') continue;
+      const L = f.matches('button,h2') ? [f] : [...f.querySelectorAll('button,a')].filter((b) => b.offsetWidth); if (!L.length) continue;
+      const ajusta = () => { let k = 1; f.style.setProperty('--k', 1); for (let i = 0; i < 4; i++) { const r = max(...L.map(sobra)); if (r <= 1.001) break; k = (k / r) * 0.985; f.style.setProperty('--k', k.toFixed(3)); } return k; };
+      if (f.classList.contains('vin')) { const n = +f.dataset.n, N = n === 8 ? 4 : n; f.style.setProperty('--n', N); f.classList.remove('dos'); if (ajusta() < 0.8 && N > 3) { f.style.setProperty('--n', N === 5 ? 3 : 2); f.classList.add('dos'); ajusta(); } } else ajusta();
+    }
+  }
+  let pideCabe = 0; const cabePronto = () => { if (!pideCabe) pideCabe = setTimeout(() => { pideCabe = 0; if (!cine && !rueda) cabe(); }, 40); };
+  new MutationObserver((L) => { if (L.some((m) => { const e = m.target.nodeType === 1 ? m.target : m.target.parentElement; return e && (m.type === 'attributes' || e.closest('button,a,h2') || [...m.addedNodes].some((x) => x.nodeType === 1 && (x.matches('button,a') || x.querySelector('button,a')))); })) cabePronto(); }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'open'] });
+  document.fonts.ready.then(cabePronto); document.fonts.addEventListener('loadingdone', cabePronto);
   const clic = () => Sonido.toca('tik', { v: 0.5 });
   const di = (s) => { $('voz').textContent = ''; requestAnimationFrame(() => { $('voz').textContent = s; }); };
 
@@ -81,7 +98,7 @@
     if (pantalla === 'inicio') { portada.mide(W, H, D); zonaReyes(); }
     if (pantalla === 'juego') { tab.vistaT = aj.vista; const g = $('guia').offsetHeight, rp = $('repaso').offsetHeight; tab.margen = movil ? (g ? { a: 60, b: g + 6, i: 0, d: 0 } : { a: 92, b: rp ? rp + 2 : 142, i: 0, d: 0 }) : { a: H > 520 ? 12 : 4, b: H > 520 ? 12 : 4, i: 8, d: $('juego').offsetWidth + 8 }; tab.mide(W, H, D); pintaHud(); if (rep) pintaRepaso(); }
     if (pantalla === 'vitrina') { vitrina.mide(W, H, D); const q = $('vitrina').querySelector('.texto').getBoundingClientRect(), bajo = q.top > 40; vitrina.zona = bajo ? { x: 0, y: 44, w: W, h: q.top - 44 } : { x: 0, y: H > 520 ? 24 : 4, w: q.left, h: H - (H > 520 ? 32 : 8) }; $('vIzq').style.top = $('vDer').style.top = bajo ? (q.top - 24) / 2 + 'px' : ''; }
-    if (cine) mideCine();
+    if (cine) mideCine(); cabePronto();
   }
   // Hueco entre el título y los botones, donde se ven los reyes.
   function zonaReyes() { encaja(); const a = document.querySelector('h1').getBoundingClientRect().bottom, b = document.querySelector('.menu').getBoundingClientRect().top; portada.zona = b - a > 60 ? { a: a + 8, b } : null; portada.suelo = b; }
@@ -154,7 +171,7 @@
   }
 
   // ---- Carga de personajes ----
-  const pedidas = new Map(), vista = (id) => { if (!pedidas.has(id)) pedidas.set(id, Trazos.carga(id).catch((e) => { pedidas.delete(id); throw e; })); return pedidas.get(id); };
+  const pedidas = new Map(), vista = (id) => { if (!pedidas.has(id)) pedidas.set(id, Trazos.carga(id).then((v) => { if (id.endsWith('.front')) Vinetas.llega(); return v; }).catch((e) => { pedidas.delete(id); throw e; })); return pedidas.get(id); };
   const vistas = (L) => Promise.all(L.map(vista));
   // El menú solo espera a los dos reyes; los ejércitos llegan después y una partida espera solo a las vistas del tablero.
   async function carga() {
@@ -172,7 +189,7 @@
   }
 
   // ---- Diálogos ----
-  const abreD = (id) => new Promise((ok) => { const d = $(id); d.returnValue = ''; d.onclose = () => ok(d.returnValue); d.showModal(); for (const x of [d, d.firstElementChild]) if (x) x.scrollTop = 0; clic(); });
+  const abreD = (id) => new Promise((ok) => { const d = $(id); d.returnValue = ''; d.onclose = () => ok(d.returnValue); d.showModal(); cabe(); for (const x of [d, d.firstElementChild]) if (x) x.scrollTop = 0; clic(); });
   document.querySelectorAll('dialog').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d && d.id !== 'dCorona' && d.id !== 'dTablas') d.close('no'); }));
   async function pregunta(t, nota, si, no) { $('pTitulo').textContent = t; $('pNota').textContent = nota; $('pSi').textContent = si; $('pNo').textContent = no || T('cancelar'); return (await abreD('dPregunta')) === 'si'; }
 
@@ -188,7 +205,8 @@
     if (!P.escena) { M.nEsc = ((M.nEsc || 0) + 1) % Escenas.NOMBRES.length; P.escena = Escenas.NOMBRES[M.nEsc]; } tab.flecha = null; tab.cambio = null; escenario();
     $('juego').classList.toggle('guiada', P.modo === 'leccion'); $('guia').hidden = P.modo !== 'leccion'; if (P.modo === 'leccion') pintaGuia();
     tab.gira = P.color ? P.color === 'b' : P.modo === 'local' && aj.gira ? j.t < 0 : false; tab.sel = -1; tab.destinos = []; tab.cursor = -1;
-    ve('juego'); ponTablero(); Sonido.musica('mus_tablero', { v: 0.62 });
+    tab.viaje = null; tab.zoom = { k: 1, x: 0, y: 0 }; pintaLupa(1); ve('juego'); ponTablero(); Sonido.musica('mus_tablero', { v: 0.62 });
+    if (!M.gestos && P.modo !== 'leccion' && matchMedia('(pointer:coarse)').matches) { M.gestos = 1; aviso(T('gestos'), -1, 6); }
     if (baseLista && P.modo === 'local' && aj.gira) for (const b of 'wb') for (const t of TIPOS) for (const v of ['front', 'back']) Sprites.pide(b, t, v);
     if (!P.ucis.length && P.modo !== 'leccion') Sonido.toca('gong', { v: 0.6 }); salva(); if (baseLista) { sigue(); return; }
     const id = turnoId, lista = () => { if (id !== turnoId) return; ocupado = false; pintaHud(); sigue(); }; ocupado = true; pintaHud(); ejercitos().then(lista, () => espera(1.5).then(() => ejercitos()).then(lista, () => { if (id === turnoId) $('estado').textContent = T('sinEjercito'); }));
@@ -206,7 +224,7 @@
   const mueveYo = () => P && !P.fin && !ocupado && !cine && (P.modo === 'local' || (P.modo === 'leccion' && !P.hecha) || (P.color === (P.juego.t > 0 ? 'w' : 'b') && (solo() || (P.mesa.rival && !P.mesa.pendientes().length))));
 
   async function juega(m, op) {
-    op = op || {}; if (ocupado || P.fin) return; ocupado = true; tab.flecha = null; if (P.modo !== 'claude') globo(''); const id = turnoId, j = P.juego, b = j.t > 0 ? 'w' : 'b', de = DE(m), a = A(m), u = j.uci(m), pz = tab.en(de);
+    op = op || {}; if (ocupado || P.fin) return; ocupado = true; tab.flecha = null; if (P.modo !== 'claude') globo(''); const id = turnoId, j = P.juego, b = j.t > 0 ? 'w' : 'b', de = DE(m), a = A(m), u = j.uci(m), pz = tab.en(de); tab.sigueA([de, a], seg()); if (tab.viaje) pintaLupa(tab.viaje.a[0]);
     const cap = FL(m) === 2 ? a + (b === 'w' ? 16 : -16) : a, vic = CAP(m) ? tab.en(cap) : null; tab.sel = -1; tab.destinos = []; tab.sobre = -1; tab.arrastre = null; tab.jaque = -1;
     cuentaReloj(b, op.remota); anota(m); if (P.modo === 'linea') { if (op.remota) { if (P.reloj) P.mesa.x = xReloj(); P.mesa.aplicada(u); } else P.mesa.juega(u, P.reloj ? xReloj() : null); } apunta(m, b); salva(); pintaHud(); di(`${T(pz.t)} ${T(b)}: ${P.sans[P.sans.length - 1][aj.idioma === 'es' ? 0 : 1]}`);
     const vivo = () => id === turnoId;
@@ -513,16 +531,49 @@
     });
   }
   let pulsa = null; const mesa = $('mesa');
+  // Un dedo sobre tu pieza la mueve; en cualquier otro sitio, desliza para cambiar de mapa (o desplaza el tablero si está acercado). Dos dedos: zoom.
+  // La jugada se confirma al levantar el dedo: así un pellizco nunca mueve nada.
+  const dedos = new Map(); let mano = null, pellizco = null, ultimoToque = null;
+  const sueltaPieza = () => { if (pulsa && !pulsa.ya) { tab.sel = -1; tab.destinos = []; } pulsa = null; tab.arrastre = null; tab.sobre = -1; };
   mesa.addEventListener('pointerdown', (e) => {
-    Sonido.arranca(); if (e.button || !mueveYo()) return; const x = e.clientX, y = e.clientY, c = tab.casillaEn(x, y); tab.cursor = -1;
-    if (tab.sel >= 0 && tab.destinos.some((d) => d.a === c)) { intenta(c); return; }
-    const p = tab.piezaEn(x, y) || tab.en(c); if (!p) { tab.sel = -1; tab.destinos = []; return; }
-    if (tab.sel >= 0 && tab.destinos.some((d) => d.a === p.c)) { intenta(p.c); return; }
-    const ya = tab.sel === p.c; if (elige(p.c)) { pulsa = { p, x, y, ya, id: e.pointerId }; try { mesa.setPointerCapture(e.pointerId); } catch (z) { /* puntero sintético */ } }
+    Sonido.arranca(); if (e.button) return; const x = e.clientX, y = e.clientY; if (e.isPrimary) dedos.clear(); dedos.set(e.pointerId, [x, y]); try { mesa.setPointerCapture(e.pointerId); } catch (z) { /* puntero sintético */ }
+    if (dedos.size > 1) { if (dedos.size > 2) return; sueltaPieza(); mano = null; const [a, b] = [...dedos.values()]; pellizco = { d: max(20, Math.hypot(a[0] - b[0], a[1] - b[1])), k: tab.zoom.k, p: tab.base((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) }; return; }
+    pellizco = null; tab.cursor = -1; mano = { id: e.pointerId, x, y, zx: tab.zoom.x, zy: tab.zoom.y, va: false, c: -1, dedo: e.pointerType !== 'mouse' }; if (!mueveYo()) return;
+    const c = tab.casillaEn(x, y), es = (q) => tab.sel >= 0 && tab.destinos.some((d) => d.a === q); if (es(c)) { mano.c = c; return; }
+    const p = tab.piezaEn(x, y) || tab.en(c); if (!p) { mano.nada = true; return; } if (es(p.c)) { mano.c = p.c; return; }
+    const ya = tab.sel === p.c; if (p.b === (P.juego.t > 0 ? 'w' : 'b') && elige(p.c)) { pulsa = { p, x, y, ya, id: e.pointerId }; mano = null; } else mano.nada = true;
   });
-  mesa.addEventListener('pointermove', (e) => { if (!pulsa || pulsa.id !== e.pointerId) { if (P && e.pointerType === 'mouse') { const p = tab.piezaEn(e.clientX, e.clientY); mesa.style.cursor = mueveYo() && ((p && p.b === (P.juego.t > 0 ? 'w' : 'b')) || tab.destinos.some((d) => d.a === tab.casillaEn(e.clientX, e.clientY))) ? 'pointer' : 'default'; } return; } if (!tab.arrastre && Math.hypot(e.clientX - pulsa.x, e.clientY - pulsa.y) < 7) return; tab.arrastre = { p: pulsa.p, x: e.clientX, y: e.clientY }; const c = tab.casillaEn(e.clientX, e.clientY); tab.sobre = tab.destinos.some((d) => d.a === c) ? c : -1; });
-  const suelta = (e) => { if (!pulsa || pulsa.id !== e.pointerId) return; const q = pulsa; pulsa = null; const a = tab.arrastre, c = tab.sobre; tab.sobre = -1; if (a) { if (c >= 0 && e.type === 'pointerup' && mueveYo()) intenta(c, { arrastrada: true }); else { tab.arrastre = null; Sonido.toca('simple7', { v: 0.25, r: 0.8 }); } } else if (q.ya) { tab.sel = -1; tab.destinos = []; } };
+  mesa.addEventListener('pointermove', (e) => {
+    const x = e.clientX, y = e.clientY; if (dedos.has(e.pointerId)) dedos.set(e.pointerId, [x, y]);
+    if (pellizco) { if (dedos.size === 2) { const [a, b] = [...dedos.values()]; tab.enfoca(pellizco.k * Math.hypot(a[0] - b[0], a[1] - b[1]) / pellizco.d, pellizco.p[0], pellizco.p[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); pintaLupa(); } return; }
+    if (mano && mano.id === e.pointerId) { if (!mano.va && Math.hypot(x - mano.x, y - mano.y) > 9) mano.va = true; if (mano.va && tab.zoom.k > 1) { tab.viaje = null; tab.acerca(tab.zoom.k, mano.zx + x - mano.x, mano.zy + y - mano.y); } return; }
+    if (!pulsa || pulsa.id !== e.pointerId) { if (P && e.pointerType === 'mouse') { const p = tab.piezaEn(x, y); mesa.style.cursor = mueveYo() && ((p && p.b === (P.juego.t > 0 ? 'w' : 'b')) || tab.destinos.some((d) => d.a === tab.casillaEn(x, y))) ? 'pointer' : 'default'; } return; }
+    if (!tab.arrastre && Math.hypot(x - pulsa.x, y - pulsa.y) < 7) return; tab.arrastre = { p: pulsa.p, x, y }; const c = tab.casillaEn(x, y); tab.sobre = tab.destinos.some((d) => d.a === c) ? c : -1;
+  });
+  const suelta = (e) => {
+    dedos.delete(e.pointerId); if (pellizco) { if (!dedos.size) pellizco = null; return; }
+    if (mano && mano.id === e.pointerId) {
+      const m = mano, dx = e.clientX - m.x, dy = e.clientY - m.y; mano = null; if (e.type !== 'pointerup') return;
+      if (m.va) { if (tab.zoom.k === 1 && abs(dx) > 48 && abs(dx) > abs(dy) * 1.4) cambiaMapa(dx < 0 ? 1 : -1); return; }
+      if (m.c >= 0) { if (mueveYo() && tab.destinos.some((d) => d.a === m.c)) intenta(m.c); return; }
+      if (m.nada && mueveYo()) { tab.sel = -1; tab.destinos = []; }
+      const t = e.timeStamp / 1000, u = ultimoToque; ultimoToque = m.dedo ? { t, x: m.x, y: m.y } : null;                 // doble toque: acerca o vuelve a la vista completa
+      if (u && m.dedo && t - u.t < 0.32 && Math.hypot(u.x - m.x, u.y - m.y) < 30) { ultimoToque = null; const p = tab.base(m.x, m.y); tab.enfoca(tab.zoom.k > 1 ? 1 : 2, p[0], p[1], m.x, m.y, seg()); pintaLupa(tab.reducido ? null : tab.viaje.a[0]); }
+      return;
+    }
+    if (!pulsa || pulsa.id !== e.pointerId) return; const q = pulsa; pulsa = null; const a = tab.arrastre, c = tab.sobre; tab.sobre = -1; if (a) { if (c >= 0 && e.type === 'pointerup' && mueveYo()) intenta(c, { arrastrada: true }); else { tab.arrastre = null; Sonido.toca('simple7', { v: 0.25, r: 0.8 }); } } else if (q.ya) { tab.sel = -1; tab.destinos = []; }
+  };
   mesa.addEventListener('pointerup', suelta); mesa.addEventListener('pointercancel', suelta);
+  function pintaLupa(k) { k = k || tab.zoom.k; $('lupa').hidden = k <= 1; $('lupa').querySelector('span').textContent = '×' + k.toFixed(1); }
+  $('lupa').onclick = () => { clic(); tab.enfoca(1, 0, 0, 0, 0, seg()); pintaLupa(1); };
+  // Mapas: cada tablero con su paisaje.
+  const MAPAS = [['marmol', 'reino'], ['jade', 'cerezos'], ['hielo', 'nieve'], ['lava', 'volcan'], ['templo', 'ruinas'], ['madera', 'cerezos'], ['neon', 'reino'], ['manga', 'nieve']]; let fuera = 0;
+  function aviso(t, i, s) { const c = $('mapa'); c.hidden = false; c.style.animation = 'none'; void c.offsetWidth; c.style.animation = ''; c.querySelector('b').textContent = t; c.querySelector('i').replaceChildren(...(i < 0 ? [] : MAPAS.map((_, n) => { const u = document.createElement('u'); if (n === i) u.className = 'es'; return u; }))); clearTimeout(fuera); fuera = setTimeout(() => { c.hidden = true; }, s * 1000); }
+  function cambiaMapa(d) {
+    if (cine || pantalla !== 'juego') return; const n = MAPAS.length, a = MAPAS.findIndex((m) => m[0] === aj.tema), i = (a + d + n) % n, [t, e] = MAPAS[i]; aj.tema = t; aj.escena = e; M.gestos = 1; guarda();
+    tab.ponMapa(t, e, tab.fase, seg(), d); for (const [id, v] of [['oTema', Temas.NOMBRES.indexOf(t)], ['oEscena', ['auto', ...Escenas.NOMBRES].indexOf(e)]]) [...$(id).children].forEach((b, k) => { b.ariaPressed = String(k === v); });
+    Sonido.toca('whoosh1', { v: 0.5 }); aviso(T('t_' + t) + ' · ' + T('e_' + e), i, 1.7); di(T('t_' + t) + ', ' + T('e_' + e));
+  }
   mesa.addEventListener('keydown', (e) => {
     const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!P || rep) return;
     if (d) { e.preventDefault(); let [u, v] = tab.uv(tab.cursor >= 0 ? tab.cursor : tab.gira ? 0x14 : 0x64); if (tab.cursor >= 0) { u = min(7, max(0, u + d[0])); v = min(7, max(0, v + d[1])); } tab.cursor = tab.de(u, v); const p = tab.en(tab.cursor); di(`${Ajedrez.nombre(tab.cursor)}, ${p ? T(p.t) + ' ' + T(p.b) : T('casilla')}`); } else if ((e.key === 'Enter' || e.key === ' ') && tab.cursor >= 0) { e.preventDefault(); e.stopPropagation(); if (!mueveYo()) return; if (tab.sel >= 0 && tab.destinos.some((x) => x.a === tab.cursor)) intenta(tab.cursor); else elige(tab.cursor); } else if (e.key === 'Escape') { tab.sel = -1; tab.destinos = []; }

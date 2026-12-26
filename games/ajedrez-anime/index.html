@@ -28,6 +28,9 @@
   </div>
 </main>
 
+<div id="mapa" hidden><b></b><i aria-hidden="true"></i></div>
+<button id="lupa" type="button" hidden><span></span></button>
+
 <section id="juego" hidden>
   <header class="ficha" id="fArriba"><canvas class="cara" width="96" height="96" aria-hidden="true"></canvas><div class="quien"><b class="nombre"></b><canvas class="presas" aria-hidden="true"></canvas></div><span class="reloj" hidden></span></header>
   <p id="estado" class="estado"></p>
@@ -134,8 +137,8 @@
 <dialog id="dAjustes"><form method="dialog"><h2 data-t="ajustes"></h2>
   <fieldset><legend data-t="duelos"></legend><div class="opciones" id="oDuelos"></div></fieldset>
   <fieldset><legend data-t="vista"></legend><div class="opciones" id="oVista"></div></fieldset>
-  <fieldset><legend data-t="tema"></legend><div class="opciones temas" id="oTema"></div></fieldset>
-  <fieldset><legend data-t="escena"></legend><div class="opciones tres" id="oEscena"></div></fieldset>
+  <fieldset><legend data-t="tema"></legend><div class="opciones" id="oTema"></div></fieldset>
+  <fieldset><legend data-t="escena"></legend><div class="opciones" id="oEscena"></div></fieldset>
   <label class="campo"><span data-t="musica"></span><input type="range" id="aMus" min="0" max="100"></label>
   <label class="campo"><span data-t="efectos"></span><input type="range" id="aFx" min="0" max="100"></label>
   <label class="marca"><input type="checkbox" id="aVoces"><span data-t="voces"></span></label>
@@ -146,7 +149,7 @@
   <fieldset><legend data-t="idioma"></legend><div class="opciones" id="oIdioma"></div></fieldset>
   <div class="fila"><button class="losa rojo" data-t="cerrar"></button></div></form></dialog>
 
-<dialog id="dAyuda"><form method="dialog"><h2 data-t="ayuda"></h2><button type="button" id="aLecciones" class="losa rojo ancha" data-t="lecciones"></button><p data-t="a1"></p><p data-t="a2"></p><p data-t="a3"></p><p data-t="a4"></p><p data-t="a6"></p><p id="aClaude" data-t="a5" hidden></p><div id="hEmblemas"></div><div class="fila"><button class="losa rojo" data-t="cerrar"></button></div></form></dialog>
+<dialog id="dAyuda"><form method="dialog"><h2 data-t="ayuda"></h2><button type="button" id="aLecciones" class="losa rojo ancha" data-t="lecciones"></button><p data-t="a1"></p><p data-t="a2"></p><p data-t="a3"></p><p data-t="a4"></p><p data-t="a7"></p><p data-t="a6"></p><p id="aClaude" data-t="a5" hidden></p><div id="hEmblemas"></div><div class="fila"><button class="losa rojo" data-t="cerrar"></button></div></form></dialog>
 <dialog id="dLogros"><form method="dialog"><h2 data-t="logros"></h2>
   <table id="oTabla"></table><p id="oDatos" class="nota"></p>
   <h3><span data-t="vistos"></span> <span id="oCuenta"></span></h3><div id="oRemates"></div>
@@ -173,6 +176,7 @@
 <script src="js/voces.js"></script>
 <script src="js/escenas.js"></script>
 <script src="js/temas.js"></script>
+<script src="js/vinetas.js"></script>
 <script src="js/tablero.js"></script>
 <script src="js/duelo.js"></script>
 <script src="js/remates.js"></script>
