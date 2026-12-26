@@ -1,0 +1,11 @@
+{
+  "name": "ajedrez-anime",
+  "private": true,
+  "version": "1.0.0",
+  "type": "commonjs",
+  "description": "Ajedrez 2D con personajes dibujados por código, duelos anime y partidas locales y en línea",
+  "scripts": {
+    "start": "node server/servidor.js",
+    "test": "node test/ajedrez.test.js"
+  }
+}
