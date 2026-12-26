@@ -25,7 +25,8 @@
   const PERIODO = { P: 2.4, N: 2.9, B: 3.4, R: 3.6, Q: 3.2, K: 3.8 };
 
   // f: fase 0..1 del ciclo. amp: exageración (1 = tamaño lámina, ~3 en el tablero).
-  function reposo(tipo, vista, f, amp) {
+  // viento: ondas cortas en los bajos de la capa (px de lámina).
+  function reposo(tipo, vista, f, amp, viento) {
     const w = 2 * PI * f, A = amp == null ? 1 : amp;
     const arma = ARMA[tipo] && ARMA[tipo][vista], cx = 415;
     const caballo = tipo === 'N';
@@ -43,6 +44,7 @@
         const lejos = suave(70, 210, abs(x - cx));
         const bajo = suave(620, 1000, y) * (1 - suave(1075, 1130, y)) * lejos;
         dx += A * 4.4 * bajo * sin(w - 1.4 - y * 0.004 + (x > cx ? 0.5 : 0)) * (caballo ? 0.6 : 1);
+        if (viento) dx += viento * bajo * (sin(2 * w - y * 0.011 + (x > cx ? 1.7 : 0)) + 0.5 * sin(3 * w - y * 0.017 + 2));
         const melena = suave(230, 420, y) * (1 - suave(560, 700, y)) * suave(80, 170, abs(x - cx));
         if (tipo === 'Q' || caballo) dx += A * 2.6 * melena * m1;
         if (arma) {
@@ -50,6 +52,24 @@
           const u = lim(((x - x0) * vx + (y - y0) * vy) / (vx * vx + vy * vy), 0, 1);
           const d = hypot(x - x0 - u * vx, y - y0 - u * vy), libre = suave(r, r + 70, d);
           dx *= libre; dy *= libre;
+        }
+        o[i] = x + dx; o[i + 1] = y + dy;
+      }
+    };
+  }
+
+  // Paso visto de frente o de espaldas: rodillas alternas, vaivén de cadera y tela que se queda atrás.
+  // f: fase del paso en radianes. v: 0 parado … 1 a la carrera.
+  function marcha(tipo, vista, f, v) {
+    const arma = ARMA[tipo] && ARMA[tipo][vista], cx = 415, s = sin(f), c = cos(f), sd = sin(f - 0.8), izq = max(0, s) * v, der = max(0, -s) * v;
+    return (nombre, p, o) => {
+      for (let i = 0; i < p.length; i += 2) {
+        const x = p[i], y = p[i + 1], m = suave(cx - 50, cx + 50, x), alto = 1 - suave(420, 860, y), pier = suave(720, 1010, y), lejos = suave(60, 220, abs(x - cx)), bajo = suave(560, 1000, y) * lejos;
+        let dx = v * (20 * sd * alto + (x - cx) * 0.2 * bajo + 26 * sin(f - 1.5 - y * 0.004) * bajo);
+        let dy = -92 * pier * (izq * (1 - m) + der * m) - v * 34 * bajo * (0.6 + 0.4 * c) + v * (x - cx) * 0.055 * s * alto;
+        if (arma) {                                                 // el arma acompaña a la mano, sin doblarse
+          const [x0, y0, x1, y1, r] = arma, vx = x1 - x0, vy = y1 - y0, u = lim(((x - x0) * vx + (y - y0) * vy) / (vx * vx + vy * vy), 0, 1), w = suave(r, r + 70, hypot(x - x0 - u * vx, y - y0 - u * vy));
+          dx = dx * w + (1 - w) * v * 16 * sd; dy = dy * w - (1 - w) * v * (12 + 12 * c);
         }
         o[i] = x + dx; o[i + 1] = y + dy;
       }
@@ -174,10 +194,26 @@
     g.fillStyle = color; g.fill(); g.lineWidth = 4; g.strokeStyle = tinta; g.stroke();
   }
 
+  // En la lámina la pierna lejana queda medio tapada por la cercana. Al abrir el paso se usa la cercana entera, en sombra,
+  // y se quitan los jirones de forro que venían pegados a las botas.
+  const ENTERAS = {};
+  const abre = (tipo, q) => tipo !== 'N' && q && max(abs((q.pN || [0])[0]), abs((q.pF || [0])[0]), abs((q.pN || [0, 0])[1]) * 0.5, abs((q.pF || [0, 0])[1]) * 0.5) > 0.1;
+  function entera(tipo, bando, v) {
+    const id = bando + tipo; if (ENTERAS[id]) return ENTERAS[id];
+    const R = RIG[tipo], L = v.capas.legN, n = v.tintas.length, dx = R.F[1][0] - R.N[1][0], dy = R.F[1][1] - R.N[1][1];
+    const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.substr(i, 2), 16)), viva = (c) => { const q = rgb(c), a = max(...q), b = Math.min(...q); return a > 60 && (a - b) / a > 0.42; };
+    const forma = [], nR = [0]; L.forma.forEach((f, i) => { if (R.largo && viva(v.tintas[f.c])) return; forma.push(f); if (i < L.nRellenos) nR[0]++; });
+    const pts = new Float32Array(L.pts.length); for (let i = 0; i < pts.length; i += 2) { pts[i] = L.pts[i] + dx; pts[i + 1] = L.pts[i + 1] + dy; }
+    const tintas = v.tintas.concat(v.tintas.map((c) => { const q = rgb(c); return `rgb(${(q[0] * 0.74) | 0},${(q[1] * 0.74) | 0},${(q[2] * 0.82) | 0})`; }));
+    const capas = Object.assign({}, v.capas, { legN: { pts: L.pts, forma, nRellenos: nR[0], out: L.out }, legF: { pts, forma: forma.map((f) => ({ c: f.c + n, ini: f.ini })), nRellenos: nR[0], out: new Float32Array(pts.length) } });
+    return (ENTERAS[id] = { tintas, capas, orden: v.orden, caja: v.caja });
+  }
+
   // Dibuja una pieza en combate en coordenadas de lámina.
   function dibuja(g, tipo, bando, pose, op) {
-    const v = Trazos.VISTAS[bando + tipo + '.side'];
+    let v = Trazos.VISTAS[bando + tipo + '.side'];
     if (!v) return false;
+    if (abre(tipo, pose)) v = entera(tipo, bando, v);
     const C = BANDO[bando], P = prepara(tipo, pose), R = P.R, tinte = op && op.tinte;
     if (R.largo) {
       // relleno por código de muslos y brazo lejano para que las articulaciones no dejen huecos
@@ -197,13 +233,14 @@
   // Punto más bajo de los pies en una pose: ancla la figura al suelo aunque doble las rodillas.
   const PIES = {};
   function base(tipo, bando, q) {
-    const v = Trazos.VISTAS[bando + tipo + '.side'], R = RIG[tipo], g = q || {};
+    let v = Trazos.VISTAS[bando + tipo + '.side']; const R = RIG[tipo], g = q || {};
     if (!v) return R.pie;
+    const ab = abre(tipo, q); if (ab) v = entera(tipo, bando, v);
     const L = tipo === 'N' ? [['legHF', R.HF, g.HF], ['legFF', R.FF, g.FF], ['legHN', R.HN, g.HN], ['legFN', R.FN, g.FN]] : [['legN', R.N, g.pN], ['legF', R.F, g.pF]];
     let m = -1e9;
     for (const [n, j, a] of L) {
       const c = v.capas[n]; if (!c) continue;
-      const id = bando + tipo + n;
+      const id = bando + tipo + n + (ab ? '+' : '');
       if (!PIES[id]) {                                             // talón, punta y suela medidos en el propio dibujo
         const p = c.pts; let y1 = -1e9; for (let i = 1; i < p.length; i += 2) y1 = max(y1, p[i]);
         let a0 = null, a1 = null, a2 = null;
@@ -227,5 +264,19 @@
     return o;
   }
 
-  window.Figura = { base, BANDO, PERIODO, RIG, EJE, reposo, combate, dibuja, punta, punto, mezcla, suave, lim };
+  // ---- Soltura: lo que hace que una pose no parezca una estatua ----
+  // vive: respiración y peso sobre cualquier pose. k: intensidad.
+  function vive(p, t, k) {
+    const a = sin(t * 5.4), b = sin(t * 5.4 - 0.9), c = sin(t * 7.3 - 0.5), P = (q, d) => { const r = q || [0, 0]; return [r[0], r[1] + d]; }, j = 0.045 * k * (1 + a);
+    const o = Object.assign({}, p, { torso: (p.torso || 0) + 0.03 * k * a, cabeza: (p.cabeza || 0) - 0.03 * k * b, brazo: (p.brazo || 0) + 0.05 * k * b, arma: (p.arma || 0) - 0.06 * k * b, capa: (p.capa || 0) + 0.13 * k * c, pelo: (p.pelo || 0) + 0.16 * k * b, cola: (p.cola || 0) + 0.2 * k * c, cuello: (p.cuello || 0) + 0.05 * k * b });
+    if (p.pN) o.pN = P(p.pN, j); if (p.pF) o.pF = P(p.pF, j); return o;
+  }
+  // suelta: cabeza, brazo, tela y pelo llegan más tarde que el torso y se pasan de largo. fn: t → pose.
+  function suelta(fn, t, k) {
+    const a = fn(t), b = fn(t - 0.055), c = fn(t - 0.13), q = (n) => (p) => (p && p[n]) || 0, T = q('torso'), g = k == null ? 1 : k, dT = lim(T(a) - T(c), -0.9, 0.9), dB = lim(T(a) + q('brazo')(a) - T(b) - q('brazo')(b), -1, 1);
+    const o = vive(a, t, 0.55 * g), tarde = (n, x) => { const Q = q(n); o[n] = (o[n] || 0) + g * ((Q(b) - Q(a)) * 0.55 + (Q(c) - Q(a)) * 0.35 + x); };
+    tarde('capa', dT * 1.1); tarde('pelo', dT * 1.4); tarde('cola', dT * 0.9); o.cabeza -= g * dT * 0.28; o.arma -= g * dB * 0.2; return o;
+  }
+
+  window.Figura = { base, BANDO, PERIODO, RIG, EJE, reposo, marcha, vive, suelta, combate, dibuja, punta, punto, mezcla, suave, lim };
 })();

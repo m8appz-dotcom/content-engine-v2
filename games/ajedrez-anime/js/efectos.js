@@ -17,9 +17,9 @@
     return K[K.length - 1][1];
   }
   function pistaPose(t, K) {
-    if (t <= K[0][0]) return K[0][1];
+    if (t <= K[0][0]) return Object.assign({}, K[0][1]);                      // siempre una copia: quien la pide puede retocarla
     for (let i = 1; i < K.length; i++) if (t < K[i][0]) return Figura.mezcla(K[i - 1][1], K[i][1], E[K[i][2] || 'ambos'](u01(t, K[i - 1][0], K[i][0])));
-    return K[K.length - 1][1];
+    return Object.assign({}, K[K.length - 1][1]);
   }
   const poli = (g, P) => { g.beginPath(); g.moveTo(P[0], P[1]); for (let i = 2; i < P.length; i += 2) g.lineTo(P[i], P[i + 1]); g.closePath(); };
 
@@ -189,5 +189,5 @@
   }
   const temblor = (t, t0, fuerza, dur) => { const q = u01(t, t0, t0 + dur); if (t < t0 || q >= 1) return [0, 0]; const k = fuerza * (1 - q) * (1 - q), n = floor(t * 30); return [(hash(n) - 0.5) * 2 * k, (hash(n + 50) - 0.5) * 2 * k]; };
 
-  window.FX = { hz: 18, hz2: 30, E, lim, u01, lerp, hash, pista, pistaPose, poli, velocidad, foco, estrella, choque, chispas, estela, tajo, onda, polvo, esquirlas, grietas, Actor, letra, temblor, TAU };
+  window.FX = { hz: 30, hz2: 60, E, lim, u01, lerp, hash, pista, pistaPose, poli, velocidad, foco, estrella, choque, chispas, estela, tajo, onda, polvo, esquirlas, grietas, Actor, letra, temblor, TAU };
 })();

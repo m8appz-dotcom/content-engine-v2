@@ -23,6 +23,10 @@
     vacia() { this.m.clear(); this.cola.length = 0; }
   }
 
+  // Figura que respira sin saltos: malla si hay WebGL; si no, fotogramas horneados.
+  function vive(horno, id, e, f, amp, viento) { return Malla.figura(id, e, Figura.reposo(id[1], id.slice(3), f, amp, viento)) || horno.pide(id, e, f, amp); }
+  const pon = (g, f, x, y) => { if (f.sw) g.drawImage(f.c, f.sx, f.sy, f.sw, f.sh, x, y, f.w, f.h); else g.drawImage(f.c, x, y, f.w, f.h); };
+
   class Portada {
     constructor(c) { this.c = c; this.g = c.getContext('2d'); this.horno = new Horno(); }
     mide(w, h, dpr) { this.w = w; this.h = h; this.dpr = dpr; this.c.width = round(w * dpr); this.c.height = round(h * dpr); }
@@ -41,9 +45,9 @@
       const k = alta ? min(w / 560, h / 1500) : min(h / 1010, w / 1500), kf = max(0.12, k);
       for (const b of ['w', 'b']) {
         const m = b === 'w' ? 1 : -1; g.save(); this.corta(b); g.clip(); this.lado(b, t);
-        const v = b + 'K.q', f = this.horno.pide(Trazos.VISTAS[v] ? v : b + 'K.side', min(1, kf * dpr), t / 3.1 + (b === 'w' ? 0 : 0.4), 3);
+        const v = b + 'K.q', fa = t / 3.4 + (b === 'w' ? 0 : 0.4), f = vive(this.horno, Trazos.VISTAS[v] ? v : b + 'K.side', min(1, kf * dpr), fa, 4, 7), bal = sin(fa * PI + (b === 'w' ? 0 : 1.3));
         if (f) { const x = w / 2 - m * (alta ? w * 0.235 : max(w * 0.27, 210 * kf)) - m * (1 - q) * w * 0.6, y = alta ? h * 0.18 - 60 * kf : h * 0.5 - 520 * kf + h * 0.06;
-          g.save(); g.translate(x, y); g.scale(m * kf, kf); g.globalAlpha = 0.28; g.drawImage(f.c, f.x - 415 - 46, f.y + 14, f.w, f.h); g.globalAlpha = 1; g.drawImage(f.c, f.x - 415, f.y, f.w, f.h); g.restore(); }
+          g.save(); g.translate(x, y + 1160 * kf); g.rotate(bal * 0.011); g.translate(0, -1160 * kf); g.scale(m * kf, kf); g.globalAlpha = 0.28; pon(g, f, f.x - 415 - 46 - bal * 9, f.y + 14); g.globalAlpha = 1; pon(g, f, f.x - 415, f.y); g.restore(); }
         g.restore();
       }
       g.save(); this.corta('w'); g.restore(); const kk = min(70, w * 0.11), x = w / 2, a = 5 + 2 * sin(t * 2.2);
@@ -69,8 +73,8 @@
       g.save(); g.translate(cx, z.y + z.h * 0.45); g.globalAlpha = 0.16; g.fillStyle = '#fff'; g.font = `400 ${min(z.w * 0.95, z.h * 0.8)}px "Dela Gothic One",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(DueloKit.KANJI[this.t], 0, 0); g.restore();
       const pi = Sprites.PIE[this.t], r = 330 * e; g.fillStyle = 'rgba(5,4,24,.42)'; g.beginPath(); g.ellipse(cx, y, r, r * 0.2, 0, 0, 7); g.fill(); g.lineWidth = max(2, 7 * e); g.strokeStyle = B.luz; g.beginPath(); g.ellipse(cx, y, r * 1.12, r * 0.235, 0, 0, 7); g.stroke();
       const i = floor(this.ang + 0.5) % 6, fr = this.ang + 0.5 - floor(this.ang + 0.5), [v, m] = VUELTA[i], sq = min(1, min(fr, 1 - fr) / 0.13), k = E.sale(u01(t, this.cambio, this.cambio + 0.35));
-      let id = `${this.b}${this.t}.${v}`; if (!Trazos.VISTAS[id]) id = `${this.b}${this.t}.front`; const f = this.horno.pide(id, min(1, e * dpr), t / Figura.PERIODO[this.t], 3);
-      if (f) { g.save(); g.translate(cx, y + (1 - k) * 60); g.globalAlpha = k; g.scale(m * e * lerp(0.35, 1, E.sale(sq)), e); g.drawImage(f.c, f.x - 415, f.y - pi, f.w, f.h); g.restore(); }
+      let id = `${this.b}${this.t}.${v}`; if (!Trazos.VISTAS[id]) id = `${this.b}${this.t}.front`; const fa = t / Figura.PERIODO[this.t], f = vive(this.horno, id, min(1, e * dpr), fa, 4.5, 8);
+      if (f) { g.save(); g.translate(cx, y + (1 - k) * 60); g.globalAlpha = k; g.rotate(0.012 * sin(fa * PI)); g.scale(m * e * lerp(0.12, 1, E.sale(sq)) * (1 - 0.006 * sin(fa * PI * 2)), e * (1 + 0.01 * sin(fa * PI * 2))); pon(g, f, f.x - 415, f.y - pi); g.restore(); }
       this.horno.trabaja(7);
     }
   }

@@ -21,7 +21,8 @@
   const FILA = [
     ['P', 'front', -405, 196, 0.36, false], ['P', 'front', 405, 196, 0.36, true], ['N', 'q', -262, 226, 0.4, false], ['R', 'q', 268, 226, 0.4, true], ['B', 'front', -138, 246, 0.41, false], ['Q', 'q', 142, 246, 0.42, true],
   ];
-  const NF = 10;
+  const NF = 14;
+  const anima = (e, act, fn, t, k) => { const n = floor(t * FX.hz + 1e-6), q = n / FX.hz; return act.pose(e.reducido ? fn(q) : Figura.suelta(fn, q, k), 's' + FX.hz + ':' + n); };
 
   class Victoria {
     constructor(o) {
@@ -46,7 +47,7 @@
       while (this.cola.length && performance.now() < fin) {
         const [k, f, i] = this.cola[0], v = Trazos.VISTAS[this.b + f[0] + '.' + f[1]]; this.cola.shift(); if (!v) continue;
         const e = min(0.8, f[4] * this.S * this.dpr * 1.05), [x0, y0, x1, y1] = v.caja, m = 30, c = document.createElement('canvas'); c.width = Math.ceil((x1 - x0 + 2 * m) * e); c.height = Math.ceil((y1 - y0 + 2 * m) * e);
-        const g = c.getContext('2d'); g.setTransform(e, 0, 0, e, (m - x0) * e, (m - y0) * e); Trazos.pinta(g, v, Figura.reposo(f[0], f[1], i / NF, 2.2)); this.horno[k][i] = { c, x: x0 - m, y: y0 - m, w: c.width / e, h: c.height / e };
+        const g = c.getContext('2d'); g.setTransform(e, 0, 0, e, (m - x0) * e, (m - y0) * e); Trazos.pinta(g, v, Figura.reposo(f[0], f[1], i / NF, 4, 8)); this.horno[k][i] = { c, x: x0 - m, y: y0 - m, w: c.width / e, h: c.height / e };
       }
     }
     suena(t) { while (this.is < this.sonidos.length && this.sonidos[this.is][0] <= t + 0.1) { const [t0, n, v, r] = this.sonidos[this.is++]; if (t - t0 < 0.4) Sonido.toca(n, { v, r, retraso: max(0, t0 - t), golpe: true }); } }
@@ -69,7 +70,8 @@
     caida(t) {
       const { g, X, Y } = this, V = this.V, roto = t > 1.72, ov = { x: 0, y: SUELO, e: ESC, flip: this.p === 'b' };
       const vencido = pose('K', { torso: 0.42, cabeza: 0.32, brazo: 0.35, pN: [0.55, 1.25], pF: [-0.75, 1.0], capa: 0.1 }, 1.9);
-      V.pose(pistaPose(floor(t * FX.hz) / FX.hz, [[0, GUARDIA.K], [0.46, GUARDIA.K], [0.56, HERIDO.K, 'sale'], [1.05, HERIDO.K], [1.5, vencido, 'ambos']]), 'c' + floor(t * FX.hz));
+      const golpes = (x) => { let d = 0; for (let i = 0; i < 3; i++) { const s = x - 0.5 - i * 0.18; if (s > 0) d += (i % 2 ? -1 : 1) * Math.exp(-11 * s) * cos(17 * s); } return d; };
+      anima(this, V, (x) => { const p = pistaPose(x, [[0, GUARDIA.K], [0.46, GUARDIA.K], [0.56, HERIDO.K, 'sale'], [1.05, HERIDO.K], [1.42, Figura.mezcla(HERIDO.K, vencido, 1.08), 'ambos'], [1.6, vencido, 'ambos']]), d = golpes(x); p.torso = (p.torso || 0) - 0.16 * d; p.cabeza = (p.cabeza || 0) + 0.2 * d; p.brazo = (p.brazo || 0) - 0.25 * d; return p; }, t);
       camara(this, 0, 0, pista(t, [[0, 1.2], [0.46, 1.3, 'lin'], [1.0, 1.36], [1.16, 1.02, 'sale'], [CAIDA, 1.1, 'lin']]), t < 1 ? temblor(t, 0.5, 22, 0.5) : temblor(t, 1.02, 50, 0.6));
       fondo(this, t, { c: this.CV, vel: t > 1.02 ? 2200 : 300, oscuro: 0.5 });
       if (!roto) { sombra(this, 0); V.pinta(g, ov); } else V.rompe(g, ov, t - 1.72, 415, 640, { sem: 8, nx: 6, ny: 9, fuerza: 0.95, cristal: 0.5, luz: this.CV.luz });
@@ -81,8 +83,8 @@
     }
 
     corte(i, q) {
-      const { g, X, Y, CA } = this, tp = ORDEN[i], A = this.actor(tp), m = i % 2 ? -1 : 1, k = E.saleF(u01(q, 0, 0.2)), pq = floor(q * FX.hz) / FX.hz;
-      A.pose(HEROE[tp](pq + i), 'h' + floor(q * FX.hz));
+      const { g, X, Y, CA } = this, tp = ORDEN[i], A = this.actor(tp), m = i % 2 ? -1 : 1, k = E.saleF(u01(q, 0, 0.2)), lanza = (x) => 1 - Math.exp(-9 * max(0, x)) * cos(11 * max(0, x));       // entra en pose, se pasa un poco y se asienta
+      anima(this, A, (x) => Figura.mezcla(tp === 'N' ? galope(2 + x * 6) : GUARDIA[tp], HEROE[tp](x + i), lanza(x - 0.04)), q);
       const C = CA.fondo, gr = g.createLinearGradient(-X * m, -Y, X * m, Y); gr.addColorStop(0, C[0]); gr.addColorStop(0.6, C[1]); gr.addColorStop(1, C[2]); g.fillStyle = gr; g.fillRect(-X * 1.1, -Y * 1.1, X * 2.2, Y * 2.2);
       foco(g, m * 60, 0, 260, (X + Y) * 1.5, 46, 'rgba(255,255,255,.3)', floor(q * 12) + i * 9, 0.022);
       // nombre gigante detrás, en sentido contrario al personaje
@@ -126,12 +128,13 @@
       const esc = min(1, X / 480, max(0.76, Y / 480)); g.save(); g.translate(0, 300 * (1 - esc) + (esc < 0.9 ? 14 : 0)); g.scale(esc, esc);
       const som = (x, y, r) => { g.fillStyle = 'rgba(8,4,28,.4)'; g.beginPath(); g.ellipse(x, y - 2, r, r * 0.17, 0, 0, 7); g.fill(); };
       FILA.forEach((f, i) => {
-        const k = u01(t, 0.05 + i * 0.09, 0.4 + i * 0.09); if (k <= 0) return; const H = this.horno[f[0] + f[1]], fr = H[floor((q / 2.9 + hash(i)) * NF) % NF] || H.find(Boolean); if (!fr) return;
-        const y = f[3] - (1 - E.sale(k)) * 520, e = f[4], pie = Sprites.PIE[f[0]]; som(f[2], f[3], 280 * e * k); g.save(); g.translate(f[2], y); g.scale(f[5] ? -e : e, e); g.drawImage(fr.c, fr.x - 415, fr.y - pie, fr.w, fr.h); g.restore(); polvo(g, f[2], f[3], (t - 0.36 - i * 0.09) / 0.6, 8, 120, 'rgba(255,255,255,.55)', i);
+        const k = u01(t, 0.05 + i * 0.09, 0.4 + i * 0.09); if (k <= 0) return; const H = this.horno[f[0] + f[1]], fq = ((q / 2.9 + hash(i)) % 1) * NF, fr = H[floor(fq)] || H.find(Boolean), fs = H[floor(fq)] && H[(floor(fq) + 1) % NF], w = (q / 2.9 + hash(i)) * PI * 2; if (!fr) return;
+        const z = t - 0.4 - i * 0.09, gol = z > 0 && !this.reducido ? Math.exp(-6 * z) * cos(18 * z) : 0;
+        const y = f[3] - (1 - E.sale(k)) * 520, e = f[4], pie = Sprites.PIE[f[0]]; som(f[2], f[3], 280 * e * k); g.save(); g.translate(f[2], y); if (!this.reducido) { g.rotate(0.014 * sin(w / 2)); g.scale((1 - 0.007 * sin(w)) * (1 + 0.1 * gol), (1 + 0.013 * sin(w)) * (1 - 0.16 * gol)); } g.scale(f[5] ? -e : e, e); g.drawImage(fr.c, fr.x - 415, fr.y - pie, fr.w, fr.h); if (fs && fq % 1 > 0.08) { g.globalAlpha *= fq % 1; g.drawImage(fs.c, fs.x - 415, fs.y - pie, fs.w, fs.h); } g.restore(); polvo(g, f[2], f[3], (t - 0.36 - i * 0.09) / 0.6, 8, 120, 'rgba(255,255,255,.55)', i);
       });
       const A = this.actor('K'), kk = u01(t, 0.55, 0.9);
       if (kk > 0) {
-        A.pose(HEROE.K(floor(q * 10) / 10), 'f' + floor(q * 10)); const o = { x: -6, y: 274 - (1 - E.sale(kk)) * 560, e: 0.5 }, s = A.punta(o), h = A.mano(o), l = u01(t, 1.0, 1.4), w = (46 + 8 * sin(q * 9)) * l;
+        if (this.reducido) A.pose(HEROE.K(q), 'f'); else anima(this, A, HEROE.K, q, 0.9); const zk = t - 0.9, gk = zk > 0 && !this.reducido ? Math.exp(-6 * zk) * cos(18 * zk) : 0, o = { x: -6, y: 274 - (1 - E.sale(kk)) * 560, e: 0.5, sy: 1 - 0.12 * gk, sx: 1 + 0.07 * gk }, s = A.punta(o), h = A.mano(o), l = u01(t, 1.0, 1.4), w = (46 + 8 * sin(q * 9)) * l;
         if (l > 0) for (const [m, a] of [[3, 0.16], [1.5, 0.3], [0.5, 0.95]]) { g.globalAlpha = a; g.fillStyle = m > 1 ? CA.luz : '#fff'; g.beginPath(); g.moveTo(h[0] - 8 * m, h[1]); g.lineTo(s[0] - w * m, -Y * 2.4); g.lineTo(s[0] + w * m, -Y * 2.4); g.lineTo(h[0] + 8 * m, h[1]); g.fill(); g.globalAlpha = 1; }
         som(-6, 274, 150 * kk); A.pinta(g, o); polvo(g, -6, 274, (t - 0.88) / 0.8, 16, 300, 'rgba(255,255,255,.6)', 9); onda(g, -6, 274, 520, (t - 0.88) / 0.7, '#fff', 26, 0.2);
         if (l > 0) estrella(g, s[0], s[1], 120 * l * (0.8 + 0.2 * sin(q * 11)), 4, '#fff', q * 0.6, 0.1, 1);

@@ -6,13 +6,17 @@
   const lerp = (a, b, t) => a + (b - a) * t;
   const sale = (t) => 1 - Math.pow(1 - t, 3), ambos = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
   const hash = (n) => { const s = sin(n * 127.1 + 311.7) * 43758.5453; return s - floor(s); };
+  const { lim } = Figura, suelo = (x) => x - floor(x);
+  const PESO = { P: 0.85, N: 1.25, B: 0.95, R: 1.35, Q: 0.95, K: 1.1 };
+  // Carrera de cada personaje vista de lado: inclinación del torso, ángulo del arma y energía.
+  const CARRERA = { P: [0.34, -0.3, 1], B: [0.26, -0.95, 0.85], R: [0.24, 1.3, 0.8], Q: [0.3, -0.8, 0.95], K: [0.18, 0.95, 0.75] };
   const ALTO = { P: 0.86, N: 1, B: 0.97, R: 1.02, Q: 1, K: 1.06 };   // tamaño relativo en el tablero
 
   class Tablero {
     constructor(canvas) {
       this.c = canvas; this.g = canvas.getContext('2d');
       this.piezas = []; this.gira = false; this.sel = -1; this.destinos = []; this.ultima = null; this.jaque = -1; this.cursor = -1; this.sobre = -1;
-      this.anim = []; this.fondo = null; this.emblemas = true; this.reducido = false; this.arrastre = null; this.humo = []; this.restos = [];
+      this.anim = []; this.fondo = null; this.emblemas = true; this.reducido = false; this.arrastre = null; this.humo = []; this.restos = []; this.turno = null; this.animo = { w: 1, b: 1 }; this.antes = 0;
       this.margen = { a: 60, b: 60, i: 0, d: 0 };
     }
 
@@ -63,15 +67,22 @@
     vista(b) { return (b === 'w') !== this.gira ? 'back' : 'front'; }
     en(c) { return this.piezas.find((p) => p.c === c && !p.muerta); }
 
-    // Mueve con animación; devuelve la duración en segundos.
+    // Mueve con animación: toma impulso, corre (o salta) y aterriza. Devuelve los segundos hasta que pisa la casilla.
+    // op.asalto: solo se lanza hacia la víctima; el duelo sigue desde ahí.
     mueve(p, a, ahora, op) {
       op = op || {};
-      const [u0, v0] = this.uv(p.c), [u1, v1] = this.uv(a), d = Math.hypot(u1 - u0, v1 - v0);
-      const dur = this.reducido ? 0.16 : p.t === 'N' ? 0.5 : min(0.62, 0.24 + d * 0.055);
-      const du = u1 - u0, dv = v1 - v0;
-      this.anim.push({ p, u0, v0, u1, v1, t0: ahora + (op.retraso || 0), dur, salto: p.t === 'N' ? 0.75 : 0.1, vista: abs(du) > abs(dv) * 0.8 ? 'side' : dv < 0 ? 'back' : 'front', espejo: du < 0 });
-      p.c = a; p.anim = this.anim[this.anim.length - 1];
-      return dur + (op.retraso || 0);
+      const [u0, v0] = this.uv(p.c); let [u1, v1] = this.uv(a); const du = u1 - u0, dv = v1 - v0, d = Math.hypot(du, dv), quieto = this.reducido, caballo = p.t === 'N';
+      if (op.asalto) { u1 = u0 + du * 0.66; v1 = v0 + dv * 0.66; }
+      const pre = quieto ? 0 : op.asalto ? 0.09 : 0.11, dur = quieto ? 0.16 : op.asalto ? 0.17 : caballo ? 0.48 : min(0.82, 0.21 + d * 0.085), lado = !quieto && abs(du) > abs(dv) * 0.4;
+      p.anim = { p, u0, v0, u1, v1, t0: ahora + (op.retraso || 0), pre, dur, d: op.asalto ? d * 0.66 : d, salto: caballo ? 0.8 : d < 1.2 ? 0.15 : 0.05, lado, vista: lado ? 'side' : dv < 0 ? 'back' : 'front', dir: Math.sign(du), espejo: du < 0, queda: !!op.asalto, paso: 0 };
+      this.anim.push(p.anim); p.c = a; p.cae = null;
+      return pre + dur + (op.retraso || 0);
+    }
+    // Aterrizaje: se aplasta, rebota y levanta polvo; los de alrededor lo notan.
+    pisa(p, t, k) {
+      const [u, v] = this.uv(p.c); p.anim = null; this.anim = this.anim.filter((a) => a.p !== p); if (this.reducido) return;
+      k = (k || 1) * PESO[p.t]; p.cae = { t, k }; this.polvo(u + 0.5, v + 0.72, t, 0.5 + 0.6 * k);
+      if (k > 0.9) for (const o of this.piezas) { if (o === p || o.muerta || o.anim) continue; const [x, y] = this.uv(o.c), d = Math.hypot(x - u, y - v); if (d < 2.4) o.brinco = { t: t + d * 0.05, k: k * (1 - d / 2.7) }; }
     }
 
     // ---- Dibujo ----
@@ -173,36 +184,97 @@
         else { const [x, y, s] = this.pos(u + 0.5, v + 0.5); g.beginPath(); g.ellipse(x, y, e * s * 0.17, e * s * 0.115, 0, 0, 7); g.fillStyle = 'rgba(18,150,130,.9)'; g.fill(); g.lineWidth = 2; g.strokeStyle = 'rgba(235,255,250,.9)'; g.stroke(); }
       }
       // piezas de atrás hacia delante
-      this.anim = this.anim.filter((a) => { if (t >= a.t0 + a.dur) { if (a.p.anim === a) a.p.anim = null; if (!this.reducido) this.polvo(a.u1 + 0.5, a.v1 + 0.72, t, a.p.t === 'N' || a.p.t === 'R' ? 1.3 : 0.7); return false; } return true; });
-      const L = this.piezas.filter((p) => !p.muerta).map((p) => {
-        let [u, v] = this.uv(p.c), alto = 0, vista = this.vista(p.b), esp = false;
-        const a = p.anim;
-        if (a) { const q = Figura.lim((t - a.t0) / a.dur, 0, 1), w = ambos(q); u = lerp(a.u0, a.u1, w); v = lerp(a.v0, a.v1, w); alto = sin(PI * q) * a.salto; if (q > 0 && q < 1) { vista = a.vista; esp = a.espejo; } }
-        if (this.arrastre && this.arrastre.p === p) { const [iu, iv] = this.inversa(this.arrastre.x, this.arrastre.y); u = Figura.lim(iu - 0.5, -0.4, 7.4); v = Figura.lim(iv - 0.5, -0.4, 7.4); alto = 0.16; }
-        return { p, u, v, alto, vista, esp };
-      }).sort((a, b) => a.v - b.v || a.u - b.u);
+      for (const a of this.anim.slice()) if (t >= a.t0 + a.pre + a.dur && !a.queda) { if (a.p.anim === a) this.pisa(a.p, t, a.p.t === 'N' ? 1.15 : 0.85); else this.anim = this.anim.filter((x) => x !== a); }
+      const dt = min(0.05, max(0.001, t - this.antes)); this.antes = t; this.balancea(dt);
+      for (const b of 'wb') this.animo[b] += ((this.turno === b ? 1.3 : 0.8) - this.animo[b]) * min(1, dt * 4);
+      const L = this.piezas.filter((p) => !p.muerta).map((p) => this.gesto(p, t)).sort((a, b) => a.v - b.v || a.u - b.u);
+      this.nubecillas(g, t, true);
       for (const q of L) {
-        const { p } = q, [x, y, s] = this.pos(q.u + 0.5, q.v + 0.72), sel = this.sel === p.c, r = e * s;
-        g.beginPath(); g.ellipse(x, y, r * 0.36 * (1 - q.alto * 0.3), r * 0.2 * (1 - q.alto * 0.3), 0, 0, 7); g.fillStyle = 'rgba(16,10,34,.42)'; g.fill();
+        const { p } = q, [x, y, s] = this.pos(q.u + 0.5, q.v + 0.72), r = e * s, aire = lim(q.alto, 0, 1);
+        g.beginPath(); g.ellipse(x, y, r * 0.36 * (1 - aire * 0.35), r * 0.2 * (1 - aire * 0.35), 0, 0, 7); g.fillStyle = `rgba(16,10,34,${0.42 - aire * 0.14})`; g.fill();
         g.beginPath(); g.ellipse(x, y, r * 0.35, r * 0.19, 0, 0, 7); g.lineWidth = max(1.5, r * 0.035); g.strokeStyle = p.b === 'w' ? 'rgba(74,116,240,.95)' : 'rgba(70,214,198,.95)'; g.stroke();
-        let vista = q.vista;
-        if (sel && !p.anim && vista === 'back' && Trazos.VISTAS[p.b + p.t + '.q']) vista = 'q';    // al elegirla mira a cámara
-        let sp = Sprites.pide(p.b, p.t, vista);
-        if (!sp) { q.esp = false; sp = Sprites.pide(p.b, p.t, this.vista(p.b)); }
-        if (!sp) continue;
-        const salto = sel && !this.reducido ? abs(sin(t * 4)) * 0.05 : 0;
-        Sprites.dibuja(g, sp, this.reducido ? 0 : t / Figura.PERIODO[p.t] + p.f, x, y - (q.alto + salto) * r + r * 0.05, this.k * s * ALTO[p.t], q.esp);
+        this.figura(g, q, t, x, y - q.alto * r + r * 0.05, this.k * s * ALTO[p.t]);
         p.med = q.m = [x + r * 0.27, y + r * 0.1 - q.alto * r, r * 0.145];
       }
       // los emblemas van encima de todo: el tipo de pieza se lee aunque otra la tape
       if (this.emblemas) for (const q of L) if (q.m) Emblemas.medalla(g, q.p.t, q.p.b, q.m[0], q.m[1], q.m[2]);
-      this.humo = this.humo.filter((h) => t < h.t0 + 0.5);
-      for (const h of this.humo) for (let i = 0; i < 7; i++) {
-        const q = (t - h.t0) / 0.5, a = PI * (i / 6), [x, y, s] = this.pos(h.u, h.v), d = e * s * (0.15 + 0.38 * sale(q)) * h.k;
-        g.beginPath(); g.arc(x + cos(a) * d, y - sin(a) * d * 0.28, e * s * 0.07 * h.k * (1 - q), 0, 7); g.fillStyle = 'rgba(240,232,220,.75)'; g.fill();
-      }
+      this.nubecillas(g, t, false);
       this.pintaRestos(g, t);
       Sprites.trabaja(this.ocupado ? 0 : 7);
+    }
+
+    // Nubecillas de polvo: las de los pasos van bajo los pies; las del aterrizaje, delante.
+    nubecillas(g, t, chicas) {
+      const e = this.celda;
+      this.humo = this.humo.filter((h) => t < h.t0 + 0.5);
+      for (const h of this.humo) {
+        if ((h.k < 0.5) !== chicas) continue;                                 // nubecillas que se abren a ras de suelo y se deshacen
+        const q = (t - h.t0) / 0.5, [x, y, s] = this.pos(h.u, h.v), r = e * s * h.k, chico = chicas, n = chico ? 3 : 8, a = 0.5 * (1 - q) * (1 - q); g.fillStyle = `rgba(244,236,224,${a})`; g.beginPath();
+        for (let i = 0; i < n; i++) { const m = hash(i * 3.3 + h.t0 * 7), d = chico ? (i - 1) * 0.22 : cos(PI * (i + 0.5) / n) * (0.3 + 0.32 * sale(q)), R = r * (chico ? 0.13 : 0.11) * (0.7 + 0.6 * m) * (0.6 + 0.7 * sale(q)), px = x + r * d, py = y - r * (0.05 + 0.2 * m * sale(q)); g.moveTo(px + R, py); g.ellipse(px, py, R, R * 0.72, 0, 0, 7); } g.fill();
+      }
+    }
+    // ---- Vida de cada pieza ----
+    // Dónde está, hacia dónde mira y cómo se deforma en este instante. Función del tiempo, salvo el arrastre con el dedo.
+    gesto(p, t) {
+      let [u, v] = this.uv(p.c); const q = { p, u, v, alto: 0, vista: this.vista(p.b), esp: false, tr: null }, a = p.anim, tr = { sx: 1, sy: 1, rot: 0, inc: 0 }, quieto = this.reducido;
+      if (a && t >= a.t0) {
+        const s = t - a.t0, n = lim((s - a.pre) / a.dur, 0, 1), w = quieto ? ambos(n) : a.p.t === 'N' ? n : n < 0.5 ? 2 * n * n : 1 - 2 * (1 - n) * (1 - n);
+        q.u = lerp(a.u0, a.u1, w); q.v = lerp(a.v0, a.v1, w); if (quieto) return q;
+        if (s < a.pre) { const k = sin((s / a.pre) * PI / 2); tr.sy = 1 - 0.15 * k; tr.sx = 1 + 0.08 * k; tr.inc = 0.13 * a.dir * k; q.tr = tr; return q; }
+        q.vista = a.vista; q.esp = a.espejo; q.vivo = true;
+        const fin = a.queda ? 1 : lim((1 - n) / 0.2, 0, 1), en = lim(n / 0.16, 0, 1) * fin, f = 2 * PI * (w * a.d) / 1.3 + 0.5;
+        if (p.t === 'N') {                                          // salto: se encabrita, vuela estirado y cae de manos
+          q.alto = sin(PI * n) * a.salto; tr.rot = -a.dir * 0.3 * cos(PI * n); const e = sin(PI * n);
+          q.pose = Figura.mezcla({ FF: [-0.85, 1.35], FN: [-0.6, 1.2], HF: [0.45, 0.1], HN: [0.55, 0.15], cola: 0.5, pelo: 0.5, capa: 0.4 }, { torso: 0.3, cuello: 0.2, FF: [-0.95, 0.25], FN: [-0.75, 0.3], HF: [0.85, 0.35], HN: [0.7, 0.4], cola: 1, pelo: 1, capa: 0.9 }, e);
+          if (n > 0.6) q.pose = Figura.mezcla(q.pose, { torso: -0.1, FF: [-0.35, 0.1], FN: [-0.2, 0.15], HF: [0.1, 0.5], HN: [0.05, 0.6], cola: -0.2, pelo: -0.3, capa: 1.1 }, (n - 0.6) / 0.4);
+        } else if (a.lado) {
+          const [to, an, en1] = CARRERA[p.t], K = DueloKit.carrera(p.t, f, { torso: to }, an), k = en * en1; q.pose = Figura.mezcla({}, K, k); for (const m of ['pN', 'pF']) q.pose[m] = [K[m][0] * k, K[m][1] * k];
+          if (n > 0.78) { const z = sin(PI * (n - 0.78) / 0.22); q.pose.torso -= 0.2 * z * fin; q.pose.capa = (q.pose.capa || 0) - 0.5 * z; }
+          q.alto = abs(sin(f)) * 0.06 * en + sin(PI * n) * a.salto; tr.rot = a.dir * 0.05 * en;
+        } else {
+          q.fn = Figura.marcha(p.t, a.vista, f, en); q.alto = abs(cos(f)) * 0.05 * en + sin(PI * n) * a.salto; tr.rot = 0.045 * sin(f) * en; tr.sy = 1 + 0.05 * sin(PI * n); tr.sx = 1 - 0.03 * sin(PI * n);
+        }
+        const z = floor(f / PI); if (p.t !== 'N' && z > a.paso) { a.paso = z; this.polvo(q.u + 0.5, q.v + 0.74, t, 0.34); }
+        q.tr = tr; return q;
+      }
+      if (this.arrastre && this.arrastre.p === p) {
+        const [iu, iv] = this.inversa(this.arrastre.x, this.arrastre.y); q.u = lim(iu - 0.5, -0.4, 7.4); q.v = lim(iv - 0.5, -0.4, 7.4); q.alto = 0.2; if (quieto) return q;
+        tr.inc = this.vaiven || 0; tr.sy = 1.05; tr.sx = 0.97; q.vista = this.deFrente(p, q.vista); q.tr = tr; return q;
+      }
+      const sel = this.sel === p.c; if (sel) q.vista = this.deFrente(p, q.vista); if (quieto) return q;
+      // respira, cambia el peso de pierna y se balancea; el ejército que mueve está más despierto
+      const w = 2 * PI * (t / Figura.PERIODO[p.t] + p.f), m = this.animo[p.b], g = w * 0.5 + p.f * 20;
+      tr.sy += 0.016 * m * sin(w - 0.3); tr.sx -= 0.008 * m * sin(w - 0.3); tr.rot = 0.017 * m * sin(g); tr.inc = 0.022 * m * sin(g - 0.9);
+      if (sel) { const h = abs(sin(t * 5)), c = (1 - h) * (1 - h); q.alto = 0.11 * h; tr.sy *= 1.04 - 0.15 * c; tr.sx *= 0.98 + 0.09 * c; }
+      else if (this.jaque === p.c) { tr.rot += 0.02 * sin(t * 33); tr.sy *= 0.97 + 0.02 * sin(t * 9); }
+      else if (!p.cae && !p.brinco) this.ocurrencia(p, t, q, tr);
+      if (p.cae) { const s = t - p.cae.t, k = p.cae.k * Math.exp(-6.5 * s); if (s > 0.75) p.cae = null; else { const z = k * cos(19 * s); tr.sy *= 1 - 0.2 * z; tr.sx *= 1 + 0.13 * z; } }
+      if (p.brinco) { const s = (t - p.brinco.t) / 0.3; if (s > 1.5) p.brinco = null; else if (s > 0) { const k = p.brinco.k; if (s < 1) { q.alto += 0.12 * k * sin(PI * s); tr.sy *= 1 + 0.05 * k * sin(PI * s); } else { const z = sin(PI * (s - 1) * 2); tr.sy *= 1 - 0.08 * k * z; tr.sx *= 1 + 0.05 * k * z; } } }
+      q.tr = tr; return q;
+    }
+    deFrente(p, vista) { return vista === 'back' && Trazos.VISTAS[p.b + p.t + '.q'] ? 'q' : vista; }        // al elegirla mira a cámara
+    // De vez en cuando alguien da un brinco, mira atrás, se estira o piafa: nunca todos a la vez.
+    ocurrencia(p, t, q, tr) {
+      const C = 12 + 14 * hash(p.f * 91 + 3), T = t / C + hash(p.f * 57 + 1), n = floor(T), s = suelo(T) * C, D = 1.25; if (s > D) return;
+      const h = hash(n * 3.7 + p.f * 31), z = s / D, k = sin(PI * z);
+      if (p.t === 'N') { const c = sin(PI * min(1, z * 1.15)); tr.rot += (h > 0.5 ? 0.13 : -0.13) * c; q.alto += 0.05 * abs(sin(z * PI * 3)) * k; return; }
+      if (h < 0.4 && q.vista === 'back') { if (z > 0.06 && z < 0.94) q.vista = this.deFrente(p, q.vista); tr.sy *= 1 + 0.02 * k; return; }
+      if (h < 0.72) { const y = z < 0.25 ? -sin(PI * z * 2) : z < 0.62 ? 0 : sin(PI * (z - 0.62) / 0.38) * -0.8 * (1 - z); if (z >= 0.25 && z < 0.62) q.alto += 0.13 * sin(PI * (z - 0.25) / 0.37); tr.sy *= 1 + 0.13 * y; tr.sx *= 1 - 0.07 * y; return; }
+      tr.rot += 0.075 * sin(z * PI * 4) * k; tr.inc += 0.06 * sin(z * PI * 4 - 0.8) * k;
+    }
+    // Péndulo de la pieza que cuelga del dedo.
+    balancea(dt) {
+      const A = this.arrastre; if (!A) { this.vaiven = this.empuje = 0; this.xArr = null; return; }
+      const vx = this.xArr == null ? 0 : (A.x - this.xArr) / dt; this.xArr = A.x; const meta = lim(-vx * 0.00055, -0.4, 0.4);
+      this.empuje = ((this.empuje || 0) + (meta - (this.vaiven || 0)) * 190 * dt) * Math.exp(-9 * dt); this.vaiven = lim((this.vaiven || 0) + this.empuje * dt, -0.45, 0.45);
+    }
+    // Pinta la figura; al cambiar de vista gira como una lámina en vez de saltar de un dibujo a otro.
+    figura(g, q, t, x, y, k) {
+      const { p } = q, cara = q.vista + (q.esp ? '-' : ''), G = 0.13; let sx = 1, v = q.vista, esp = q.esp, vivo = q.vivo;
+      if (p.cara !== cara) { if (p.cara && !this.reducido) p.giro = { v: p.v, esp: p.esp, t }; p.cara = cara; p.v = v; p.esp = esp; }
+      if (p.giro) { const s = (t - p.giro.t) / G; if (s >= 1 || s < 0) p.giro = null; else if (s < 0.5) { v = p.giro.v; esp = p.giro.esp; vivo = false; sx = 1 - 1.7 * s; } else sx = 0.15 + 1.7 * (s - 0.5); }
+      const fuera = v === 'side', sp = (vivo || fuera ? Sprites.vivo('v' + (this.piezas.indexOf(p) % 3) + (fuera ? 'l' : 'f'), p.b, p.t, v, q.pose && fuera ? q.pose : {}, q.fn && !fuera ? q.fn : null) : Sprites.pide(p.b, p.t, v)) || Sprites.pide(p.b, p.t, this.vista(p.b)); if (!sp) return;
+      const tr = q.tr || { sx: 1, sy: 1, rot: 0, inc: 0 }; Sprites.dibuja(g, sp, this.reducido ? 0 : t / Figura.PERIODO[p.t] + p.f, x, y, k, esp, { sx: tr.sx * sx, sy: tr.sy, rot: tr.rot, inc: tr.inc });
     }
     polvo(u, v, t, k) { this.humo.push({ u, v, t0: t, k }); }
     // Cristales de la pieza caída y destello de coronación, sobre la casilla.

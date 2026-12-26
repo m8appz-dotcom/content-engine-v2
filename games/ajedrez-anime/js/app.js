@@ -8,7 +8,8 @@
 
   // ---- Memoria del dispositivo ----
   const M = (() => { try { return JSON.parse(localStorage.getItem(CLAVE)) || {}; } catch (e) { return {}; } })();
-  const aj = Object.assign({ idioma: /^es/i.test(navigator.language || 'es') ? 'es' : 'en', duelos: calma ? 1 : 2, mus: 60, fx: 90, mudo: false, emblemas: true, calma, gira: true, nivel: 1, bando: 'w', reloj: 0, nombre: '', visible: true }, M.ajustes || {});
+  const aj = Object.assign({ idioma: /^es/i.test(navigator.language || 'es') ? 'es' : 'en', duelos: calma ? 1 : 2, mus: 60, fx: 90, mudo: false, emblemas: true, calma, gira: true, nivel: 1, bando: 'w', reloj: 0, nombre: '', visible: true, modelo: 'claude-opus-5-6' }, M.ajustes || {});
+  aj.modelo = Claude.modelo(aj.modelo).id;
   const guarda = () => { M.ajustes = aj; try { localStorage.setItem(CLAVE, JSON.stringify(M)); } catch (e) { /* sin almacenamiento */ } };
   const T = (k, ...a) => (TEXTOS[aj.idioma][k] || TEXTOS.es[k] || k).replace(/\{(\d)\}/g, (_, i) => a[i]);
 
@@ -43,6 +44,8 @@
     $('mesa').ariaLabel = T('tablero'); $('vBando').ariaLabel = T('bando'); $('vTipos').ariaLabel = T('personajes'); $('jugadas').ariaLabel = T('jugadas');
     const he = $('hEmblemas'); he.replaceChildren(...[...TIPOS].map((t) => { const d = document.createElement('div'); d.append(emblema(t, '#13122e'), T(t)); return d; }));
     opciones('oBando', [['w', T('blancas')], ['b', T('negras')], ['x', T('azar')]], 'bando'); opciones('oBando2', [['w', T('blancas')], ['b', T('negras')], ['x', T('azar')]], 'bando');
+    opciones('oBando3', [['w', T('blancas')], ['b', T('negras')], ['x', T('azar')]], 'bando');
+    const nota = () => { $('cModelo').textContent = T('m' + Claude.modelo(aj.modelo).nombre.split(' ')[0]); }; opciones('oModelo', Claude.MODELOS.map((m) => [m.id, m.nombre]), 'modelo', nota); nota();
     opciones('oNivel', [0, 1, 2, 3].map((n) => [n, T('n' + n)]), 'nivel');
     for (const i of ['oReloj', 'oReloj2']) opciones(i, [[0, T('sinReloj')], ...[3, 5, 10].map((n) => [n, T('min', n)])], 'reloj');
     opciones('oDuelos', [[2, T('d2')], [1, T('d1')], [0, T('d0')]], 'duelos'); opciones('oIdioma', [['es', 'Español'], ['en', 'English']], 'idioma', () => { traduce(); pintaHud(); });
@@ -69,7 +72,7 @@
   function ve(p) {
     pantalla = p; document.body.dataset.pantalla = p; entra = seg();
     $('inicio').hidden = p !== 'inicio'; $('juego').hidden = p !== 'juego'; $('vitrina').hidden = p !== 'vitrina'; $('mesa').hidden = p !== 'juego'; $('escena').style.visibility = p === 'inicio' || p === 'carga' ? 'visible' : 'hidden'; $('fin').hidden = true; $('esperaMesa').hidden = true;
-    if (p !== 'vitrina') vitrina.horno.vacia(); if (p !== 'inicio') portada.horno.vacia();
+    if (p !== 'vitrina') vitrina.horno.vacia(); if (p !== 'inicio') portada.horno.vacia(); if (p === 'juego') Malla.vacia();
     mide(); if (p === 'inicio') { menuInicio(); Sonido.agacha(1); Sonido.musica('mus_menu', { v: 0.8 }); }
   }
 
@@ -86,11 +89,12 @@
         if (t >= cine.o.dur) cierraCine();
       } else if (pantalla === 'inicio') portada.pinta(a, a - entra);
       else if (pantalla === 'vitrina') vitrina.pinta(a, dt, vitrina.zona);
-      else if (pantalla === 'juego') { tab.reducido = aj.calma; tab.emblemas = aj.emblemas; tab.ocupado = false; tab.pinta(a); reloj(dt); }
+      else if (pantalla === 'juego') { tab.reducido = aj.calma; tab.emblemas = aj.emblemas; tab.ocupado = false; tab.turno = P && !P.fin ? (P.juego.t > 0 ? 'w' : 'b') : null; tab.pinta(a); reloj(dt); if (Sprites.funde && !document.hidden && !Sprites.pendientes()) { dtTab += (dt - dtTab) * 0.02; if (dtTab > 0.036) Sprites.funde = false; } }
     } catch (e) { if (!cuadro.dicho) { cuadro.dicho = true; console.error(e); } if (cine) cierraCine(); }
   }
+  const RITMO = [[30, 60], [20, 30], [12, 18], [9, 13]]; let nivelFX = 0, dtTab = 0.016;       // dibujos por segundo de cada personaje, según el equipo
   function adapta() {
-    if (dtMedio > 0.034 && FX.hz > 10) { FX.hz = FX.hz > 14 ? 12 : 9; FX.hz2 = FX.hz * 1.5; FXq = max(0.4, FXq * 0.7); dtMedio = 0.02; mideCine(); }
+    if (dtMedio > 0.03 && nivelFX < 3) { nivelFX++; [FX.hz, FX.hz2] = RITMO[nivelFX]; if (nivelFX > 1) FXq = max(0.4, FXq * 0.7); dtMedio = 0.02; mideCine(); }
   }
 
   // ---- Cinemáticas ----
@@ -142,9 +146,10 @@
   async function pregunta(t, nota, si, no) { $('pTitulo').textContent = t; $('pNota').textContent = nota; $('pSi').textContent = si; $('pNo').textContent = no || T('cancelar'); return (await abreD('dPregunta')) === 'si'; }
 
   // ---- Partida ----
-  // P: { modo:'ia'|'local'|'linea', juego, ucis, sans, color, nivel, reloj:{w,b}|null, fin, mesa }
+  // P: { modo:'ia'|'claude'|'local'|'linea', juego, ucis, sans, color, nivel, modelo, reloj:{w,b}|null, fin, mesa }
+  const solo = () => P.modo === 'ia' || P.modo === 'claude';                    // el rival no es una persona
   function nueva(o) {
-    turnoId++; ocupado = false; const j = new Ajedrez.Juego();
+    callaClaude(); turnoId++; ocupado = false; const j = new Ajedrez.Juego();
     P = Object.assign({ modo: 'local', juego: j, ucis: [], sans: [], caidas: [], color: null, nivel: 1, reloj: null, fin: null, mesa: null }, o, { juego: j, ucis: [], sans: [], caidas: [] });
     P.reloj = o.reloj ? Object.assign({}, o.reloj) : o.min ? { w: o.min * 60, b: o.min * 60 } : null;
     for (const u of o.ucis || []) { const m = j.deUci(u); if (!m) break; anota(m); }
@@ -159,9 +164,9 @@
   function ponTablero() { tab.pon(P.juego); tab.fondo = null; marcas(); pintaHud(); }
   function rey(b) { const k = tab.piezas.find((p) => p.t === 'K' && p.b === b && !p.muerta); return k ? k.c : -1; }
   function marcas() { const j = P.juego; tab.ultima = P.ucis.length ? P.ult : null; tab.jaque = j.jaque() ? rey(j.t > 0 ? 'w' : 'b') : -1; }
-  function salva() { if (!P) return; if (P.modo === 'linea') M.mesa = P.fin && !P.mesa ? null : Object.assign({ hora: Date.now() }, P.mesa.copia()); else if (P.fin || P.ucis.length) M.partida = P.fin ? null : { modo: P.modo, min: P.min, ucis: P.ucis, color: P.color, nivel: P.nivel, reloj: P.reloj }; guarda(); }
+  function salva() { if (!P) return; if (P.modo === 'linea') M.mesa = P.fin && !P.mesa ? null : Object.assign({ hora: Date.now() }, P.mesa.copia()); else if (P.fin || P.ucis.length) M.partida = P.fin ? null : { modo: P.modo, min: P.min, ucis: P.ucis, color: P.color, nivel: P.nivel, modelo: P.modelo, reloj: P.reloj }; guarda(); }
 
-  const mueveYo = () => P && !P.fin && !ocupado && !cine && (P.modo === 'local' || (P.color === (P.juego.t > 0 ? 'w' : 'b') && (P.modo === 'ia' || (P.mesa.rival && !P.mesa.pendientes().length))));
+  const mueveYo = () => P && !P.fin && !ocupado && !cine && (P.modo === 'local' || (P.color === (P.juego.t > 0 ? 'w' : 'b') && (solo() || (P.mesa.rival && !P.mesa.pendientes().length))));
 
   async function juega(m, op) {
     op = op || {}; if (ocupado) return; ocupado = true; const id = turnoId, j = P.juego, b = j.t > 0 ? 'w' : 'b', de = DE(m), a = A(m), u = j.uci(m), pz = tab.en(de);
@@ -169,11 +174,11 @@
     anota(m); if (P.modo === 'linea') { if (op.remota) P.mesa.aplicada(u); else P.mesa.juega(u); } salva(); pintaHud(); di(`${T(pz.t)} ${T(b)}: ${P.sans[P.sans.length - 1][aj.idioma === 'es' ? 0 : 1]}`);
     const vivo = () => id === turnoId;
     if (vic && aj.duelos) {
-      tab.ultima = [de, cap]; Sonido.toca('whoosh1', { v: 0.7 }); await espera(op.arrastrada ? 0.05 : 0.22); if (!vivo()) return;
+      tab.ultima = [de, cap]; Sonido.toca('whoosh1', { v: 0.7 }); await espera(op.arrastrada ? 0.05 : tab.mueve(pz, a, seg(), { asalto: true })); if (!vivo()) return;
       try { await duelo(pz.t, b, vic.t, vic.b, aj.duelos === 1); } catch (e) { console.error(e); cierraCine(true); } if (!vivo()) return;
-      vic.muerta = true; pz.c = a; const [x, y] = tab.uv(a); if (!aj.calma) tab.polvo(x + 0.5, y + 0.72, seg(), 1.3); tab.estalla(cap, vic.b, seg()); Sonido.toca('thud', { v: 0.8 });
+      vic.muerta = true; pz.c = a; tab.pisa(pz, seg(), 1.3); tab.estalla(cap, vic.b, seg()); Sonido.toca('thud', { v: 0.8 });
     } else {
-      let d = 0; if (op.arrastrada) { pz.c = a; const [x, y] = tab.uv(a); if (!aj.calma) tab.polvo(x + 0.5, y + 0.72, seg(), 0.8); } else { d = tab.mueve(pz, a, seg()); if (pz.t === 'N') Sonido.toca('whoosh4', { v: 0.45 }); }
+      let d = 0; if (op.arrastrada) { pz.c = a; tab.pisa(pz, seg(), 0.9); } else { d = tab.mueve(pz, a, seg()); if (pz.t === 'N') Sonido.toca('whoosh4', { v: 0.45 }); }
       if (FL(m) === 3) { const r = a > de ? [a + 1, a - 1] : [a - 2, a + 1], to = tab.en(r[0]); if (to) d = max(d, tab.mueve(to, r[1], seg(), { retraso: 0.12 })); }
       await espera(d); if (!vivo()) return;
       if (vic) { vic.muerta = true; tab.estalla(cap, vic.b, seg()); Sonido.toca('hit2', { v: 1 }); Sonido.toca('glass21', { v: 0.7 }); } else Sonido.toca(pz.t === 'N' || pz.t === 'R' ? 'thud' : 'bamboo', { v: 0.75, r: 0.94 + 0.03 * (a % 5) });
@@ -189,7 +194,7 @@
     if (!P || ocupado) return; if (P.fin) return; const e = P.juego.estado();
     if (e.fin) { acaba(e.gana ? { tipo: 'mate', gana: e.gana > 0 || e.gana === 'w' ? 'w' : 'b' } : { tipo: e.tipo }); return; }
     if (P.modo === 'linea') { alMesa(); return; }
-    if (P.modo === 'ia' && P.color !== (P.juego.t > 0 ? 'w' : 'b')) piensa();
+    if (solo() && P.color !== (P.juego.t > 0 ? 'w' : 'b')) { if (P.modo === 'claude') piensaClaude(); else piensa(); }
   }
 
   // ---- Máquina: en un Worker; si no se puede, en el hilo principal ----
@@ -210,9 +215,39 @@
     if (id !== turnoId || P.fin || P.ucis.length !== n) return; P.pensando = false; const m = u && P.juego.deUci(u); if (m) juega(m);
   }
 
+  // ---- Claude ----
+  let aborta = null, quitaGlobo = 0;
+  function callaClaude() { if (aborta) { const a = aborta; aborta = null; a.abort(); } globo(''); }
+  // Bocadillo de Claude: una frase que se va sola, o un aviso con botones que espera respuesta.
+  function globo(txt, botones) {
+    clearTimeout(quitaGlobo); $('globo').hidden = !txt; $('globo').className = botones ? '' : 'frase'; $('gTexto').textContent = txt || ''; $('gBotones').hidden = !botones; if (!txt) return; di('Claude ' + txt);
+    $('gBotones').replaceChildren(...(botones || []).map(([t, f], i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'losa ' + (i ? 'baja' : 'rojo'); b.textContent = T(t); b.onclick = () => { clic(); globo(''); f(); }; return b; }));
+    if (!botones) quitaGlobo = setTimeout(() => globo(''), 3500 + txt.length * 55);
+  }
+  // La máquina hace esta jugada (o, si Claude ya no puede jugar, toda la partida).
+  function relevo(siempre) { callaClaude(); if (!P || P.fin || !solo()) return; P.atasco = false; P.nivel = 2; if (siempre) { P.modo = 'ia'; salva(); } piensa(); }
+  async function piensaClaude() {
+    callaClaude(); const id = turnoId, n = P.ucis.length, t = seg(), ac = (aborta = new AbortController()); P.atasco = false; P.pensando = true; pintaHud();
+    const vale = () => aborta === ac && id === turnoId && P && !P.fin && P.ucis.length === n, lento = setTimeout(() => { if (vale()) globo(T('claudeTarda'), [['maqJuega', () => relevo()]]); }, 20000);
+    let r = null, code = ''; try { r = await Claude.juega(P.juego, P.sans.map((s) => s[1]), { modelo: P.modelo, idioma: aj.idioma, signal: ac.signal }); } catch (e) { code = (e && e.code) || 'otro'; } clearTimeout(lento);
+    await espera(max(0, 0.55 - (seg() - t))); if (!vale()) return; aborta = null; globo('');
+    if (code) {
+      P.pensando = false; P.atasco = true; pintaHud(); const no = Claude.negado(code); if (no) $('bClaude').hidden = true;
+      globo(T(no ? 'cPermiso' : code === 'rate_limited' ? 'cLimite' : code === 'session_expired' ? 'cSesion' : 'cFallo'), no ? [['maqJuega', () => relevo(true)]] : [['reintentar', () => { if (P && !P.fin && P.ucis.length === n) piensaClaude(); }], ['maqJuega', () => relevo()]]); return;
+    }
+    const real = Claude.nombre(r.aplicado), pedido = Claude.modelo(P.modelo).nombre, cambio = real && real !== pedido && P.real !== real; if (real) P.real = real;
+    if (!r.m) { globo(T('cImposible')); piensa(); return; }
+    P.pensando = false; await juega(r.m); if (id !== turnoId || !P || P.fin) return; if (cambio) globo(T('otroModelo', real, pedido)); else if (r.frase) globo('«' + r.frase + '»');
+  }
+  // Retoma una partida guardada; si era contra Claude y aquí no está, sigue la máquina.
+  async function continua(p) {
+    if (p.modo !== 'claude' || (await Promise.race([Claude.disponible(), espera(4)]))) { nueva(p); return; }
+    nueva(Object.assign({}, p, { modo: 'ia', nivel: 2 })); globo(T('claudeNo'));
+  }
+
   // ---- Fin de partida ----
   async function acaba(f) {
-    if (P.fin) return; P.fin = f; P.pensando = false; const id = turnoId; ocupado = true; tab.sel = -1; tab.destinos = []; salva(); pintaHud(); await espera(f.tipo === 'mate' ? 0.8 : 0.35); if (id !== turnoId) return; ocupado = false;
+    if (P.fin) return; callaClaude(); P.fin = f; P.pensando = false; const id = turnoId; ocupado = true; tab.sel = -1; tab.destinos = []; salva(); pintaHud(); await espera(f.tipo === 'mate' ? 0.8 : 0.35); if (id !== turnoId) return; ocupado = false;
     if (f.gana) { di(T('f' + { mate: 'Mate', tiempo: 'Tiempo', abandono: 'Abandono' }[f.tipo], T(f.gana))); finalEpico(); return; }
     Sonido.toca('bell', { v: 0.8 }); $('tMotivo').textContent = T(f.tipo); $('tOtra').textContent = P.modo === 'linea' ? T('revancha') : T('otra'); di(T('tablas') + '. ' + T(f.tipo));
     const r = await abreD('dTablas'); if (id !== turnoId) return; if (r === 'otra') otraVez(); else if (r === 'menu') alMenu();
@@ -220,10 +255,10 @@
   function finalEpico() { const id = turnoId; victoria(P.fin.gana, P.fin.tipo, (v) => { $('fin').hidden = !v; $('fRevancha').textContent = P.modo === 'linea' ? T('revancha') : T('otra'); if (v) alMesaFin(); }).then(() => { $('fin').hidden = true; if (id === turnoId && P && P.fin && pantalla === 'juego') Sonido.musica('mus_tablero', { v: 0.62 }); }); }
   function otraVez() {
     if (P.modo === 'linea') { if (P.mesa.s < 0) return; P.mesa.pideRevancha(); $('fRevancha').textContent = T('revanchaPedida'); $('fRevancha').disabled = true; alMesa(); return; }
-    cierraCine(true); $('fin').hidden = true; nueva({ modo: P.modo, color: P.modo === 'ia' ? otro(P.color) : null, nivel: P.nivel, min: P.min });
+    cierraCine(true); $('fin').hidden = true; nueva({ modo: P.modo, color: solo() ? otro(P.color) : null, nivel: P.nivel, modelo: P.modelo, min: P.min });
   }
   $('fRevancha').onclick = otraVez; $('fVer').onclick = () => { $('fin').hidden = true; cierraCine(); pintaHud(); }; $('fMenu').onclick = () => alMenu();
-  function alMenu() { turnoId++; ocupado = false; if (P) { salva(); if (P.mesa) { P.mesa.cierra(); if (P.fin) { M.mesa = null; guarda(); } } } cierraVest(); P = null; Sonido.calla(); if (cine) cierraCine(true); ve('inicio'); }
+  function alMenu() { callaClaude(); turnoId++; ocupado = false; if (P) { salva(); if (P.mesa) { P.mesa.cierra(); if (P.fin) { M.mesa = null; guarda(); } } } cierraVest(); P = null; Sonido.calla(); if (cine) cierraCine(true); ve('inicio'); }
 
   // ---- Reloj ----
   let ultSeg = -1;
@@ -243,6 +278,7 @@
   }
   function nombreDe(b) {
     if (P.modo === 'ia') return P.color === b ? aj.nombre || T('jugador') : `${T('maquina')} (${T('n' + P.nivel)})`;
+    if (P.modo === 'claude') return P.color === b ? aj.nombre || T('jugador') : `Claude (${P.real || Claude.modelo(P.modelo).nombre})`;
     if (P.modo === 'linea') return P.mesa.nombreDe(b) || T('esperaRival'); return T(b === 'w' ? 'reinoW' : 'reinoB');
   }
   function pintaHud() {
@@ -259,14 +295,14 @@
     ol.replaceChildren(...F); ol.scrollTop = ol.scrollHeight; ol.scrollLeft = ol.scrollWidth;
     let s = ''; const me = P.mesa;
     if (P.fin) s = P.fin.gana ? T('f' + { mate: 'Mate', tiempo: 'Tiempo', abandono: 'Abandono' }[P.fin.tipo], T(P.fin.gana)) : T(P.fin.tipo);
-    else if (P.modo === 'local') s = T('turno', T(turno)); else if (P.modo === 'ia') s = P.color === turno ? T('tuTurno') : T('piensa');
+    else if (P.modo === 'local') s = T('turno', T(turno)); else if (solo()) s = P.color === turno ? T('tuTurno') : T(P.modo === 'ia' ? 'piensa' : P.atasco ? 'claudeParado' : 'piensaClaude');
     else if (!me.enlace) s = T('sinEnlace'); else if (me.s < 0) s = T('mirando'); else if (!me.rival) s = P.ucis.length ? T('rivalFuera', nombreDe(otro(P.color)) === T('esperaRival') ? P.rival || T('jugador') : nombreDe(otro(P.color))) : T('esperaRival'); else s = P.color === turno ? T('tuTurno') : T('turnoRival', nombreDe(otro(P.color)));
     $('estado').textContent = s;
-    const obs = me && me.s < 0; $('gDeshacer').disabled = P.modo === 'linea' || !P.ucis.length || !!P.fin || (P.modo === 'ia' && P.color === 'b' && P.ucis.length < 2); $('gRendir').disabled = !!P.fin || !P.ucis.length || obs; const gt = $('gTablas'); gt.disabled = P.fin ? obs || (me && me.q > me.g) : P.modo === 'ia' || !P.ucis.length || obs; gt.lastChild.textContent = gt.title = P.fin ? (P.modo === 'linea' ? T('revancha') : T('otra')) : T('ofrecer');
+    const obs = me && me.s < 0; $('gDeshacer').disabled = P.modo === 'linea' || !P.ucis.length || !!P.fin || (solo() && P.color === 'b' && P.ucis.length < 2); $('gRendir').disabled = !!P.fin || !P.ucis.length || obs; const gt = $('gTablas'); gt.disabled = P.fin ? obs || (me && me.q > me.g) : solo() || !P.ucis.length || obs; gt.lastChild.textContent = gt.title = P.fin ? (P.modo === 'linea' ? T('revancha') : T('otra')) : T('ofrecer');
   }
 
   // ---- Acciones de la partida ----
-  $('gDeshacer').onclick = () => { if (ocupado || cine) return; clic(); turnoId++; let n = P.modo === 'ia' && P.color === (P.juego.t > 0 ? 'w' : 'b') ? 2 : 1; P.pensando = false; while (n-- && P.ucis.length) { P.juego.deshaz(); P.ucis.pop(); P.sans.pop(); P.caidas.pop(); } const u = P.ucis[P.ucis.length - 1]; P.ult = u ? [Ajedrez.casilla(u.slice(0, 2)), Ajedrez.casilla(u.slice(2, 4))] : null; if (P.modo === 'local' && aj.gira) tab.gira = P.juego.t < 0; tab.sel = -1; tab.destinos = []; ponTablero(); salva(); sigue(); };
+  $('gDeshacer').onclick = () => { if (ocupado || cine) return; clic(); callaClaude(); turnoId++; P.atasco = false; let n = solo() && P.color === (P.juego.t > 0 ? 'w' : 'b') ? 2 : 1; P.pensando = false; while (n-- && P.ucis.length) { P.juego.deshaz(); P.ucis.pop(); P.sans.pop(); P.caidas.pop(); } const u = P.ucis[P.ucis.length - 1]; P.ult = u ? [Ajedrez.casilla(u.slice(0, 2)), Ajedrez.casilla(u.slice(2, 4))] : null; if (P.modo === 'local' && aj.gira) tab.gira = P.juego.t < 0; tab.sel = -1; tab.destinos = []; ponTablero(); salva(); sigue(); };
   $('gVoltear').onclick = () => { clic(); tab.gira = !tab.gira; tab.fondo = null; pintaHud(); };
   $('gRendir').onclick = async () => { const id = turnoId; if (!(await pregunta(T('seguroRendir'), T('seguroRendirNota'), T('siRendir'))) || id !== turnoId || P.fin) return; const yo = P.color || (P.juego.t > 0 ? 'w' : 'b'); if (P.mesa) P.mesa.rinde(); turnoId++; ocupado = false; acaba({ tipo: 'abandono', gana: otro(yo) }); };
   $('gTablas').onclick = async () => { const id = turnoId; if (P.fin) { otraVez(); return; } if (P.modo === 'linea') { P.mesa.tablas(); clic(); $('estado').textContent = T('tablasEnviadas'); alMesa(); return; } if ((await pregunta(T('seguroTablas'), T('seguroTablasNota'), T('aceptar'))) && id === turnoId && !P.fin) acaba({ tipo: 'acuerdo' }); };
@@ -356,7 +392,9 @@
   function menuInicio() { const p = M.partida, m = M.mesa && Date.now() - M.mesa.hora < 864e5 ? M.mesa : null; $('bContinuar').hidden = !p; $('bMesa').hidden = !m; if (m) $('bMesa').textContent = T('volverMesa', m.codigo); }
   $('bIA').onclick = async () => { if ((await abreD('dIA')) !== 'si') return; nueva({ modo: 'ia', color: aj.bando === 'x' ? (Math.random() < 0.5 ? 'w' : 'b') : aj.bando, nivel: aj.nivel, min: aj.reloj }); };
   $('bLocal').onclick = async () => { $('oGira').checked = aj.gira; const r = await abreD('dLocal'); aj.gira = $('oGira').checked; guarda(); if (r === 'si') nueva({ modo: 'local', min: aj.reloj }); };
-  $('bContinuar').onclick = () => { const p = M.partida; if (p) nueva(p); };
+  $('bContinuar').onclick = () => { const p = M.partida; if (p) continua(p); };
+  $('bClaude').onclick = async () => { if ((await abreD('dClaude')) !== 'si') return; nueva({ modo: 'claude', color: aj.bando === 'x' ? (Math.random() < 0.5 ? 'w' : 'b') : aj.bando, modelo: aj.modelo }); };
+  Claude.disponible().then((si) => { $('bClaude').hidden = $('aClaude').hidden = !si; });
   $('bAyuda').onclick = () => abreD('dAyuda');
 
   // ---- Vitrina ----
@@ -384,7 +422,7 @@
   const hot = window.claude && window.claude.hot;
   async function inicia(d) {
     try { await carga(); } catch (e) { console.error(e); $('cargando').querySelector('b').textContent = 'No se pudieron cargar los personajes. Recarga la página.'; return; }
-    if (d && d.partida && !M.partida) M.partida = d.partida; ve('inicio'); requestAnimationFrame(cuadro); if (d && d.partida && d.jugando) nueva(d.partida); cargaResto();
+    if (d && d.partida && !M.partida) M.partida = d.partida; ve('inicio'); requestAnimationFrame(cuadro); if (d && d.partida && d.jugando) continua(d.partida); cargaResto();
   }
   if (hot && hot.snapshot) try { hot.snapshot(() => ({ partida: M.partida || null, jugando: !!(P && P.modo !== 'linea' && !P.fin) })); } catch (e) { /* opcional */ }
   if (hot && hot.ready) hot.ready(inicia); else inicia(hot && hot.data);

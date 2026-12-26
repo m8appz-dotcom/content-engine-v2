@@ -105,7 +105,12 @@
   // Cámara: zoom hacia un punto + temblor.
   const camara = (e, x, y, z, s) => { const g = e.g; g.translate(s ? s[0] : 0, (s ? s[1] : 0) + 18); g.scale(z, z); g.translate(-x, -y); };
   const TAM = { R: 0.465 }, tv = (e) => TAM[e.tV] || ESC;
-  const cuad = (t) => floor(t * FX.hz) / FX.hz;             // poses “a doses”: el ritmo baja en equipos lentos
+  // Nadie se queda congelado: cada pose es una función del tiempo y cabeza, brazo, tela y pelo la siguen con retraso.
+  // El ritmo de dibujo (FX.hz) baja solo en equipos lentos.
+  const anima = (e, act, fn, t, k, hz) => { hz = hz || FX.hz; const n = floor(t * hz + 1e-6), q = n / hz; return act.pose(e.reducido ? fn(q) : Figura.suelta(fn, q, k == null ? 1 : k), 's' + hz + ':' + n); };
+  const mz = Figura.mezcla;
+  // Víctima: se mece en guardia, se encoge al ver venir el golpe (tg) y sale despedida pasándose de largo.
+  const sufre = (e, tg) => (t) => { const s = t - tg, k = s < 0 ? 0.2 * E.sale(u01(t, tg - 0.32, tg)) : 1 - 0.8 * Math.exp(-13 * s) * cos(24 * s); return k ? mz(GUARDIA[e.tV], HERIDO[e.tV], k) : GUARDIA[e.tV]; };
 
   // ---- Coreografías ----
   const COREO = {
@@ -115,16 +120,16 @@
       sonidos: [[0.02, 'whoosh2'], [0.5, 'sword4', 0.7], [0.62, 'hit5', 0.8, 1.15], [0.72, 'sword5', 0.7, 1.1], [0.82, 'hit5', 0.8, 1.3], [0.92, 'sword4', 0.7, 1.2], [1.02, 'hit2', 0.9, 1.1], [1.2, 'tik', 1], [1.46, 'katana', 1], [1.46, 'impact5', 1], [1.6, 'glass59', 0.9], [1.66, 'explosion', 0.6]],
       pinta(e, t) {
         const { g, A, V } = e, xa = pista(t, [[0, -760], [0.46, -258, 'lin'], [1.08, -240], [1.32, -350, 'sale'], [1.4, -350], [1.47, 40, 'entra'], [1.6, 70, 'lin'], [1.95, 330, 'sale'], [2.5, 344, 'lin']]);
-        const xv = pista(t, [[0, 240], [0.56, 240], [1.1, 285, 'lin']]), q = cuad(t), g1 = GUARDIA.P;
+        const xv = pista(t, [[0, 240], [0.56, 240], [1.1, 285, 'lin']]), rit = (x) => ((x - 0.46) / 0.1), emb = (x) => { const u = rit(x) - floor(rit(x)); return u < 0.4 ? E.sale(u / 0.4) : 1 - E.ambos((u - 0.4) / 0.6); };
         const atras = pose('P', { torso: -0.12, brazo: 0.35, pN: [0.45, 0.2], pF: [-0.45, 0.45], capa: 0.4 }, 0.02), fuera = pose('P', { torso: 0.48, brazo: -0.34, pN: [0.62, 0.1], pF: [-0.72, 0.55], cabeza: -0.3, capa: 0.6 }, 0.03), agacha = pose('P', { torso: 0.06, brazo: 0.5, pN: [0.75, 0.35], pF: [-0.9, 1.15], cabeza: -0.15, capa: 0.3 }, 0.04), fin = pose('P', { torso: -0.06, brazo: -0.3, pN: [0.2, 0.05], pF: [-0.25, 0.1], capa: 0.15 }, -1.15);
-        let p;
-        if (t < 0.46) p = carrera('P', q * 24, { brazo: 0.1 }, 0.02);
-        else if (t < 1.08) p = floor((t - 0.46) / 0.055) % 2 ? fuera : atras;
-        else p = pistaPose(t < 1.6 ? t : q, [[1.08, atras], [1.3, agacha, 'sale'], [1.4, agacha], [1.45, fuera, 'lin'], [1.95, fuera], [2.25, fin, 'ambos']]);
-        const roto = t > 1.6, sac = t > 0.5 && t < 1.1 ? (hash(floor(t * 30)) - 0.5) * 16 : 0, y = SUELO + (t < 0.46 ? -abs(sin(q * 24)) * 16 : 0) + (t > 1.12 && t < 1.42 ? 0 : 0);
-        const oa = { x: xa, y, e: ESC }, ov = { x: xv + sac, y: SUELO, e: tv(e), flip: true };
-        A.pose(p, 'P' + (t < 0.46 ? floor(t * FX.hz) : t < 1.08 ? 'r' + (floor((t - 0.46) / 0.055) % 2) : 'z' + floor(t * FX.hz2)));
-        V.pose(t < 0.56 ? GUARDIA[e.tV] : HERIDO[e.tV], t < 0.56 ? 'g' : 'h');
+        const pasos = (x) => {
+          if (x < 0.46) return carrera('P', x * 24, { brazo: 0.1 }, 0.02);
+          if (x < 1.08) { const k = emb(x), d = (hash(floor(rit(x)) * 3) - 0.5) * 0.34, a = mz(atras, fuera, k); a.torso += d * 0.5 * k; a.arma += d * k; return a; }   // cada estocada va a una altura
+          return pistaPose(x, [[1.08, atras], [1.3, agacha, 'sale'], [1.4, agacha], [1.45, fuera, 'lin'], [1.95, fuera], [2.25, fin, 'ambos']]);
+        };
+        const roto = t > 1.6, sac = t > 0.5 && t < 1.1 ? emb(t) * 15 : 0, y = SUELO + (t < 0.46 ? -abs(sin(t * 24)) * 16 : 0);
+        const oa = { x: xa + (t > 0.46 && t < 1.08 ? emb(t) * 26 : 0), y, e: ESC }, ov = { x: xv + sac, y: SUELO, e: tv(e), flip: true, rot: t > 0.5 && t < 1.46 ? emb(t) * 0.035 * (t < 1.1 ? 1 : 0) : 0 };
+        anima(e, A, pasos, t, 0.8, t < 1.6 ? FX.hz2 : FX.hz); anima(e, V, sufre(e, 0.52), t);
         const z = pista(t, [[0, 1.08], [1.08, 1.12], [1.4, 1.32, 'sale'], [1.6, 1.32], [1.9, 1.02, 'sale'], [2.5, 1.06, 'lin']]), cx = pista(t, [[0, -60], [1.08, 30], [1.4, 0], [1.9, 110, 'sale']]);
         camara(e, cx, 0, z, FX.temblor(t, 1.46, 34, 0.5));
         fondo(e, t, { vel: t > 1.6 && t < 1.95 ? 5200 : 3000, piso: t < 0.46 || (t > 1.4 && t < 1.9) ? 1500 : 0, oscuro: t > 1.1 && t < 1.46 ? 0.45 * u01(t, 1.1, 1.3) : 0 });
@@ -138,7 +143,7 @@
         if (t > 1.44) tajo(g, -520, 12, 900, 4, 40, (t - 1.44) / 0.4, e.CA.luz);
         esquirlas(g, xv, -10, t - 1.6, 34, 900, CRISTAL[e.bV], 2, 0, 24); onda(g, xv, 0, 420, (t - 1.6) / 0.5, '#fff', 26);
         polvo(g, xa - 60, SUELO, (t - 1.7) / 0.7, 14, 260, 'rgba(255,255,255,.55)', 4);
-        impacto(e, t, 1.46, 0.14, xv - 20, 0, (c) => { V.pinta(g, Object.assign({}, ov, { tinte: c })); A.pinta(g, Object.assign({}, oa, { tinte: c })); });
+        impacto(e, t, 1.46, 0.14, xv - 20, 0, (c) => { V.pinta(g, Object.assign({}, ov, { tinte: c, brillo: 0 })); A.pinta(g, Object.assign({}, oa, { tinte: c })); });
       },
     },
 
@@ -147,11 +152,11 @@
       dur: 2.75, golpe: 1.58,
       sonidos: [[0, 'whoosh5', 0.8], [0.06, 'thud', 0.8], [0.22, 'thud', 0.8, 1.1], [0.38, 'thud', 0.9], [0.54, 'thud', 0.9, 1.1], [0.7, 'anime3', 0.9], [0.8, 'sword1', 1], [0.84, 'whoosh1', 1, 1.3], [1.2, 'tik', 0.7], [1.58, 'anime1', 1], [1.58, 'impact7', 1], [1.66, 'glass21', 1], [1.72, 'explosion', 0.6]],
       pinta(e, t) {
-        const { g, A, V } = e, q = cuad(t), paso = t > 0.95;
+        const { g, A, V } = e, paso = t > 0.95; void paso;
         const parado = pose('N', { torso: -0.1, cuello: -0.2, pelo: 0.5, cola: 0.4, capa: 0.4, FF: [-0.2, 0.2], FN: [-0.1, 0.1], HF: [-0.2, 0.25], HN: [-0.25, 0.3] }, 0.1), alza = pose('N', { torso: 0.05, cuello: 0.05, pelo: 0.2, cola: 0.2, capa: 0.15 }, -0.9);
         if (t < 0.95) {
-          const f = q * 19, y = SUELO + 40 - abs(sin(f)) * 22, x = pista(t, [[0, -560], [0.35, -70, 'sale'], [0.7, 0, 'lin'], [0.82, 620, 'entra'], [0.95, 1500, 'lin']]), oa = { x, y, e: 0.55, rot: 0.05 * sin(f + 0.8), eje: 200 };
-          A.pose(galope(f, null, 0.06), 'c' + floor(t * FX.hz)); V.pose(GUARDIA[e.tV], 'g');
+          const f = t * 19, y = SUELO + 40 - abs(sin(f)) * 22, x = pista(t, [[0, -560], [0.35, -70, 'sale'], [0.7, 0, 'lin'], [0.82, 620, 'entra'], [0.95, 1500, 'lin']]), oa = { x, y, e: 0.55, rot: 0.05 * sin(f + 0.8), eje: 200 };
+          anima(e, A, (x) => galope(x * 19, null, 0.06), t, 0.7); anima(e, V, sufre(e, 0.95), t);
           const xv = pista(t, [[0, 1500], [0.55, 1500], [0.8, 360, 'sale'], [0.95, 120, 'lin']]);
           camara(e, 40, 10, pista(t, [[0, 1.08], [0.95, 1]]), [sin(f * 2) * 5, cos(f * 2) * 6]);
           fondo(e, t, { vel: 5200, piso: 2600 });
@@ -166,7 +171,7 @@
           return;
         }
         const xa = pista(t, [[0.95, 260], [1.3, 400, 'sale'], [2.75, 415, 'lin']]), xv = -190, oa = { x: xa, y: SUELO, e: ESC, rot: pista(t, [[0.95, -0.05], [1.12, -0.24, 'sale'], [1.42, 0, 'ambos']]), eje: 20 }, ov = { x: xv, y: SUELO, e: tv(e), flip: true }, roto = t > 1.72;
-        A.pose(pistaPose(cuad(t), [[0.95, galope(3)], [1.12, Object.assign({}, parado, { FF: [-0.9, 1.1], FN: [-0.7, 1] })], [1.4, parado], [1.9, parado], [2.3, alza]]), 'p' + floor(t * FX.hz)); V.pose(t < 1.58 ? GUARDIA[e.tV] : HERIDO[e.tV], t < 1.58 ? 'g' : 'h');
+        anima(e, A, (x) => pistaPose(max(0.95, x), [[0.95, galope(3)], [1.12, Object.assign({}, parado, { FF: [-0.9, 1.1], FN: [-0.7, 1] })], [1.4, parado], [1.9, parado], [2.3, alza]]), t); anima(e, V, sufre(e, 1.58), t);
         camara(e, pista(t, [[0.95, 60], [1.5, 40], [1.75, -10, 'sale'], [2.75, 80]]), 0, pista(t, [[0.95, 1.04], [1.55, 1.12, 'lin'], [1.75, 1.0, 'sale']]), temblor(t, 1.58, 32, 0.5));
         fondo(e, t, { vel: t > 1.58 ? 2400 : 0, oscuro: t < 1.58 ? 0.55 : 0.55 * (1 - u01(t, 1.58, 1.8)) });
         sombra(e, xa, 1.5); if (!roto) sombra(e, xv);
@@ -189,9 +194,9 @@
         const { g, A, V } = e, xv = 170, roto = t > 1.28;
         const agacha = pose('R', { torso: 0.5, brazo: -0.2, pN: [0.75, 0.7], pF: [-0.9, 1.35], cabeza: -0.35, capa: 0.2 }, 1.2), sube = pose('R', { torso: 0.05, brazo: -1.9, pN: [0.4, 0.5], pF: [-0.3, 0.9], cabeza: -0.1, capa: -0.5 }, -1.9), cae = pose('R', { torso: 0.25, brazo: -1.7, pN: [0.5, 0.9], pF: [-0.6, 1.2], cabeza: -0.1, capa: 1.1 }, -1.5), pega = pose('R', { torso: 0.62, brazo: 0.05, pN: [0.8, 0.5], pF: [-0.95, 1.4], cabeza: -0.45, capa: 0.9 }, 1.0), fin = pose('R', { torso: 0.05, brazo: 0, pN: [0.12, 0.05], pF: [-0.15, 0.1], capa: 0.1 }, 1.5);
         const xa = pista(t, [[0, -470], [0.2, -240, 'sale'], [0.4, -240], [0.6, -40, 'lin'], [0.98, 60, 'lin'], [1.14, -40, 'lin']]), ya = pista(t, [[0, SUELO], [0.4, SUELO], [0.58, -1150, 'entra'], [0.98, -1150], [1.14, SUELO, 'entra']]);
-        const oa = { x: xa, y: ya + (t > 1.14 && t < 1.3 ? 0 : 0), e: 0.465, sy: t > 0.4 && t < 0.6 ? 1.12 : 1 }, ov = { x: xv, y: SUELO, e: tv(e), flip: true };
-        A.pose(pistaPose(t < 1.3 ? t : cuad(t), [[0, GUARDIA.R], [0.24, agacha, 'sale'], [0.4, agacha], [0.5, sube, 'lin'], [0.98, cae], [1.08, cae], [1.14, pega, 'lin'], [1.9, pega], [2.4, fin]]), 'r' + floor(t * FX.hz2));
-        V.pose(t < 0.6 ? GUARDIA[e.tV] : pistaPose(cuad(t), [[0.6, GUARDIA[e.tV]], [0.8, Object.assign({}, GUARDIA[e.tV], { torso: -0.22, cabeza: -0.5, cuello: -0.3 }), 'sale']]), t < 0.6 ? 'g' : 'm' + floor(t * FX.hz));
+        const oa = { x: xa, y: ya + (t > 1.14 && t < 1.3 ? 0 : 0), e: 0.465, sy: pista(t, [[0, 1], [0.24, 0.95, 'sale'], [0.4, 0.93], [0.48, 1.14, 'lin'], [0.7, 1], [1.14, 1.08, 'lin'], [1.19, 0.88, 'sale'], [1.4, 1.02, 'ambos'], [1.55, 1]]) }, ov = { x: xv, y: SUELO, e: tv(e), flip: true };
+        anima(e, A, (x) => pistaPose(x, [[0, GUARDIA.R], [0.24, agacha, 'sale'], [0.4, agacha], [0.5, sube, 'lin'], [0.98, cae], [1.08, cae], [1.14, pega, 'lin'], [1.9, pega], [2.4, fin, 'ambos']]), t, 0.8, t < 1.3 ? FX.hz2 : FX.hz);
+        anima(e, V, (x) => pistaPose(x, [[0, GUARDIA[e.tV]], [0.6, GUARDIA[e.tV]], [0.8, Object.assign({}, GUARDIA[e.tV], { torso: -0.22, cabeza: -0.5, cuello: -0.3 }), 'sale'], [1.1, Object.assign({}, GUARDIA[e.tV], { torso: -0.3, cabeza: -0.42, cuello: -0.3, brazo: -0.9 }), 'entra']]), t);
         const cy = pista(t, [[0, 0], [0.42, 0], [0.62, -260, 'sale'], [0.95, -180], [1.12, 0, 'entra']]);
         camara(e, pista(t, [[0, -60], [0.6, 60], [1.14, 60]]), cy, pista(t, [[0, 1.06], [0.4, 1.14], [0.62, 0.92, 'sale'], [1.14, 1.22, 'entra'], [1.6, 1.02, 'sale'], [2.75, 1.05, 'lin']]), temblor(t, 1.14, 64, 0.85));
         fondo(e, t, { vel: t > 0.45 && t < 1.14 ? 5200 : 900, ang: t > 0.45 && t < 1.14 ? PI / 2 : 0, oscuro: t > 0.6 && t < 1.14 ? 0.3 : 0 });
@@ -218,7 +223,9 @@
         const { g, A, V } = e, xa = -300, xv = 270, flota = -46 * E.ambos(u01(t, 0.1, 0.6)) * (1 - E.ambos(u01(t, 2.2, 2.6))) + sin(t * 5) * 4;
         const alza = pose('B', { torso: -0.12, brazo: -0.95, cabeza: -0.12, capa: 0.5, pelo: 0.6, pN: [0.1, 0.1], pF: [-0.12, 0.25] }, -1.42), lanza = pose('B', { torso: 0.22, brazo: -0.42, cabeza: -0.12, capa: 0.85, pelo: 1, pN: [0.35, 0.2], pF: [-0.3, 0.35] }, -0.05), fin = pose('B', { torso: 0, brazo: -0.05, capa: 0.12, pelo: 0.1 }, -1.45);
         const oa = { x: xa, y: SUELO + flota, e: ESC }, ov = { x: xv + (t > 1.2 && t < 1.86 ? (hash(floor(t * 30)) - 0.5) * 12 : 0), y: SUELO, e: tv(e), flip: true }, roto = t > 1.86;
-        A.pose(pistaPose(cuad(t), [[0, GUARDIA.B], [0.35, alza, 'sale'], [1.05, alza], [1.17, lanza, 'sale'], [1.95, lanza], [2.45, fin]]), 'b' + floor(t * FX.hz)); V.pose(t < 1.2 ? GUARDIA[e.tV] : HERIDO[e.tV], t < 1.2 ? 'g' : 'h');
+        const temb = (x, a) => (x > 1.2 && x < 1.9 ? a * sin(x * 47) : 0);
+        anima(e, A, (x) => { const p = pistaPose(x, [[0, GUARDIA.B], [0.12, mz(GUARDIA.B, alza, -0.25), 'sale'], [0.35, alza, 'ambos'], [1.05, mz(alza, lanza, -0.12), 'lin'], [1.17, lanza, 'sale'], [1.95, mz(lanza, alza, -0.1), 'lin'], [2.45, fin, 'ambos']]); p.brazo = (p.brazo || 0) + temb(x, 0.03); p.capa = (p.capa || 0) + 0.16 * sin(x * 9) * u01(x, 0.2, 0.6); p.pelo = (p.pelo || 0) + 0.2 * sin(x * 9 - 1) * u01(x, 0.2, 0.6); return p; }, t);
+        anima(e, V, (x) => { const p = Object.assign({}, sufre(e, 1.2)(x)); p.torso = (p.torso || 0) + temb(x, 0.05); p.cabeza = (p.cabeza || 0) - temb(x, 0.07); p.capa = (p.capa || 0) - (x > 1.2 ? 0.5 + temb(x, 0.2) : 0); p.pelo = (p.pelo || 0) - (x > 1.2 ? 0.5 + temb(x, 0.25) : 0); return p; }, t);
         camara(e, pista(t, [[0, -120], [1.1, -160], [1.24, 40, 'sale']]), pista(t, [[0, 0], [1.1, -70], [1.24, 0, 'sale']]), pista(t, [[0, 0.98], [1.1, 1.04, 'lin'], [1.24, 1.0, 'sale'], [2.85, 1.06, 'lin']]), t > 1.2 && t < 1.86 ? [(hash(floor(t * 30)) - 0.5) * 16, (hash(floor(t * 30) + 9) - 0.5) * 16] : temblor(t, 1.86, 20, 0.3));
         fondo(e, t, { vel: t > 1.2 && t < 1.86 ? 6000 : 500, oscuro: t < 1.2 ? 0.6 * u01(t, 0, 0.5) : 0.6 * (1 - u01(t, 1.86, 2.3)) });
         const circulo = (x, y, r, k, ap, gi) => {                                // círculo mágico con peones y rombos
@@ -257,19 +264,21 @@
         const { g, A, V } = e, xv = -110, roto = t > 1.8;
         const cortes = [[-420, -210, 330, 170], [360, -190, -430, 130], [-400, 40, 380, -60], [-60, -380, 60, 330], [-380, 210, 330, -240], [390, 120, -420, -120]];
         const tajea = pose('Q', { torso: 0.42, brazo: -0.35, cabeza: -0.2, pN: [0.6, 0.45], pF: [-0.65, 0.55], capa: 1, pelo: 1 }, 0.1), gira = pose('Q', { torso: -0.25, brazo: -1.1, pN: [0.35, 0.6], pF: [-0.4, 0.8], capa: 0.9, pelo: 1 }, -2.2), quieta = pose('Q', { torso: 0.02, brazo: -0.45, capa: 0.7, pelo: 0.9, pN: [0.2, 0.05], pF: [-0.2, 0.1] }, -1.5), apoya = pose('Q', { torso: 0, brazo: 0, capa: 0.2, pelo: 0.3 }, -1.505);
-        V.pose(t < 0.36 ? GUARDIA[e.tV] : HERIDO[e.tV], t < 0.36 ? 'g' : 'h');
-        const ov = { x: xv, y: SUELO, e: tv(e), flip: true };
+        // cada tajo la sacude hacia el lado contrario; después queda suspendida hasta que se rompe
+        const sac = (x) => { const n = floor((x - 0.36) / 0.1), s = x - 0.36 - n * 0.1; return x < 0.36 || x > 1.3 ? 0 : (min(n, 5) % 2 ? -1 : 1) * Math.exp(-(n > 5 ? x - 0.86 : s) * 14); };
+        anima(e, V, (x) => { const p = Object.assign({}, sufre(e, 0.36)(x)), k = sac(x); p.torso = (p.torso || 0) + 0.2 * k; p.cabeza = (p.cabeza || 0) - 0.22 * k; p.brazo = (p.brazo || 0) + 0.3 * k; return p; }, t, 1, t < 1.05 ? FX.hz2 : FX.hz);
+        const ov = { x: xv + 16 * sac(t), y: SUELO, e: tv(e), flip: true, rot: 0.04 * sac(t) };
         camara(e, pista(t, [[0, -120], [0.3, -110], [1.0, -90], [1.12, 90, 'sale'], [1.62, 110, 'lin'], [1.84, 40, 'sale']]), 0, pista(t, [[0, 1.08], [0.3, 1.2, 'sale'], [0.98, 1.3, 'lin'], [1.12, 1.04, 'sale'], [1.62, 1.12, 'lin'], [1.84, 1, 'sale'], [2.85, 1.05, 'lin']]), t > 0.36 && t < 0.98 ? [(hash(floor(t * 20)) - 0.5) * 18, (hash(floor(t * 20) + 3) - 0.5) * 18] : temblor(t, 1.68, 36, 0.55));
         fondo(e, t, { vel: t > 0.3 && t < 1 ? 6500 : t > 1.68 ? 2600 : 0, ang: t > 0.3 && t < 1 ? floor(t * 10) * 0.7 : 0, oscuro: t < 1.68 ? 0.72 * u01(t, 0.1, 0.32) : 0.72 * (1 - u01(t, 1.7, 1.95)) });
         if (!roto) { sombra(e, xv); V.pinta(g, Object.assign(ov, { brillo: t > 0.36 && t < 1 ? (floor(t * 20) % 2) * 0.35 : 0 })); }
         else V.rompe(g, ov, t - 1.8, 415, 540, { sem: 11, nx: 6, ny: 9, fuerza: 1.1, cristal: 0.45, luz: e.CV.luz });
         if (t < 0.32) {                                                           // se desvanece en franjas
-          const k = u01(t, 0.18, 0.32); A.pose(t < 0.18 ? GUARDIA.Q : tajea, t < 0.18 ? 'g' : 't'); const oa = { x: lerp(-430, -390, u01(t, 0, 0.18)), y: SUELO, e: ESC };
+          const k = u01(t, 0.18, 0.32); if (t < 0.18) anima(e, A, (x) => pistaPose(x, [[0, GUARDIA.Q], [0.18, mz(GUARDIA.Q, tajea, -0.3), 'sale']]), t); else A.pose(tajea, 't'); const oa = { x: lerp(-430, -390, u01(t, 0, 0.18)), y: SUELO, e: ESC };
           if (k <= 0) { sombra(e, oa.x); A.pinta(g, oa); } else for (let i = 0; i < 12; i++) { g.save(); g.beginPath(); g.rect(-2000, SUELO - 600 + i * 50, 4000, 50 * (1 - k)); g.clip(); A.pinta(g, Object.assign({}, oa, { x: oa.x + (i % 2 ? 1 : -0.4) * 520 * k, alfa: 1 - k * 0.6 })); g.restore(); }
         } else if (t < 1.0) {                                                    // apariciones: una pose congelada por tajo
           const i = min(5, floor((t - 0.34) / 0.1)); if (i >= 0) for (let j = max(0, i - 1); j <= i; j++) { const c = cortes[j], iz = c[2] < c[0]; A.pose(j % 2 ? gira : tajea, j % 2 ? 'gi' : 't'); A.pinta(g, { x: xv + c[2] * 0.72, y: SUELO + c[3] * 0.4 - 40, e: ESC, flip: iz, rot: (iz ? -1 : 1) * 0.12, alfa: j === i ? 1 : 0.35, tinte: j === i ? null : e.CA.luz }); }
         } else {
-          const xa = pista(t, [[1.0, 250], [1.3, 330, 'sale']]), oa = { x: xa, y: SUELO, e: ESC }; A.pose(pistaPose(cuad(t), [[1.0, tajea], [1.24, quieta, 'sale'], [1.54, quieta], [1.66, apoya, 'entra']]), 'q' + floor(t * FX.hz)); sombra(e, xa); if (t < 1.16) for (let i = 3; i > 0; i--) A.pinta(g, Object.assign({}, oa, { x: xa - i * 90, alfa: 0.2, tinte: e.CA.luz })); A.pinta(g, oa); polvo(g, xa - 40, SUELO, (t - 1.02) / 0.6, 12, 240, 'rgba(255,255,255,.45)', 3); onda(g, xa + 92, SUELO, 260, (t - 1.66) / 0.4, '#fff', 14, 0.22);
+          const xa = pista(t, [[1.0, 250], [1.3, 330, 'sale']]), oa = { x: xa, y: SUELO, e: ESC }; anima(e, A, (x) => pistaPose(max(1, x), [[1.0, tajea], [1.24, quieta, 'sale'], [1.54, mz(quieta, apoya, -0.35), 'ambos'], [1.66, apoya, 'entra']]), t); sombra(e, xa); if (t < 1.16) for (let i = 3; i > 0; i--) A.pinta(g, Object.assign({}, oa, { x: xa - i * 90, alfa: 0.2, tinte: e.CA.luz })); A.pinta(g, oa); polvo(g, xa - 40, SUELO, (t - 1.02) / 0.6, 12, 240, 'rgba(255,255,255,.45)', 3); onda(g, xa + 92, SUELO, 260, (t - 1.66) / 0.4, '#fff', 14, 0.22);
         }
         cortes.forEach((c, i) => {
           const t0 = 0.34 + i * 0.1; tajo(g, xv + c[0] * 1.5, c[1] * 1.3 - 20, xv + c[2] * 1.5, c[3] * 1.3 - 20, 26, (t - t0) / 0.26, i % 2 ? e.CA.acento : e.CA.luz);
@@ -291,12 +300,13 @@
         const camina = (f) => pose('K', { torso: 0.05, brazo: -0.15, pN: [0.32 * sin(f), 0.12 + 0.2 * max(0, cos(f))], pF: [-0.32 * sin(f), 0.12 + 0.2 * max(0, -cos(f))], capa: 0.3 }, 0.9), alza = pose('K', { torso: -0.16, brazo: -1.95, cabeza: 0.06, pN: [0.25, 0.1], pF: [-0.3, 0.2], capa: 0.7 }, -1.72), corta = pose('K', { torso: 0.55, brazo: 0.05, cabeza: -0.35, pN: [0.7, 0.3], pF: [-0.8, 0.85], capa: 1.1 }, 0.62), fin = pose('K', { torso: 0.04, brazo: 0, pN: [0.12, 0.05], pF: [-0.15, 0.1], capa: 0.15 }, 1.5);
         const xa = pista(t, [[0, -420], [0.6, -290, 'lin'], [1.22, -290], [1.3, -120, 'entra'], [1.6, -96, 'sale']]);
         const oa = { x: xa, y: SUELO, e: ESC * 1.04 }, ov = { x: xv + (t > 0.7 && t < 1.3 ? (hash(floor(t * 30)) - 0.5) * 5 : 0), y: SUELO, e: tv(e), flip: true };
-        A.pose(t < 0.55 ? camina(cuad(t) * 9) : pistaPose(t < 1.6 ? t : cuad(t), [[0.55, camina(5)], [0.95, alza, 'ambos'], [1.22, alza], [1.3, corta, 'lin'], [2.05, corta], [2.45, fin]]), 'k' + floor(t * (t > 1.2 && t < 1.5 ? FX.hz2 : FX.hz))); V.pose(t < 1.3 ? GUARDIA[e.tV] : HERIDO[e.tV], t < 1.3 ? 'g' : 'h');
+        anima(e, A, (x) => (x < 0.55 ? camina(x * 9) : pistaPose(x, [[0.55, camina(0.55 * 9)], [0.95, alza, 'ambos'], [1.22, mz(alza, corta, -0.1), 'ambos'], [1.3, corta, 'lin'], [1.42, mz(alza, corta, 1.05), 'sale'], [2.05, corta], [2.45, fin, 'ambos']])), t, 1, t > 1.2 && t < 1.5 ? FX.hz2 : FX.hz);
+        anima(e, V, (x) => { const p = Object.assign({}, sufre(e, 1.3)(x)), m = u01(x, 0.6, 1.2) * (x < 1.3 ? 1 : 0); p.torso = (p.torso || 0) - 0.1 * m + 0.012 * m * sin(x * 60); p.cabeza = (p.cabeza || 0) - 0.16 * m; return p; }, t);
         g.save(); camara(e, pista(t, [[0, -40], [1.2, -90], [1.34, 40, 'sale']]), pista(t, [[0, 0], [0.55, 0], [1.2, -215], [1.34, 0, 'sale']]), pista(t, [[0, 1.04], [0.55, 1.04], [1.2, 0.9], [1.34, 1.08, 'sale'], [3, 1.1, 'lin']]), temblor(t, 1.3, 46, 0.7));
         fondo(e, t, { vel: t > 1.3 ? 1800 : 0, oscuro: t < 1.3 ? 0.78 * u01(t, 0.1, 0.9) : 0.78 * (1 - u01(t, 1.7, 2.2)) });
         const s0 = (A.pose(A.p, A.k), A.punta(oa)), h0 = A.mano(oa);
-        if (t > 0.6 && t < 1.32) {                                                 // columna de luz sobre la espada
-          const k = E.sale(u01(t, 0.6, 1.0)), w = 70 * k + 6 * sin(t * 30); for (const [m, a] of [[2.4, 0.16], [1.3, 0.3], [0.5, 0.9]]) { g.fillStyle = m > 1 ? e.CA.luz : '#fff'; g.globalAlpha = a * k; g.beginPath(); g.moveTo(h0[0] - w * m * 0.35, h0[1]); g.lineTo(s0[0] - w * m, -e.Y * 1.4); g.lineTo(s0[0] + w * m, -e.Y * 1.4); g.lineTo(h0[0] + w * m * 0.35, h0[1]); g.fill(); } g.globalAlpha = 1;
+        if (t > 0.76 && t < 1.32) {                                                // columna de luz sobre la espada
+          const k = E.sale(u01(t, 0.76, 1.06)), w = 70 * k + 6 * sin(t * 30); for (const [m, a] of [[2.4, 0.16], [1.3, 0.3], [0.5, 0.9]]) { g.fillStyle = m > 1 ? e.CA.luz : '#fff'; g.globalAlpha = a * k; g.beginPath(); g.moveTo(h0[0] - w * m * 0.35, h0[1]); g.lineTo(s0[0] - w * m, -e.Y * 1.4 - 420); g.lineTo(s0[0] + w * m, -e.Y * 1.4 - 420); g.lineTo(h0[0] + w * m * 0.35, h0[1]); g.fill(); } g.globalAlpha = 1;
           for (let i = 0; i < 22; i++) { const f = (t * (0.7 + hash(i)) + hash(i + 3)) % 1; g.fillStyle = i % 2 ? e.CA.luz : '#fff'; const r = 5 * k * (1 - f); g.beginPath(); g.arc(xa + (hash(i + 8) - 0.5) * 620, SUELO - f * 620, r, 0, 7); g.fill(); }
         }
         sombra(e, xa);

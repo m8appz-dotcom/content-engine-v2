@@ -14,6 +14,7 @@ node server/servidor.js        # http://localhost:8080 ; otro puerto: node serve
 No hay dependencias que instalar (Node 18 o superior). La consola muestra también la dirección para entrar desde otros equipos de tu red.
 
 - **Contra la máquina**: cuatro niveles. La búsqueda corre en un Web Worker.
+- **Contra Claude**: solo aparece cuando el juego se abre como artifact de Claude. Se elige el modelo que mueve las piezas rivales. Cada jugada gasta del uso de Claude de quien juega, y la plataforma pide permiso la primera vez.
 - **Dos jugadores**: en la misma pantalla, con giro automático del tablero.
 - **En línea**: crea una mesa y pasa el código de cuatro caracteres, o entra desde la lista de mesas abiertas. Quien se desconecta puede volver a su asiento. Los terceros miran.
 - **Personajes**: vitrina giratoria con los remates y el final de cada reino.
@@ -27,6 +28,12 @@ Controles: tocar o arrastrar; con teclado, flechas e Intro. Un toque salta el du
 El servidor guarda las mesas solo en memoria. Cada navegador valida las jugadas del rival con el motor, así que una jugada ilegal no se acepta. No hay cuentas ni protección contra quien consulta un motor externo.
 
 Dentro de un artifact de Claude el juego usa la capacidad `room` en lugar de este servidor: todas las mesas comparten la sala común de la página y se separan por su código. Solo se conectan las personas con sesión iniciada que la plataforma admite (tu organización o invitados), no quien llega por un enlace público.
+
+## Contra Claude
+
+`js/claude.js` usa la capacidad `sample` del artifact, que hay que declarar junto a `room` y `ui`. En cada turno envía la posición, el historial y la lista de jugadas legales, y pide un JSON con la jugada y una frase. El motor comprueba la respuesta: si no es legal, pide una corrección y, si vuelve a fallar, mueve la máquina. Si Claude tarda más de 20 segundos o falla, quien juega puede dejar esa jugada a la máquina.
+
+La página no puede saber qué modelos tiene cada cuenta. La lista está en `MODELOS`; si el elegido no está disponible, responde otro del mismo nivel y el marcador muestra cuál.
 
 ## Audio
 
@@ -45,7 +52,9 @@ Los sonidos vienen de la biblioteca ReelHistorian y **no están en este reposito
 | `js/trazos.js`, `js/figura.js` | Dibujo de los trazos y esqueleto: reposo, poses y armas |
 | `js/sprites.js`, `js/tablero.js` | Fotogramas de reposo horneados, tablero en perspectiva y movimiento |
 | `js/efectos.js`, `js/duelo.js`, `js/victoria.js` | Efectos, seis coreografías de captura y final |
+| `js/malla.js` | Movimiento continuo de las figuras de portada y vitrina con WebGL |
 | `js/portada.js` | Portada y vitrina |
+| `js/claude.js` | Rival Claude: consigna, lectura y comprobación de la respuesta |
 | `js/red.js`, `server/servidor.js` | Mesas en línea y servidor |
 | `js/sonido.js`, `js/sonidos.js` | Mezcla, música y tabla de efectos |
 | `js/app.js`, `js/textos.js` | Pantallas, partida y textos en español e inglés |
@@ -53,5 +62,5 @@ Los sonidos vienen de la biblioteca ReelHistorian y **no están en este reposito
 ## Pruebas
 
 ```bash
-npm test        # reglas (perft incluido), buscador y red
+npm test        # reglas (perft incluido), buscador, rival Claude simulado y red
 ```
