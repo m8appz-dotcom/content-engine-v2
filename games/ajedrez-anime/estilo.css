@@ -27,6 +27,7 @@ dialog .losa:not(.rojo)::before,#vitrina .losa:not(.rojo)::before{background:#e5
 .losa:active{transform:scale(.97)}
 .losa:disabled{opacity:.55;cursor:default}
 @media(hover:hover){.losa:not(:disabled):hover{transform:translateX(4px)}.losa:not(.rojo):not(:disabled):hover{color:#fff}.losa:not(.rojo):not(:disabled):hover::before{background:var(--azul)}.losa.rojo:not(:disabled):hover::before{background:#a9121f}}
+@media(hover:hover){#vitrina .losa:not(.rojo):not(:disabled):hover::before,dialog .losa:not(.rojo):not(:disabled):hover::before{background:var(--azul)}}
 :focus-visible{outline:3px solid var(--oro);outline-offset:3px}
 
 /* Portada */

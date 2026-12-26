@@ -2,27 +2,32 @@
 (function () {
   'use strict';
   const { sin, cos, PI, min, max, floor, abs } = Math;
-  const { E, u01, lerp, hash, pista, pistaPose, velocidad, foco, estrella, tajo, onda, polvo, esquirlas, Actor, letra, temblor } = FX;
-  const { GUARDIA, HERIDO, galope, pose, fondo, sombra, camara, CRISTAL, NOMBRE, SUELO, ESC } = DueloKit;
+  const { E, u01, lerp, hash, pista, velocidad, foco, estrella, tajo, onda, polvo, esquirlas, Actor, letra, temblor } = FX;
+  const { fondo, sombra, camara, CRISTAL, NOMBRE, SUELO, ESC } = DueloKit;
   const CAIDA = 2.4, CORTE = 0.8, ORDEN = 'PNBRQK', DESFILE = CAIDA + CORTE * 6;
   const T = {
     es: { mate: 'CHECK M8', abandono: 'RENDICIÓN', ausencia: 'ABANDONO', tiempo: 'TIEMPO', victoria: 'VICTORIA', w: 'EL REINO BLANCO CONQUISTA EL TABLERO', b: 'EL REINO NEGRO CONQUISTA EL TABLERO' },
     en: { mate: 'CHECK M8', abandono: 'RESIGNATION', ausencia: 'FORFEIT', tiempo: 'TIME OUT', victoria: 'VICTORY', w: 'THE WHITE REALM CONQUERS THE BOARD', b: 'THE BLACK REALM CONQUERS THE BOARD' },
   };
-  const HEROE = {
-    P: (q) => pose('P', { torso: -0.06 + 0.03 * sin(q * 5), brazo: -0.75, cabeza: -0.06, pN: [0.4, 0.15], pF: [-0.45, 0.35], capa: 0.5 }, -0.95 + 0.04 * sin(q * 6)),
-    N: (q) => pose('N', { torso: 0.18, cuello: -0.18 + 0.05 * sin(q * 7), pelo: 0.9 + 0.1 * sin(q * 9), cola: 0.8 + 0.2 * sin(q * 8), capa: 0.7 + 0.1 * sin(q * 7), FF: [-1.05 + 0.18 * sin(q * 9), 1.35], FN: [-0.75 + 0.18 * sin(q * 9 + 1), 1.2], HF: [0.22, 0.05], HN: [0.12, 0.1] }, -0.95),
-    B: (q) => pose('B', { torso: -0.12, brazo: -0.95, cabeza: -0.1, capa: 0.7 + 0.12 * sin(q * 6), pelo: 0.8 + 0.2 * sin(q * 7), pN: [0.2, 0.1], pF: [-0.25, 0.25] }, -1.4),
-    R: (q) => pose('R', { torso: 0.1, brazo: -0.35, cabeza: -0.1, capa: 0.8 + 0.1 * sin(q * 6), pN: [0.45, 0.2], pF: [-0.45, 0.45] }, 0.95),
-    Q: (q) => pose('Q', { torso: 0.05, brazo: -0.55, cabeza: -0.04, capa: 0.85 + 0.1 * sin(q * 6), pelo: 1 + 0.18 * sin(q * 7), pN: [0.3, 0.15], pF: [-0.35, 0.3] }, -0.45),
-    K: (q) => pose('K', { torso: -0.14, brazo: -1.95, cabeza: 0.02, capa: 0.75 + 0.12 * sin(q * 5), pN: [0.28, 0.1], pF: [-0.32, 0.2] }, -1.66),
-  };
+  // Entrada de cada pieza, siempre de frente: cae agachada, se levanta, alza el arma y la clava.
+  const muelle = (x) => (x <= 0 ? 0 : 1 - Math.exp(-9 * x) * cos(12 * x)), GOLPE = 0.34;
+  const heroe = (q, calma) => (calma ? {} : { baja: 95 * (1 - muelle(q)), vuelo: 0.35 + 0.75 * Math.exp(-3.2 * max(0, q - 0.05)), alza: 46 * E.saleF(u01(q, 0.04, 0.22)) * (1 - u01(q, 0.26, GOLPE)), ladea: 0.07 * Math.exp(-5 * q) * sin(16 * q) });
+  const CIMA = { P: [172, 96], N: [165, 38], B: [180, 92], R: [165, 480], Q: [167, 38], K: [418, 104] };             // donde brilla cada uno: la punta del arma o la corona
+  // Actor visto de frente. Usa la misma lámina y el mismo dibujo que el tablero.
+  class Frente extends Actor {
+    constructor(t, b, r) { super(t, b, r); this.pie = Sprites.PIE[t]; }
+    de(T, s, o, clave) {
+      if (clave === this.k) return this; this.k = clave; this.sil = {}; const g = this.g;
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, this.c.width, this.c.height); g.setTransform(this.r, 0, 0, this.r, -FX.RX * this.r, -FX.RY * this.r); Trazos.pinta(g, Trazos.VISTAS[this.b + this.t + '.front'], Figura.heroe(this.t, T, s, o)); return this;
+    }
+    cima(o, alza) { return this.a(o, CIMA[this.t][0], CIMA[this.t][1] - (alza || 0)); }
+  }
   // Formación final: [tipo, vista, x, y, escala, espejo]
   const FILA = [
-    ['P', 'front', -405, 196, 0.36, false], ['P', 'front', 405, 196, 0.36, true], ['N', 'q', -262, 226, 0.4, false], ['R', 'q', 268, 226, 0.4, true], ['B', 'front', -138, 246, 0.41, false], ['Q', 'q', 142, 246, 0.42, true],
+    ['P', 'front', -418, 190, 0.36, false], ['P', 'front', 436, 190, 0.36, false], ['N', 'front', -272, 222, 0.41, false], ['R', 'front', 262, 222, 0.41, true], ['B', 'front', -150, 248, 0.42, false], ['Q', 'front', 150, 248, 0.42, true],
   ];
   const NF = 14;
-  const anima = (e, act, fn, t, k) => { const n = floor(t * FX.hz + 1e-6), q = n / FX.hz; return act.pose(e.reducido ? fn(q) : Figura.suelta(fn, q, k), 's' + FX.hz + ':' + n); };
+  const anima = (e, A, fn, t, s) => { const n = floor(t * FX.hz + 1e-6), q = n / FX.hz; return A.de(e.reducido ? 0.6 : q, s || 0, fn(q), 's' + FX.hz + ':' + n); };
 
   class Victoria {
     constructor(o) {
@@ -37,11 +42,11 @@
       this.W = W; this.H = H; this.dpr = dpr; this.S = min(W / (W < H ? 850 : 1080), H / 730); this.X = W / 2 / this.S; this.Y = H / 2 / this.S;
       const r = min(0.9, max(0.3, 0.62 * this.S * dpr));
       if (this.A && abs(this.r - r) < 0.05) return;
-      this.r = r; this.A = {}; this.V = new Actor('K', this.p, min(0.8, r)); this.horno = {}; this.cola = [];
+      this.r = r; this.A = {}; this.V = new Frente('K', this.p, min(0.8, r)); this.horno = {}; this.cola = [];
       for (const f of FILA) { const k = f[0] + f[1]; if (!this.horno[k]) { this.horno[k] = []; for (let i = 0; i < NF; i++) this.cola.push([k, f, i]); } }
       this.cola.sort((a, b) => a[2] - b[2]);
     }
-    actor(t) { return this.A[t] || (this.A[t] = new Actor(t, this.b, this.r)); }
+    actor(t) { return this.A[t] || (this.A[t] = new Frente(t, this.b, this.r)); }
     hornea(ms) {
       const fin = performance.now() + ms;
       while (this.cola.length && performance.now() < fin) {
@@ -68,32 +73,33 @@
     }
 
     caida(t) {
-      const { g, X, Y } = this, V = this.V, roto = t > 1.72, ov = { x: 0, y: SUELO, e: ESC, flip: this.p === 'b' };
-      const vencido = pose('K', { torso: 0.42, cabeza: 0.32, brazo: 0.35, pN: [0.55, 1.25], pF: [-0.75, 1.0], capa: 0.1 }, 1.9);
+      const { g, X, Y } = this, V = this.V, roto = t > 1.72, ov = { x: 0, y: SUELO, e: ESC, flip: false };
       const golpes = (x) => { let d = 0; for (let i = 0; i < 3; i++) { const s = x - 0.5 - i * 0.18; if (s > 0) d += (i % 2 ? -1 : 1) * Math.exp(-11 * s) * cos(17 * s); } return d; };
-      anima(this, V, (x) => { const p = pistaPose(x, [[0, GUARDIA.K], [0.46, GUARDIA.K], [0.56, HERIDO.K, 'sale'], [1.05, HERIDO.K], [1.42, Figura.mezcla(HERIDO.K, vencido, 1.08), 'ambos'], [1.6, vencido, 'ambos']]), d = golpes(x); p.torso = (p.torso || 0) - 0.16 * d; p.cabeza = (p.cabeza || 0) + 0.2 * d; p.brazo = (p.brazo || 0) - 0.25 * d; return p; }, t);
-      camara(this, 0, 0, pista(t, [[0, 1.2], [0.46, 1.3, 'lin'], [1.0, 1.36], [1.16, 1.02, 'sale'], [CAIDA, 1.1, 'lin']]), t < 1 ? temblor(t, 0.5, 22, 0.5) : temblor(t, 1.02, 50, 0.6));
+      anima(this, V, (x) => { const baja = this.reducido ? 0 : pista(x, [[0, 0], [0.46, 0], [0.56, 26, 'sale'], [1.05, 34], [1.42, 135, 'ambos'], [1.6, 122, 'ambos']]); return { baja, alza: -0.85 * baja, ladea: this.reducido ? 0 : 0.24 * golpes(x), vuelo: 0.12 + 0.5 * u01(x, 0.46, 0.6) * (1 - u01(x, 1.0, 1.4)) }; }, t, 0.3);
+      const zc = Y < 480 ? 0.84 : 1; camara(this, 0, 0, pista(t, [[0, 1.2 * zc], [0.46, 1.3 * zc, 'lin'], [1.0, 1.36 * zc], [1.16, 1.02, 'sale'], [CAIDA, 1.1, 'lin']]), t < 1 ? temblor(t, 0.5, 22, 0.5) : temblor(t, 1.02, 50, 0.6));
       fondo(this, t, { c: this.CV, vel: t > 1.02 ? 2200 : 300, oscuro: 0.5 });
       if (!roto) { sombra(this, 0); V.pinta(g, ov); } else V.rompe(g, ov, t - 1.72, 415, 640, { sem: 8, nx: 6, ny: 9, fuerza: 0.95, cristal: 0.5, luz: this.CV.luz });
       [[-620, -260, 560, 190], [600, -300, -560, 220], [-660, 60, 640, -40]].forEach((c, i) => tajo(g, c[0], c[1], c[2], c[3], 40, (t - 0.48 - i * 0.18) / 0.3, i % 2 ? this.CA.acento : this.CA.luz));
       if (roto) { esquirlas(g, 0, 20, t - 1.72, 46, 1000, CRISTAL[this.p], 4, null, 26); onda(g, 0, 20, 700, (t - 1.72) / 0.6, '#fff', 34); }
       if (!this.reducido && t > 1.02 && t < 1.16) { const b = t < 1.08; g.fillStyle = b ? '#fff' : '#07040f'; g.fillRect(-X * 2, -Y * 2, X * 4, Y * 4); foco(g, 0, 0, 210, (X + Y) * 1.6, 70, b ? '#07040f' : '#fff', b ? 1 : 2, 0.022); V.pinta(g, Object.assign({}, ov, { tinte: b ? '#07040f' : '#fff' })); }
       g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); g.translate(this.W / 2, this.H / 2); g.scale(this.S, this.S);
-      if (t > 1.1) { g.save(); g.rotate(-0.05); this.titulo(T[this.idioma][this.motivo] || T[this.idioma].mate, min(Y, 640) * 0.02 + 40, min(190, X * 0.36), t - 1.1, '#fff', '#b3151f'); g.restore(); }
+      if (t > 1.1) { g.save(); g.rotate(-0.05); this.titulo(T[this.idioma][this.motivo] || T[this.idioma].mate, min(SUELO - 30, Y - 150), min(190, X * 0.36), t - 1.1, '#fff', '#b3151f'); g.restore(); }
     }
 
     corte(i, q) {
-      const { g, X, Y, CA } = this, tp = ORDEN[i], A = this.actor(tp), m = i % 2 ? -1 : 1, k = E.saleF(u01(q, 0, 0.2)), lanza = (x) => 1 - Math.exp(-9 * max(0, x)) * cos(11 * max(0, x));       // entra en pose, se pasa un poco y se asienta
-      anima(this, A, (x) => Figura.mezcla(tp === 'N' ? galope(2 + x * 6) : GUARDIA[tp], HEROE[tp](x + i), lanza(x - 0.04)), q);
+      const { g, X, Y, CA } = this, tp = ORDEN[i], A = this.actor(tp), m = i % 2 ? -1 : 1, k = E.saleF(u01(q, 0, 0.2)), H = heroe(q, this.reducido);
+      anima(this, A, (x) => heroe(x, this.reducido), q, i * 0.17);
       const C = CA.fondo, gr = g.createLinearGradient(-X * m, -Y, X * m, Y); gr.addColorStop(0, C[0]); gr.addColorStop(0.6, C[1]); gr.addColorStop(1, C[2]); g.fillStyle = gr; g.fillRect(-X * 1.1, -Y * 1.1, X * 2.2, Y * 2.2);
       foco(g, m * 60, 0, 260, (X + Y) * 1.5, 46, 'rgba(255,255,255,.3)', floor(q * 12) + i * 9, 0.022);
       // nombre gigante detrás, en sentido contrario al personaje
-      g.save(); g.rotate(-0.12 * m); g.font = `400 ${min(270, X * 0.5)}px "Dela Gothic One",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(255,255,255,.95)'; g.lineJoin = 'round'; g.lineWidth = 26; g.strokeStyle = C[0]; const tx = -m * (40 + q * 90) + m * (1 - k) * X * 2, ty = -min(Y, 640) * 0.5 + (tp === 'K' ? 60 : 0), n = NOMBRE[this.idioma][tp]; g.strokeText(n, tx, ty); g.fillText(n, tx, ty); g.restore();
-      const o = { x: m * (60 + q * 34) - m * (1 - k) * X * 1.6 + (tp === 'N' ? -40 * m : 0), y: SUELO + (tp === 'K' ? 60 : 96), e: tp === 'K' ? 0.5 : tp === 'R' ? 0.55 : 0.6, flip: m < 0, rot: tp === 'N' ? -0.42 * m : 0, eje: 0 };
+      g.save(); g.rotate((Y > X ? -0.06 : -0.12) * m); const n = NOMBRE[this.idioma][tp], alto = Y > X; g.font = '400 100px "Dela Gothic One",sans-serif'; const tam = min(270, ((Y > X ? 145 : 170) * X) / g.measureText(n).width); g.font = `400 ${tam}px "Dela Gothic One",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(255,255,255,.95)'; g.lineJoin = 'round'; g.lineWidth = tam * 0.1; g.strokeStyle = C[0]; const tx = m * (0.4 - q) * 60 + m * (1 - k) * X * 2, ty = alto ? 125 - min(Y - 46, 594) : -Y * 0.42; g.strokeText(n, tx, ty); g.fillText(n, tx, ty); g.restore();
+      const zg = q - GOLPE, gol = zg > 0 && !this.reducido ? Math.exp(-9 * zg) * cos(20 * zg) : 0, e0 = { P: 0.58, N: 0.48, B: 0.58, R: 0.47, Q: 0.56, K: 0.53 }[tp] * max(1, min(1.22, Y / 480)), z = this.reducido ? 1 : 0.94 + 0.1 * E.sale(q / CORTE);          // avanza hacia la cámara
+      const o = { x: m * 40 - m * (1 - k) * X * 1.6, y: SUELO + 54 + (Y > X ? 60 : 0), e: e0 * z, flip: m < 0, rot: 0.1 * m * (1 - k), sy: 1 - 0.05 * gol, sx: 1 + 0.03 * gol };
       for (let j = 2; j > 0; j--) if (q < 0.25) A.pinta(g, Object.assign({}, o, { x: o.x - m * j * 90, alfa: 0.25, tinte: CA.luz }));
       const st = A.silueta(C[0]); g.save(); g.globalAlpha = 0.85; for (const [dx, dy] of [[-9, 6], [9, 6], [0, -8]]) { g.save(); g.translate(dx, dy); A.pinta(g, Object.assign({}, o, { tinte: C[0] })); g.restore(); } g.restore(); void st;
       A.pinta(g, o);
-      if (tp === 'B' || tp === 'Q' || tp === 'K') { const s = A.punta(o); estrella(g, s[0], s[1], 110 * (0.7 + 0.3 * sin(q * 20)), 4, '#fff', q * 2, 0.12, 1); }
+      if (zg > 0) { onda(g, o.x, o.y, 460, zg / 0.4, '#fff', 20, 0.16); polvo(g, o.x, o.y, zg / 0.6, 10, 240, 'rgba(255,255,255,.6)', i); }
+      { const s = A.cima(o, H.alza); estrella(g, s[0], s[1], 105 * (0.7 + 0.3 * sin(q * 20)) * u01(q, 0.1, 0.24), 4, '#fff', q * 2, 0.12, 1); }
       velocidad(g, X, Y, q * m + i, 'rgba(255,255,255,.75)', 8, 5200, 7, -0.12 * m, i + 3);
       if (!this.reducido) { const f = 1 - u01(q, 0, 0.12); if (f > 0) { g.fillStyle = `rgba(255,255,255,${f * 0.6})`; g.fillRect(-X * 1.1, -Y * 1.1, X * 2.2, Y * 2.2); } }
     }
@@ -134,10 +140,11 @@
       });
       const A = this.actor('K'), kk = u01(t, 0.55, 0.9);
       if (kk > 0) {
-        if (this.reducido) A.pose(HEROE.K(q), 'f'); else anima(this, A, HEROE.K, q, 0.9); const zk = t - 0.9, gk = zk > 0 && !this.reducido ? Math.exp(-6 * zk) * cos(18 * zk) : 0, o = { x: -6, y: 274 - (1 - E.sale(kk)) * 560, e: 0.5, sy: 1 - 0.12 * gk, sx: 1 + 0.07 * gk }, s = A.punta(o), h = A.mano(o), l = u01(t, 1.0, 1.4), w = (46 + 8 * sin(q * 9)) * l;
+        const zk = t - 0.9, gk = zk > 0 && !this.reducido ? Math.exp(-6 * zk) * cos(18 * zk) : 0, o = { x: 0, y: 280 - (1 - E.sale(kk)) * 560, e: 0.5, sy: 1 - 0.12 * gk, sx: 1 + 0.07 * gk }, l = u01(t, 1.0, 1.4), w = (46 + 8 * sin(q * 9)) * l;
+        anima(this, A, () => (this.reducido ? {} : { vuelo: 0.3 + 0.1 * sin(q * 1.1) + 0.6 * Math.exp(-3 * max(0, zk)) }), q, 0.6); const s = A.cima(o), h = [s[0], o.y - 120];
         if (l > 0) for (const [m, a] of [[3, 0.16], [1.5, 0.3], [0.5, 0.95]]) { g.globalAlpha = a; g.fillStyle = m > 1 ? CA.luz : '#fff'; g.beginPath(); g.moveTo(h[0] - 8 * m, h[1]); g.lineTo(s[0] - w * m, -Y * 2.4); g.lineTo(s[0] + w * m, -Y * 2.4); g.lineTo(h[0] + 8 * m, h[1]); g.fill(); g.globalAlpha = 1; }
-        som(-6, 274, 150 * kk); A.pinta(g, o); polvo(g, -6, 274, (t - 0.88) / 0.8, 16, 300, 'rgba(255,255,255,.6)', 9); onda(g, -6, 274, 520, (t - 0.88) / 0.7, '#fff', 26, 0.2);
-        if (l > 0) estrella(g, s[0], s[1], 120 * l * (0.8 + 0.2 * sin(q * 11)), 4, '#fff', q * 0.6, 0.1, 1);
+        som(0, 280, 150 * kk); A.pinta(g, o); polvo(g, 0, 280, (t - 0.88) / 0.8, 16, 300, 'rgba(255,255,255,.6)', 9); onda(g, 0, 280, 520, (t - 0.88) / 0.7, '#fff', 26, 0.2);
+        if (l > 0) estrella(g, s[0], s[1], 84 * l * (0.8 + 0.2 * sin(q * 11)), 4, '#fff', q * 0.6, 0.1, 1);
       }
       g.restore();
       // pétalos (blancas) o brasas (negras)

@@ -60,9 +60,9 @@
 
   // Reposo vivo para la malla: no es un ciclo corto, el peso pasa de una pierna a otra, los hombros compensan, la cabeza mira
   // alrededor, el arma cabecea sobre su punta y la tela llega tarde. T: segundos; s: semilla de la pieza; k: 0 quieta … 1 viva.
-  function vida(tipo, vista, T, s, k) {
+  function vida(tipo, vista, T, s, k, fija) {
     const cx = 415, caballo = tipo === 'N', cadera = caballo ? 640 : 690, hombro = caballo ? 420 : 400, w = (2 * PI * T) / PERIODO[tipo] + s * 6.28, det = vista === 'back' ? -1 : 1, arma = vista === 'side' ? LADO(tipo) : ARMA[tipo] && ARMA[tipo][vista];
-    const r0 = sin(w) + 0.22 * sin(2 * w + 0.6), r1 = sin(w - 0.5) + 0.22 * sin(2 * w - 0.4), r2 = sin(w - 1), pe = sin(w * 0.5 + s * 9) + 0.35 * sin(w * 0.23 + s * 4), pt = sin(w * 0.5 + s * 9 - 0.9) + 0.35 * sin(w * 0.23 + s * 4 - 0.4), m = sin(w * 0.31 + s * 17), mira = m * m * m * 0.62, ar = 0.024 * k * sin(w * 0.5 + s * 9 - 0.6), ca = cos(ar), sa = sin(ar), P = caballo ? 11 : 19;
+    const r0 = sin(w) + 0.22 * sin(2 * w + 0.6), r1 = sin(w - 0.5) + 0.22 * sin(2 * w - 0.4), r2 = sin(w - 1), pe = sin(w * 0.5 + s * 9) + 0.35 * sin(w * 0.23 + s * 4), pt = sin(w * 0.5 + s * 9 - 0.9) + 0.35 * sin(w * 0.23 + s * 4 - 0.4), m = sin(w * 0.31 + s * 17), mira = fija ? 0 : m * m * m * 0.62, ar = 0.024 * k * sin(w * 0.5 + s * 9 - 0.6), ca = cos(ar), sa = sin(ar), P = caballo ? 11 : 19;
     return (nombre, p, o) => {
       for (let i = 0; i < p.length; i += 2) {
         const x = p[i], y = p[i + 1], X = x - cx, cab = 1 - suave(hombro - 130, hombro - 20, y), alto = 1 - suave(hombro, cadera + 110, y), base = 1 - suave(cadera, 1060, y), tor = suave(hombro - 20, cadera, y), lejos = suave(60, 210, abs(X)), bajo = suave(560, 1000, y) * (1 - suave(1085, 1140, y) * 0.8) * lejos;
@@ -78,6 +78,21 @@
           dx = dx * f + (1 - f) * (a * ca - b * sa - a); dy = dy * f + (1 - f) * (a * sa + b * ca - b);
         }
         o[i] = x + dx; o[i + 1] = y + dy;
+      }
+    };
+  }
+  // Pose de héroe de frente. o: { baja: px que se agacha, vuelo: 0..1 tela y pelo al viento, alza: px que levanta el arma, ladea: rad }
+  function heroe(tipo, T, s, o) {
+    const cx = 415, V = vida(tipo, 'front', T, s, 0.9, true), caballo = tipo === 'N', cadera = caballo ? 640 : 690, hombro = caballo ? 420 : 400, arma = ARMA[tipo].front, { baja = 0, vuelo = 0, alza = 0, ladea = 0 } = o || {};
+    return (nombre, p, q) => {
+      V(nombre, p, q);
+      for (let i = 0; i < p.length; i += 2) {
+        const x = p[i], y = p[i + 1], X = x - cx, sg = X < 0 ? -1 : 1, lejos = suave(60, 210, abs(X)), bajo = suave(540, 1000, y) * lejos, pier = suave(cadera, 850, y) * (1 - suave(850, 1050, y));
+        let dx = sg * vuelo * bajo * (62 + 26 * sin(T * 9 - y * 0.012 + (X > 0 ? 1.7 : 0))) + sg * baja * 0.3 * pier * suave(10, 60, abs(X)), dy = baja * (1 - suave(cadera, 1040, y)) - vuelo * bajo * (54 + 20 * sin(T * 8 - X * 0.01));
+        if (tipo === 'Q' || caballo || tipo === 'B') { const m = suave(230, 420, y) * (1 - suave(560, 720, y)) * suave(80, 170, abs(X)); dx += sg * vuelo * m * (30 + 16 * sin(T * 10 - y * 0.015)); dy -= vuelo * m * 24; }
+        dx += ladea * (cadera - y) * (1 - suave(hombro, cadera + 60, y)) * 0.6;
+        const [x0, y0, x1, y1, r] = arma, vx = x1 - x0, vy = y1 - y0, u = lim(((x - x0) * vx + (y - y0) * vy) / (vx * vx + vy * vy), 0, 1), f = suave(r, r + 90, hypot(x - x0 - u * vx, y - y0 - u * vy));
+        q[i] += dx * f; q[i + 1] += dy * f - (1 - f) * alza;
       }
     };
   }
@@ -306,5 +321,5 @@
   }
 
   const arma = (t, v) => (v === 'side' ? LADO(t) : ARMA[t] && ARMA[t][v]) || null;
-  window.Figura = { arma, base, BANDO, PERIODO, RIG, EJE, reposo, vida, marcha, vive, suelta, combate, dibuja, punta, punto, mezcla, suave, lim };
+  window.Figura = { arma, base, BANDO, PERIODO, RIG, EJE, reposo, vida, heroe, marcha, vive, suelta, combate, dibuja, punta, punto, mezcla, suave, lim };
 })();

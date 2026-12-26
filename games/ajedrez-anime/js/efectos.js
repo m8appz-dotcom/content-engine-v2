@@ -189,5 +189,5 @@
   }
   const temblor = (t, t0, fuerza, dur) => { const q = u01(t, t0, t0 + dur); if (t < t0 || q >= 1) return [0, 0]; const k = fuerza * (1 - q) * (1 - q), n = floor(t * 30); return [(hash(n) - 0.5) * 2 * k, (hash(n + 50) - 0.5) * 2 * k]; };
 
-  window.FX = { hz: 30, hz2: 60, E, lim, u01, lerp, hash, pista, pistaPose, poli, velocidad, foco, estrella, choque, chispas, estela, tajo, onda, polvo, esquirlas, grietas, Actor, letra, temblor, TAU };
+  window.FX = { hz: 30, hz2: 60, E, lim, u01, lerp, hash, pista, pistaPose, poli, velocidad, foco, estrella, choque, chispas, estela, tajo, onda, polvo, esquirlas, grietas, Actor, letra, temblor, TAU, RX, RY };
 })();

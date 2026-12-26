@@ -146,7 +146,7 @@
   }
   const vibra = () => aj.vibra && !!navigator.vibrate, tiembla = (x) => { if (vibra()) try { navigator.vibrate(x); } catch (e) { /* sin vibración */ } };
   async function victoria(bando, motivo, botones) {
-    await vistas([...[...TIPOS].map((t) => bando + t + '.side'), otro(bando) + 'K.side', ...['P.front', 'N.q', 'R.q', 'B.front', 'Q.q'].map((v) => bando + v)]);
+    await vistas([...[...TIPOS].map((t) => bando + t + '.front'), otro(bando) + 'K.front']);                       // en el final todos miran al frente
     const o = new Victoria({ bando, motivo, idioma: aj.idioma, reducido: aj.calma, W, H, dpr: 1 }); o.dur = Infinity;
     Sonido.agacha(1); Sonido.musica('mus_final', { bucle: false, ya: true, reinicia: true }); let himno = false;
     const alSaltar = () => { const t = seg() - cine.t0; if (t < o.grupo - 0.1) { Sonido.calla(); cine.t0 = seg() - o.grupo; o.is = o.sonidos.findIndex((s) => s[0] >= o.grupo - 0.01); } else if (t > o.menu) botones(true); };
