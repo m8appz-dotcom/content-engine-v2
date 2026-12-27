@@ -32,7 +32,7 @@ def traza(im,mask,pal,o=O):
 def cordon(R,yc,b):
     """colgantes que caen por delante de la base (yokai)"""
     im=R[...,:3].astype(int); on=R[...,3]>140; z=np.zeros(on.shape,bool); z[yc:PIE-6,CX-120:CX+120]=True; B,G,D=im[...,0],im[...,1],im[...,2]
-    c=((B-D>34) if b=='w' else (G-D>13))&z&on; c=nd.binary_opening(c,iterations=1); n,k=nd.label(nd.binary_dilation(c,iterations=6)); 
+    c=((B-D>34) if b=='w' else (G-D>13))&z&on; c=nd.binary_opening(c,iterations=1); n,k=nd.label(nd.binary_dilation(c,iterations=6));
     if not k: return None
     a=nd.sum(c,n,range(1,k+1)); c&=np.isin(n,[i+1 for i,v in enumerate(a) if v>60]); L=im.sum(2)/3
     if c.sum()<150: return None
@@ -61,7 +61,7 @@ def capas(f,k):
             for y in range(yc,min(ALTO,yc+90)):                # brazos o alas que bajan por fuera de la base
                 e=ext[y] or ring; lado[y,:max(0,min(e[0],ring[0] if y<yc+16 else e[0])-4)]=True; lado[y,max(e[1],ring[1] if y<yc+16 else e[1])+5:]=True
             lado&=on[p]
-            n,q=nd.label(m|lado); a=set(np.unique(n[m]))-{0}; lado&=np.isin(n,list(a)) 
+            n,q=nd.label(m|lado); a=set(np.unique(n[m]))-{0}; lado&=np.isin(n,list(a))
             x=np.nonzero(on[p][yc-3])[0]
             lado=nd.binary_opening(lado,np.ones((9,5)))
             for j in range(-10,42):                            # la nuca sigue por detrás de la base
