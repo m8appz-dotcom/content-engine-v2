@@ -173,15 +173,17 @@
 
   let nDuelo = floor(Math.random() * 2);
   // v: 'P', el ataque de la pieza, o 'S', el remate especial de su reparto. Sin decirlo se van turnando.
+  // Las descargas pueden tardar: si mientras tanto se cambió de partida o de pantalla, la escena ya no toca.
+  const sigueAqui = () => { const id = turnoId, donde = pantalla; return () => id === turnoId && donde === pantalla && !cine; };
   async function duelo(tA, bA, tV, bV, corto, v, fA) {
-    const f = fA || Reparto.puesta[bA], fV = Reparto.puesta[bV]; await Promise.all([f, fV].flatMap((x) => [reparto(x), gestos(x)])); if (!v) v = M.vR[tA] = M.vR[tA] === 'P' ? 'S' : 'P';
+    const toca = sigueAqui(), f = fA || Reparto.puesta[bA], fV = Reparto.puesta[bV]; await Promise.all([f, fV].flatMap((x) => [reparto(x), gestos(x)])); if (!toca()) return; if (!v) v = M.vR[tA] = M.vR[tA] === 'P' ? 'S' : 'P';
     const o = new Duelo({ tA, bA, tV, bV, v, fA: f, fV, idioma: aj.idioma, reducido: aj.calma, corto, W, H, dpr: 1, voces: aj.voces, vibra: vibra() }); let visto = false;
     nDuelo = (nDuelo + 1) % 2; Sonido.agacha(0.08); Sonido.golpeMusical(`duelo_${f}${nDuelo + 1}`, 0.95);
     await reproduce(o, { salta: true, cada: (t) => { if (t > o.golpe) visto = true; } }); Sonido.cortaGolpe(); Sonido.agacha(1); if (visto) { M.est.remates[f + ':' + (v === 'S' ? 'S' : tA)] = 1; celebra(); }
   }
   const vibra = () => aj.vibra && !!navigator.vibrate, tiembla = (x) => { if (vibra()) try { navigator.vibrate(x); } catch (e) { /* sin vibración */ } };
   async function victoria(bando, motivo, botones) {
-    await Promise.all(puestas().flatMap((x) => [reparto(x), gestos(x)]));
+    const toca = sigueAqui(); await Promise.all(puestas().flatMap((x) => [reparto(x), gestos(x)])); if (!toca()) return;
     const o = new Victoria({ bando, motivo, idioma: aj.idioma, reducido: aj.calma, W, H, dpr: 1 }); o.dur = Infinity;
     Sonido.agacha(1); Sonido.musica('mus_final', { bucle: false, ya: true, reinicia: true }); let himno = false;
     const alSaltar = () => { const t = seg() - cine.t0; if (t < o.grupo - 0.1) { Sonido.calla(); cine.t0 = seg() - o.grupo; o.is = o.sonidos.findIndex((s) => s[0] >= o.grupo - 0.01); } else if (t > o.menu) botones(true); };
