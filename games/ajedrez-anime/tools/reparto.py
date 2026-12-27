@@ -7,6 +7,7 @@ import trace2 as T
 from scipy import ndimage as nd
 from celdas import PIE,CX,ALTO,ANCHO
 EL=T.EL; ENCIMA=('mechas.Q','mechas.R')                       # el cuerpo tapa la base (falda y placas)
+SOLAPE=8
 O=dict(K=26,merge=6.4,minarea=34,tol=.8,itol=.6,amin=6)
 hexa=lambda c:'#%02x%02x%02x'%tuple(int(round(z)) for z in T.bgr(c)[::-1])
 def traza(im,mask,pal,o=O):
@@ -31,7 +32,7 @@ def traza(im,mask,pal,o=O):
     return n,enc
 def cordon(R,yc,b):
     """colgantes que caen por delante de la base (yokai)"""
-    im=R[...,:3].astype(int); on=R[...,3]>140; z=np.zeros(on.shape,bool); z[yc:PIE-6,CX-120:CX+120]=True; B,G,D=im[...,0],im[...,1],im[...,2]
+    im=R[...,:3].astype(int); on=R[...,3]>140; z=np.zeros(on.shape,bool); z[yc-SOLAPE:PIE-6,CX-120:CX+120]=True; B,G,D=im[...,0],im[...,1],im[...,2]
     c=((B-D>34) if b=='w' else (G-D>13))&z&on; c=nd.binary_opening(c,iterations=1); n,k=nd.label(nd.binary_dilation(c,iterations=6));
     if not k: return None
     a=nd.sum(c,n,range(1,k+1)); c&=np.isin(n,[i+1 for i,v in enumerate(a) if v>60]); L=im.sum(2)/3
@@ -39,11 +40,9 @@ def cordon(R,yc,b):
     return (nd.binary_dilation(c,iterations=2)|(nd.binary_dilation(c,iterations=7)&(L<62)&(b=='w'))|(nd.binary_dilation(c,iterations=4)&(b=='b')))&z&on
 def tapa(im,m):
     """rehace la base donde colgaba el cordón: interpola cada fila entre sus dos lados"""
-    o=im.astype(np.float32).copy(); m=nd.binary_dilation(m,iterations=3)
+    o=im.astype(np.float32).copy(); m=nd.binary_dilation(m,iterations=9)
     for y in np.nonzero(m.any(1))[0]:
-        q,k=nd.label(m[y])
-        for s, in nd.find_objects(q):
-            a,b=s.start-2,s.stop+1; t=np.linspace(0,1,s.stop-s.start)[:,None]; o[y,s]=im[y,a-2:a+1].mean(0)*(1-t)+im[y,b:b+3].mean(0)*t
+        x=np.nonzero(m[y])[0]; a,b=x[0]-2,x[-1]+2; t=np.linspace(0,1,b-a-1)[:,None]; o[y,a+1:b]=np.median(im[y,a-6:a+1],0)*(1-t)+np.median(im[y,b:b+7],0)*t
     return o.clip(0,255).astype(np.uint8)
 def capas(f,k):
     z=np.load(f'{CEL}/{f}.{k}.npz'); yc=int(z['yc']); t=k[1]; P={p:z[p].copy() for p in 'rpag'}; vivas=f=='vivas'; enc=f+'.'+t in ENCIMA
@@ -64,15 +63,16 @@ def capas(f,k):
             n,q=nd.label(m|lado); a=set(np.unique(n[m]))-{0}; lado&=np.isin(n,list(a))
             x=np.nonzero(on[p][yc-3])[0]
             lado=nd.binary_opening(lado,np.ones((9,5)))
-            for j in range(-10,42):                            # la nuca sigue por detrás de la base
-                im[yc+j,ring[0]+6:ring[1]-5]=im[yc-12,ring[0]+6:ring[1]-5]; m[yc+j,ring[0]+6:ring[1]-5]=on[p][yc-12,ring[0]+6:ring[1]-5]
+            m[yc:yc+SOLAPE]=on[p][yc:yc+SOLAPE]                # la base pisa unas filas del mismo dibujo: la junta queda soldada
         m|=lado; n,q=nd.label(m); a=nd.sum(m,n,range(1,q+1)); m&=np.isin(n,[i+1 for i,v in enumerate(a) if v>110]); return im,m
     bm=on['r']&(Y>=yc); bi=r.copy(); cr=cordon(r,yc,k[0]) if f=='yokai' and t!='N' else None
     if cr is not None: bi[...,:3]=tapa(r[...,:3],cr)
-    if vivas or enc:
-        q=yc+(12 if vivas else 5); w=nd.binary_opening(on['r'][q],np.ones(7))
+    if enc: bm=on['r']&(Y>=yc-SOLAPE)
+    elif not vivas: bm=on['r']&(Y>=yc+4)
+    if vivas:                                                  # las piernas siguen por debajo del cuerpo
+        q=yc+12; w=nd.binary_opening(on['r'][q],np.ones(7))
         for j in range(q-yc,-36,-1):
-            v=w if vivas or j>=0 else nd.binary_erosion(w,iterations=max(1,int(-j*.55))); bi[yc+j,v]=bi[q,v]; bm[yc+j]=v if vivas or j<0 else bm[yc+j]
+            bi[yc+j,w]=bi[q,w]; bm[yc+j]=w
     out['base']=(bi,bm); out['cuerpo']=cuerpo('r')
     if cr is not None: out['colgante']=(r,cr)
     A,B=[cv2.cvtColor(cv2.GaussianBlur(q[...,:3],(0,0),1.4).astype(np.float32)/255,cv2.COLOR_BGR2LAB) for q in (r,P['p'])]; d=np.linalg.norm(A-B,axis=2)*(r[...,3]>220)*(P['p'][...,3]>220); d[yc-30:]=0

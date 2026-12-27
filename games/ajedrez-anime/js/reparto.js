@@ -1,5 +1,5 @@
-// Repartos: cinco familias de personajes, siempre de frente. Cada pieza son capas rígidas (base, cuerpo, cordón y párpados) con tres
-// expresiones reales (reposo, ataque y golpe). Se animan moviendo las capas y cambiando de dibujo, sin deformar nunca el trazo.
+// Repartos: cinco familias de personajes, siempre de frente. Cada pieza son capas (base, cuerpo, cordón y párpados) con tres
+// expresiones reales (reposo, ataque y golpe). Se animan moviendo las capas y cambiando de dibujo, y solo el cuello es flexible, para que el cuerpo no se despegue de la base.
 (function () {
   'use strict';
   const { sin, cos, PI, min, max, abs, floor, ceil, hypot, round } = Math;
@@ -50,19 +50,37 @@
   function trabaja(ms) { const fin = performance.now() + ms; while (cola.length && performance.now() < fin) { const [f, b, t, q, r] = cola.shift(); lamina(f, b, t, q, r); } return cola.length; }
 
   // ---- Dibujo ----
-  // P: { cara: 'r'|'a'|'g', cierra, dx, dy, rot, sx, sy, borla, luz }. Todo se mueve como un bloque sobre el cuello.
+  // Dobla una lámina junto al cuello (y0): a H o más de distancia se mueve rígida según P y en y0 queda quieta, así la junta con la base
+  // nunca se abre. lado 1: lo que hay por encima del cuello; -1: lo que cuelga por debajo.
+  const suave = (u) => (u = lim(u, 0, 1), u * u * (3 - 2 * u));
+  function dobla(g, s, y0, H, P, lado) {
+    const dx = P.dx || 0, dy = P.dy || 0, rot = P.rot || 0, sx = (P.sx || 1) - 1, sy = (P.sy || 1) - 1, r = s.c.height / s.h, alto = s.c.height;
+    if (abs(dx) + abs(dy) < 0.05 && abs(rot) + abs(sx) + abs(sy) < 0.0005) { g.drawImage(s.c, s.x, s.y, s.w, s.h); return; }
+    if (g.globalAlpha < 0.995) { const M = 160, t = tmp || (tmp = document.createElement('canvas')), k = t.getContext('2d'), W = ceil((s.w + 2 * M) * r), A = ceil((s.h + 2 * M) * r); t.width = max(t.width, W); t.height = max(t.height, A); k.setTransform(1, 0, 0, 1, 0, 0); k.clearRect(0, 0, t.width, t.height); k.setTransform(r, 0, 0, r, (M - s.x) * r, (M - s.y) * r); dobla(k, s, y0, H, P, lado); g.drawImage(t, 0, 0, W, A, s.x - M, s.y - M, W / r, A / r); return; }
+    const peso = (y) => suave(((y0 - y) * lado - 6) / (H - 6)), punto = (y) => { const k = peso(y), a = rot * k, l = (y - y0) * (1 + sy * k); return [CX + dx * k - sin(a) * l, y0 + dy * k + cos(a) * l]; };
+    const fila = (y) => lim(round((y - s.y) * r), 0, alto), i0 = fila(lado > 0 ? y0 - H : y0 + 6), i1 = fila(lado > 0 ? y0 - 6 : y0 + H), n = lim(ceil((i1 - i0) / 2), 1, 26), C = [0]; for (let i = 0; i <= n; i++) C.push(round(lerp(i0, i1, i / n))); C.push(alto);
+    for (let i = 1; i < C.length; i++) {
+      const a = C[i - 1], b = C[i]; if (b <= a) continue; const ya = s.y + a / r, yb = s.y + b / r, k = peso((ya + yb) / 2), w = rot * k, X = 1 + sx * k, A = punto(ya), B = punto(yb), c = (B[0] - A[0]) / (yb - ya), d = (B[1] - A[1]) / (yb - ya), m = min(alto, b + 2) - a;
+      g.save(); g.transform(cos(w) * X, sin(w) * X, c, d, A[0] - cos(w) * X * CX - c * ya, A[1] - sin(w) * X * CX - d * ya); g.drawImage(s.c, 0, a, s.c.width, m, s.x, ya, s.w, m / r); g.restore();
+    }
+  }
+  let tmp = null;
+  // P: { cara: 'r'|'a'|'g', cierra, dx, dy, rot, sx, sy, borla, luz }. La cabeza se mueve como un bloque; el cuello la une a la base.
   // o: { x, y, e, rot, sx, sy, flip, alfa, tinte, halo, brillo, res }: pies en (x, y).
   function pinta(g, f, b, t, P, o) {
     let v = vista(f, b, t); if (!v) { f = 'yokai'; v = vista(f, b, t); } if (!v) return false; P = P || {}; let cara = P.cara && P.cara !== 'r' && gestos(f, b, t) ? '.' + P.cara : '';
     let r = o.res; if (!r) { const m = g.getTransform(); r = hypot(m.a, m.b) * o.e; } r = nivel(r);
     g.save(); g.translate(o.x, o.y); if (o.rot) { g.translate(0, -(o.eje || 0)); g.rotate(o.rot); g.translate(0, o.eje || 0); } g.scale(o.e * (o.flip ? -1 : 1) * (o.sx || 1), o.e * (o.sy || 1)); g.translate(-CX, -PIE); if (o.alfa != null) g.globalAlpha *= o.alfa;
-    const pon = (cual, q, tinte, halo) => { const s = lamina(f, b, t, cual, r, tinte, halo); if (s) g.drawImage(s.c, s.x, s.y, s.w, s.h); };
-    const y0 = v.cuello, cuerpo = (fn, extra) => { g.save(); g.translate(CX + (P.dx || 0), y0 + (P.dy || 0)); g.rotate((P.rot || 0) + (extra || 0)); g.scale(P.sx || 1, P.sy || 1); g.translate(-CX, -y0); fn(); g.restore(); };
-    const encima = f === 'vivas' || ENCIMA[f + '/' + t], C = 'cuerpo' + cara, tira = (tinte) => {
-      const B = () => pon('base', null, tinte), H = () => cuerpo(() => { pon(C, null, tinte); if (!cara && P.cierra && !tinte) pon('ojos', null, tinte); });
-      if (encima) { B(); H(); } else { H(); B(); } if (v.capas.colgante || cara) cuerpo(() => pon('colgante' + cara, null, tinte), P.borla);
+    const pon = (cual, tinte, halo) => { const s = lamina(f, b, t, cual, r, tinte, halo); if (s) g.drawImage(s.c, s.x, s.y, s.w, s.h); };
+    const y0 = v.cuello, cuerpo = (fn) => { g.save(); g.translate(CX + (P.dx || 0), y0 + (P.dy || 0)); g.rotate(P.rot || 0); g.scale(P.sx || 1, P.sy || 1); g.translate(-CX, -y0); fn(); g.restore(); };
+    // Las Piezas Vivas tienen piernas: todo su cuerpo se mueve entero sobre ellas. En las demás, el cuello es flexible.
+    const vivas = f === 'vivas', [, oy, or] = v.ojos[0] || [0, y0 - 200, 20], H = lim(y0 - oy - or * 1.4, 60, 170);
+    const mueve = (cual, tinte, halo) => { if (vivas) return cuerpo(() => pon(cual, tinte, halo)); const s = lamina(f, b, t, cual, r, tinte, halo); if (s) dobla(g, s, y0, H, P, 1); };
+    const encima = vivas || ENCIMA[f + '/' + t], C = 'cuerpo' + cara, tira = (tinte) => {
+      const B = () => pon('base', tinte), A = () => { mueve(C, tinte); if (!cara && P.cierra && !tinte) mueve('ojos'); };
+      if (encima) { B(); A(); } else { A(); B(); } if (v.capas.colgante || cara) { const s = lamina(f, b, t, 'colgante' + cara, r, tinte); if (s) dobla(g, s, y0, 46, { rot: P.borla || 0 }, -1); }
     };
-    if (o.halo) { const h = o.anchoHalo || 7; g.save(); g.globalAlpha *= o.fuerzaHalo || 1; cuerpo(() => pon(C, null, o.halo, h)); pon('base', null, o.halo, h); g.restore(); }
+    if (o.halo) { const h = o.anchoHalo || 7; g.save(); g.globalAlpha *= o.fuerzaHalo || 1; mueve(C, o.halo, h); pon('base', o.halo, h); g.restore(); }
     tira(o.tinte);
     if (P.luz > 0.02 && !o.tinte && !P.cierra && cara !== '.g') cuerpo(() => brillo(g, v, bando(b, f).ojo, P.luz));
     if (o.brillo) { g.globalAlpha *= o.brillo; tira('#ffffff'); }
