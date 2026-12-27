@@ -41,6 +41,8 @@ Dentro de un artifact de Claude el juego usa la capacidad `room` en lugar de est
 
 ## Subir la web
 
+Ya está publicado en <https://chess.m8apps.com/>. La clave privada de licencias se creó dentro de Cloudflare (secreto `TIENDA_CLAVE` del Worker `chess-m8`) y no hay copia: no borres ese Worker ni ese secreto cuando haya códigos vendidos. La pública está en `js/catalogo.js`.
+
 `npm run sube` publica el juego en `chess.m8apps.com` con tu cuenta de Cloudflare (Node 22.19 o superior). La primera vez abre el navegador para entrar, crea la clave de licencias y pide la clave de Stripe, que va directa a Cloudflare. `npm run sube -- --prueba` comprueba todo sin subir nada, y `npm run stripe` cambia la clave de Stripe. El dominio y el nombre están en `nube/wrangler.jsonc`.
 
 - `nube/trabajador.mjs` sirve los archivos, la tienda y el relevo en línea; cada mesa es un Durable Object.

@@ -20,12 +20,13 @@ if (!prueba) {
   await cuenta(); const r = wr('secret list', { stdio: 'pipe' }), t = r.stdout.toString() + r.stderr;
   if (!r.status) puestos = [...t.matchAll(/"name":\s*"(\w+)"/g)].map((m) => m[1]); else if (!/not found|does not exist|10007/i.test(t)) { console.error(t); fin('No se pudo consultar Cloudflare, así que no toco nada.'); }
 }
-if (!clave() && puestos.includes('TIENDA_CLAVE')) fin('La tienda ya tiene una TIENDA_CLAVE en Cloudflare, pero falta en .env. Recupera tu copia: con otra clave dejarían de valer los códigos vendidos.');
-if (!clave() && !prueba && corre('node server/clave.js').status) fin('No se pudo crear la clave de la tienda.');
+const publica = require('../js/catalogo.js').clave, puesta = puestos.includes('TIENDA_CLAVE');
+if (!clave() && puesta && !publica) fin('La tienda ya tiene una TIENDA_CLAVE en Cloudflare, pero faltan .env y la clave pública de js/catalogo.js. Recupera tu copia: con otra clave dejarían de valer los códigos vendidos.');
+if (!clave() && !puesta && !prueba && corre('node server/clave.js').status) fin('No se pudo crear la clave de la tienda.');
 if (corre('node nube/arma.js').status) fin('No se pudo preparar la web.');
 if (wr('deploy' + (prueba ? ' --dry-run' : '')).status) fin('Cloudflare no aceptó la subida; el motivo está justo encima.');
 if (prueba) { console.log('\nPrueba correcta: no se ha subido nada.'); process.exit(0); }
 if (!puestos.includes('TIENDA_CLAVE') && wr('secret put TIENDA_CLAVE', { input: clave(), stdio: ['pipe', 'inherit', 'inherit'] }).status) fin('No se guardó TIENDA_CLAVE.');
 if (!puestos.includes('STRIPE_SECRET_KEY')) { console.log('\nPega la clave secreta de Stripe (sk_test_… para probar, sk_live_… para cobrar):'); if (wr('secret put STRIPE_SECRET_KEY').status) console.log('Sin clave de Stripe la tienda dirá "Muy pronto". Para ponerla: npm run stripe'); }
-console.log('\nListo: https://chess.m8apps.com/\nGuarda una copia del archivo .env: con él se firman los códigos de compra.');
+console.log('\nListo: https://chess.m8apps.com/\n' + (clave() ? 'Guarda una copia del archivo .env: con él se firman los códigos de compra.' : ''));
 })();

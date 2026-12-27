@@ -4,7 +4,7 @@
   const API = {
     moneda: 'usd',                                                                     // precios en centavos
     tienda: '',                                                                        // dirección de tu servidor, para comprar desde el artifact
-    clave: '',                                                                         // clave pública de las licencias (npm run clave)
+    clave: 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEQQhDruDnAQCuNsP8IwtfFO2Wm1OHRC7IMLNUBu9Bj25EtE+ODqqvUVHDDb8jP2j/q5I9oKELUwIlEjWU4+g3kw==',                                                                         // clave pública de las licencias (npm run clave)
     base: { yokai: { nombre: { es: 'Máscaras Yokai', en: 'Yokai Masks' }, lema: { es: 'Salen de noche. Vuelven con un rey.', en: 'They come out at night. They return with a king.' } } },
     skins: {
       vivas: { precio: 299, nombre: { es: 'Piezas Vivas', en: 'Living Pieces' }, lema: { es: 'Tienen brazos, bigote y muy mal genio.', en: 'They have arms, moustaches and a very bad temper.' } },
