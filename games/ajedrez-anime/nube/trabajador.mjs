@@ -3,9 +3,10 @@
 import { DurableObject } from 'cloudflare:workers';
 import { crea, CABECERAS } from '../server/tienda.js';
 import relevo from '../server/relevo.js';
+import clubes from '../server/club.js';
 
 const { MAX, sanea, SALA, cabida } = relevo;
-let tienda = null;
+let tienda = null, club = null;
 
 export default {
   async fetch(q, env) {
@@ -16,10 +17,11 @@ export default {
       return env.SALAS.get(env.SALAS.idFromName(sala)).fetch(q);
     }
     if (u.pathname.startsWith('/api/')) {
-      tienda = tienda || crea(env, { recibos: { lee: (k) => env.CAJA.get(env.CAJA.idFromName('caja')).lee(k), pon: (L) => env.CAJA.get(env.CAJA.idFromName('caja')).pon(L) } });
       const cuerpo = async (tope = 2048) => { if (+(q.headers.get('content-length') || 0) > tope) throw new Error('largo'); const t = await q.text(); if (t.length > tope) throw new Error('largo'); return t; };
-      const [st, j] = await tienda.responde({ metodo: q.method, ruta: u.pathname, s: u.searchParams.get('s'), tipo: q.headers.get('content-type'), ip: q.headers.get('cf-connecting-ip') || '', firma: q.headers.get('stripe-signature'), cuerpo });
-      return new Response(JSON.stringify(j), { status: st, headers: CABECERAS });
+      const llega = { metodo: q.method, tipo: q.headers.get('content-type'), ip: q.headers.get('cf-connecting-ip') || '' }, da = ([st, j]) => new Response(JSON.stringify(j), { status: st, headers: CABECERAS });
+      if (u.pathname === '/api/club') { club = club || clubes.crea(env.BASE); return da(await club.responde(Object.assign(llega, { llave: q.headers.get('authorization'), cuerpo }))); }
+      tienda = tienda || crea(env, { recibos: { lee: (k) => env.CAJA.get(env.CAJA.idFromName('caja')).lee(k), pon: (L) => env.CAJA.get(env.CAJA.idFromName('caja')).pon(L) } });
+      return da(await tienda.responde(Object.assign(llega, { ruta: u.pathname, s: u.searchParams.get('s'), firma: q.headers.get('stripe-signature'), cuerpo })));
     }
     return u.pathname.startsWith('/audio/') ? trozo(q, await env.ASSETS.fetch(q)) : env.ASSETS.fetch(q);
   },

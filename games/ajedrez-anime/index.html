@@ -23,7 +23,7 @@
   <div class="menu">
     <div class="sigue"><button id="bContinuar" hidden data-t="continuar"></button><button id="bMesa" hidden></button></div>
     <div class="modos" id="modos" role="group"><button id="bIA" data-m="ia" data-t="tIa"></button><button id="bClaude" data-m="claude" hidden>Claude</button><button id="bLocal" data-m="local" data-t="tLocal"></button><button id="bLinea" data-m="linea" data-t="linea"></button></div>
-    <nav class="diario"><button id="bTemp"></button><button id="bRetos" data-i="retos"></button><button id="bAventura" data-i="aventura"></button></nav>
+    <nav class="diario"><button id="bTemp"></button><button id="bRetos" data-i="retos"></button><button id="bAventura" data-i="aventura"></button><button id="bClub" data-i="club" hidden></button></nav>
     <button id="bJugar" class="losa rojo" data-t="jugar"></button>
     <nav class="util"><button id="bTienda" data-i="tienda"></button><button id="bPersonajes" data-i="personajes"></button><button id="bLogros" data-i="logros"></button><button id="bAyuda" data-i="ayuda"></button><button id="bCompartir" data-i="difundir"></button><button id="bAjustes" data-i="ajustes"></button></nav>
   </div>
@@ -128,7 +128,7 @@
 <dialog id="dLinea"><div class="cuerpo"><h2 data-t="linea"></h2>
   <p id="lSinRed" class="nota" data-t="sinRed" hidden></p>
   <div id="lCon">
-    <label class="campo"><span data-t="tuNombre"></span><input id="lNombre" maxlength="20" autocomplete="nickname"></label><p class="nota" data-t="apodoNota"></p>
+    <div id="lYo"></div><p class="nota" data-t="apodoNota"></p>
     <fieldset><legend data-t="bando"></legend><div class="opciones" id="oBando2"></div></fieldset>
     <fieldset><legend data-t="modoJuego"></legend><div class="opciones" id="oVarL"></div><p class="nota" id="oVarLN"></p></fieldset>
     <fieldset><legend data-t="reloj"></legend><div class="opciones" id="oRelojL"></div></fieldset>
@@ -188,6 +188,11 @@
   <section class="reto"><h3 data-t="reDia"></h3><p id="rdDia"></p><button id="rdDiaB" type="button" class="losa rojo ancha"></button></section>
   <section class="reto"><h3 data-t="re60"></h3><p id="rd60"></p><button id="rd60B" type="button" class="losa rojo ancha" data-t="reEmpieza"></button></section>
   <form method="dialog" class="fila"><button class="losa baja" data-t="cerrar"></button></form></div></dialog>
+<dialog id="dClub"><div class="cuerpo"><h2 data-t="club"></h2>
+  <div id="clTabs" class="opciones" role="group"></div><div id="clCuerpo"></div><p id="clError" class="error" role="alert"></p>
+  <form method="dialog" class="fila"><button class="losa baja" data-t="cerrar"></button></form></div></dialog>
+<dialog id="dApodo"><form method="dialog"><h2 data-t="clApodo"></h2><strong id="apTexto" aria-live="polite"></strong><div id="apRuedas"></div><button id="apAzar" type="button" class="losa baja" data-t="clAzar"></button><h3 data-t="clCara"></h3><div id="apCaras" role="group"></div>
+  <div class="fila"><button class="losa rojo" data-t="clListo"></button></div></form></dialog>
 <dialog id="dFinReto"><form method="dialog"><h2 id="rfTitulo"></h2><strong id="rfCifra"></strong><p id="rfTexto"></p><button id="rfReta" type="button" class="losa oro ancha"></button><div class="fila"><button id="rfOtra" value="otra" class="losa rojo" data-t="reOtra"></button><button value="menu" class="losa baja" data-t="reMenu"></button></div></form></dialog>
 <dialog id="dAventura"><form method="dialog" onsubmit="return false"><h2 data-t="avTitulo"></h2><div id="avCuerpo"></div>
   <button id="avDeja" type="button" class="enlace" data-t="avDeja"></button>
@@ -230,8 +235,12 @@
 <script src="js/claude.js"></script>
 <script src="js/textos.js"></script>
 <script src="js/textos2.js"></script>
+<script src="js/textos3.js"></script>
+<script src="js/apodos.js"></script>
+<script src="js/progreso.js"></script>
 <script src="js/tienda.js"></script>
 <script src="js/modos.js"></script>
+<script src="js/club.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

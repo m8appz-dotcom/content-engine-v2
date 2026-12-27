@@ -31,7 +31,7 @@
     if (!/^https:\/\/|^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(r.url || '')) return false; D.recibos.push(r.id); guarda(); location.href = r.url; return true;
   }
   window.Tienda = {
-    inicia, canjea, recoge, compra, lee, tiene: (s) => mias.has(s), codigo: (s) => mias.get(s) || '', get pendientes() { return D.recibos.slice(); }, get activa() { return S.activa; }, artifact,
+    inicia, canjea, recoge, compra, lee, tiene: (s) => mias.has(s), codigo: (s) => mias.get(s) || '', codigos: () => [...new Set(mias.values())], get pendientes() { return D.recibos.slice(); }, get activa() { return S.activa; }, artifact,
     enlace: (s) => (!S.activa && /^https:\/\//.test(Catalogo.tienda) && !Catalogo.tienda.startsWith(location.origin) ? Catalogo.tienda.replace(/\/*$/, '/') + '?tienda=' + s : ''),
     probada: (s) => !!(D.pruebas || {})[s], prueba(s) { (D.pruebas = D.pruebas || {})[s] = 1; guarda(); },
     precio: (a, idioma) => { const n = Catalogo.articulo(a).precio / 100; try { return new Intl.NumberFormat(idioma, { style: 'currency', currency: Catalogo.moneda.toUpperCase(), currencyDisplay: 'narrowSymbol' }).format(n); } catch (e) { return n.toFixed(2) + ' ' + Catalogo.moneda.toUpperCase(); } },

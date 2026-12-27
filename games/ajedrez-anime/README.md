@@ -46,7 +46,7 @@ Controles: tocar o arrastrar; con teclado, flechas e Intro. Un toque salta el du
 
 `server/servidor.js` sirve el juego y releva las partidas por WebSocket en `/ws`. Cualquier alojamiento que mantenga un proceso de Node abierto sirve; el puerto se toma de `PORT`. Para usar un servidor de partidas en otro dominio, abre el juego con `?servidor=wss://ejemplo.com/ws`.
 
-El servidor guarda las mesas solo en memoria. Cada navegador valida las jugadas del rival con el motor, así que una jugada ilegal no se acepta. No hay cuentas ni protección contra quien consulta un motor externo. Cada jugador lleva su propio reloj y el rival lo contrasta con el suyo, con 6 segundos de margen.
+El servidor guarda las mesas solo en memoria. Cada navegador valida las jugadas del rival con el motor, así que una jugada ilegal no se acepta. No hay protección contra quien consulta un motor externo. Cada jugador lleva su propio reloj y el rival lo contrasta con el suyo, con 6 segundos de margen.
 
 Dentro de un artifact de Claude el juego usa la capacidad `room` en lugar de este servidor: todas las mesas comparten la sala común de la página y se separan por su código. Solo se conectan las personas con sesión iniciada que la plataforma admite (tu organización o invitados), no quien llega por un enlace público.
 
@@ -59,6 +59,17 @@ Ya está publicado en <https://chess.m8apps.com/>. La clave privada de licencias
 - `nube/trabajador.mjs` sirve los archivos, la tienda y el relevo en línea; cada mesa es un Durable Object.
 - `npm run web` genera `nube/sitio/` (los archivos públicos) y `nube/chess-m8.html`, el juego completo en un solo archivo que se abre con doble clic. En ese archivo no hay modo en línea ni compras.
 - El audio no está en el repositorio: copia los MP3 en `audio/` antes de subir, o la web saldrá sin sonido.
+
+## Club: cuentas, liga y clanes
+
+Solo existe en la web o en tu servidor, no en el artifact ni en el archivo suelto. Todo pasa por `POST /api/club` (`server/club.js`), con D1 en Cloudflare y SQLite en el servidor propio (Node 22.13 o superior; se guarda en `.datos/`, `CLUB=0` lo apaga).
+
+- **Cuenta anónima**: se crea al pulsar «Entrar al club». Es una clave al azar que hace de llave y de código para otro móvil; el servidor solo guarda su huella. Si se pierde la clave no hay forma de recuperar la cuenta.
+- **Sin texto libre**: apodos y nombres de clan salen de `js/apodos.js` y los mensajes son frases fijas. Añade palabras solo al final de cada lista, porque se guardan por su posición.
+- **Progreso**: se junta entre móviles quedándose con lo mejor de cada uno (`js/progreso.js`).
+- **Liga**: grupos de 30, de lunes a domingo (hora universal). Los puntos los comunica el propio juego, así que se pueden falsear: por eso hay un tope de 400 al día y ningún premio con valor.
+- **Clanes**: 30 personas como máximo y solo con invitación. Quitar a alguien cambia el código.
+- **Limpieza**: las ligas viejas y las cuentas sin usar en 550 días se borran solas. No se guardan direcciones IP.
 
 ## Tienda de skins
 

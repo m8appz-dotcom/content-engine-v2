@@ -6,14 +6,21 @@ const http = require('http'), fs = require('fs'), path = require('path'), crypto
 const RAIZ = path.resolve(__dirname, '..'), PUERTO = +(process.argv[2] || process.env.PORT || 8080);
 const TIPO = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.mp3': 'audio/mpeg', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp' };
 const PUBLICO = /^(index\.html|estilo\.css|js\/(lib\/)?[\w-]+\.js|personajes\/\w+\/[\w-]+\.js|audio\/[\w-]+\.mp3)$/;       // solo se sirve el juego
-const { MAX, SALA, cabida, sanea } = require('./relevo.js');
+const { MAX, SALA, cabida, sanea } = require('./relevo.js'), { CABECERAS } = require('./tienda.js');
 
 if (!process.loadEnvFile) { console.error('Hace falta Node 22 o superior; este es ' + process.version + '.'); process.exit(1); }
 try { process.loadEnvFile(path.join(RAIZ, '.env')); } catch (e) { if (e.code !== 'ENOENT') throw e; /* sin .env: valen las variables del sistema */ }
-const tienda = require('./tienda.js').crea(process.env);
+const tienda = require('./tienda.js').crea(process.env), { crea, MAX_CUERPO } = require('./club.js'), base = process.env.CLUB === '0' ? null : require('./base.js').abre(process.env.CLUB_BASE || path.join(RAIZ, '.datos/club.sqlite')), club = crea(base);
+if (!base) console.warn('Club cerrado: hace falta Node 22.13 o superior (o has puesto CLUB=0).');
+function atiendeClub(q, r) {
+  const cuerpo = () => new Promise((si, no) => { const L = []; let n = 0; q.on('data', (d) => { n += d.length; if (n > MAX_CUERPO) { no(new Error('largo')); q.destroy(); } else L.push(d); }).on('end', () => si(Buffer.concat(L).toString('utf8'))).on('error', no); });
+  const ip = process.env.TRAS_PROXY === '1' ? String(q.headers['x-forwarded-for'] || '').split(',').pop().trim() : q.socket.remoteAddress;
+  club.responde({ metodo: q.method, tipo: q.headers['content-type'], ip, llave: q.headers.authorization, cuerpo }).then(([st, j]) => { if (!r.headersSent && !r.destroyed) r.writeHead(st, CABECERAS).end(JSON.stringify(j)); });
+}
 
 const srv = http.createServer((q, r) => {
   let u; try { u = new URL(q.url, 'http://x'); } catch (e) { r.writeHead(400).end(); return; }
+  if (u.pathname === '/api/club') { atiendeClub(q, r); return; }
   if (u.pathname.startsWith('/api/')) { tienda.atiende(q, r, u); return; }
   let p; try { p = decodeURIComponent(u.pathname).replace(/^\/+/, '') || 'index.html'; } catch (e) { r.writeHead(400).end(); return; }
   if (!/^(GET|HEAD)$/.test(q.method) || !PUBLICO.test(p)) { r.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('No encontrado'); return; }

@@ -13,7 +13,7 @@
   const azar = (s) => { let x = (Math.imul(s ^ 0x5bd1e995, 0x27d4eb2d) >>> 0) || 1; return () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; };
   function baraja(L, s) { const a = L.slice(), r = azar(s); for (let i = a.length - 1; i > 0; i--) { const k = floor(r() * (i + 1)); [a[i], a[k]] = [a[k], a[i]]; } return a; }
   const delDia = (d) => baraja(MISIONES, d * 31 + 5).slice(0, 3).map(([id, n]) => ({ id, n, v: 0 }));
-  const vacio = () => ({ mes: 0, pts: 0, tope: 0, dia: 0, mis: [], racha: 0, mejor: 0, ult: 0, marco: -1, efecto: '', pasadas: [] });
+  const vacio = () => ({ mes: 0, pts: 0, tope: 0, dia: 0, mis: [], racha: 0, mejor: 0, ult: 0, marco: -1, efecto: '', pasadas: [], total: 0 });
   function limpia(e) { const v = vacio(); if (e && typeof e === 'object') for (const k in v) if (typeof e[k] === typeof v[k] && Array.isArray(e[k]) === Array.isArray(v[k])) v[k] = e[k]; v.pts = max(0, +v.pts || 0); v.tope = min(RANGOS.length - 1, max(0, v.tope | 0)); return v; }
   const rango = (p) => { let r = 0; for (let i = 0; i < RANGOS.length; i++) if (p >= RANGOS[i][1]) r = i; return r; };
   // Pone el estado al día: misiones nuevas cada día y temporada nueva cada mes.
@@ -22,7 +22,7 @@
     if (e.dia !== h) { e.dia = h; e.mis = delDia(h); } if (e.racha && h - e.ult > 2) e.racha = 0; return e;                 // faltar un solo día no rompe la racha
   }
   // Suma puntos; devuelve los rangos nuevos que se alcanzan.
-  function suma(e, p) { const a = rango(e.pts); e.pts += p; const b = rango(e.pts), N = []; for (let r = a + 1; r <= b; r++) N.push({ que: 'rango', r, nuevo: r > e.tope }); e.tope = max(e.tope, b); return N; }
+  function suma(e, p) { const a = rango(e.pts); e.pts += p; e.total += p; const b = rango(e.pts), N = []; for (let r = a + 1; r <= b; r++) N.push({ que: 'rango', r, nuevo: r > e.tope }); e.tope = max(e.tope, b); return N; }
   // Algo ha pasado: avanza las misiones. Devuelve novedades para enseñar.
   function pasa(e, id, n, d) {
     abre(e, d); const N = []; let k = false;

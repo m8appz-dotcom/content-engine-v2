@@ -22,7 +22,7 @@
     function cuenta(N) {
       for (const x of N) {
         if (x.que === 'mision') K.noticia(T('nvMision', x.p), textoM(x.id)); else if (x.que === 'todas') K.noticia(T('teMisiones'), T('nvTodas', x.p)); else if (x.que === 'rango') { K.noticia(T('nvRango'), nombreR(x.r)); if (x.nuevo) { te.marco = x.r; K.alCambiar(); } } else if (x.que === 'racha' && x.n % 5 === 0) K.noticia(T('temporada'), T('nvRacha', x.n));
-      } K.guarda(); pintaMenu();
+      } K.guarda(); pintaMenu(); K.alSumar();
     }
     const suceso = (id, n) => cuenta(Temporada.pasa(te, id, n || 1, hoy())), suma = (p) => { Temporada.abre(te, hoy()); cuenta(Temporada.suma(te, p)); };
     const textoM = (id) => T('mi_' + id, (Temporada.MISIONES.find((m) => m[0] === id) || [0, 1])[1]);

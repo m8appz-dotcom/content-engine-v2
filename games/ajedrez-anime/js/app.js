@@ -8,7 +8,7 @@
 
   // ---- Memoria del dispositivo ----
   const M = (() => { try { return JSON.parse(localStorage.getItem(CLAVE)) || {}; } catch (e) { return {}; } })();
-  const aj = Object.assign({ idioma: /^es/i.test(navigator.language || 'es') ? 'es' : 'en', duelos: calma ? 1 : 2, mus: 60, fx: 90, mudo: false, medallas: false, calma, gira: true, nivel: 1, bando: 'w', reloj: 0, nombre: '', visible: true, modelo: 'claude-opus-5-6', voces: true, vibra: true, vista: 'auto', escena: 'auto', tema: 'marmol', formato: 'v', largo: 'corto', relojL: 0, reac: true, rival: 'ia', skin: '', riv: 'N', va: '', vaD: '', vaL: '' }, M.ajustes || {});
+  const aj = Object.assign({ idioma: /^es/i.test(navigator.language || 'es') ? 'es' : 'en', duelos: calma ? 1 : 2, mus: 60, fx: 90, mudo: false, medallas: false, calma, gira: true, nivel: 1, bando: 'w', reloj: 0, visible: true, modelo: 'claude-opus-5-6', voces: true, vibra: true, vista: 'auto', escena: 'auto', tema: 'marmol', formato: 'v', largo: 'corto', relojL: 0, reac: true, rival: 'ia', skin: '', riv: 'N', va: '', vaD: '', vaL: '' }, M.ajustes || {});
   if (!Catalogo.lista.includes(aj.skin)) aj.skin = ''; delete aj.emblemas; aj.modelo = Claude.modelo(aj.modelo).id; M.est = Logros.limpia(M.est); for (const k of ['logros', 'vR']) if (!M[k] || typeof M[k] !== 'object') M[k] = {}; if (!Array.isArray(M.partidas)) M.partidas = [];
   const guarda = () => { M.ajustes = aj; try { localStorage.setItem(CLAVE, JSON.stringify(M)); } catch (e) { /* sin almacenamiento */ } };
   const T = (k, ...a) => (TEXTOS[aj.idioma][k] || TEXTOS.es[k] || k).replace(/\{(\d)\}/g, (_, i) => a[i]);
@@ -44,6 +44,7 @@
     copiaPgn: (g) => { g.rect(8, 8, 12, 12); g.moveTo(5, 16); g.lineTo(4, 16); g.lineTo(4, 4); g.lineTo(16, 4); g.lineTo(16, 5); }, salir: (g) => { g.moveTo(6, 6); g.lineTo(18, 18); g.moveTo(18, 6); g.lineTo(6, 18); },
     retos: (g) => { g.moveTo(13.5, 3); g.lineTo(5, 13.5); g.lineTo(11.5, 13.5); g.lineTo(10.5, 21); g.lineTo(19, 10.5); g.lineTo(12.5, 10.5); g.closePath(); },
     aventura: (g) => { g.moveTo(6, 21); g.lineTo(6, 9); g.lineTo(4.5, 9); g.lineTo(4.5, 4); g.lineTo(8, 4); g.lineTo(8, 6); g.lineTo(10.3, 6); g.lineTo(10.3, 4); g.lineTo(13.7, 4); g.lineTo(13.7, 6); g.lineTo(16, 6); g.lineTo(16, 4); g.lineTo(19.5, 4); g.lineTo(19.5, 9); g.lineTo(18, 9); g.lineTo(18, 21); g.closePath(); g.moveTo(10, 21); g.lineTo(10, 16); g.arc(12, 16, 2, Math.PI, 0); g.lineTo(14, 21); },
+    club: (g) => { g.moveTo(5, 3); g.lineTo(19, 3); g.lineTo(19, 15.5); g.lineTo(12, 21); g.lineTo(5, 15.5); g.closePath(); g.moveTo(8.5, 11); g.lineTo(12, 7.5); g.lineTo(15.5, 11); },
     vida: (g) => { g.moveTo(12, 20); g.bezierCurveTo(2, 13, 4, 4.5, 9, 5); g.quadraticCurveTo(11.4, 5.4, 12, 8); g.quadraticCurveTo(12.6, 5.4, 15, 5); g.bezierCurveTo(20, 4.5, 22, 13, 12, 20); },
     pod1: (g) => { g.ellipse(7, 12, 3.2, 7.5, 0, 0, 7); g.moveTo(20.2, 12); g.ellipse(17, 12, 3.2, 7.5, 0, 0, 7); g.moveTo(9, 12); g.lineTo(15, 12); }, pod2: (g) => IC.retos(g),
     pod3: (g) => { g.moveTo(12, 3); g.lineTo(12, 13); g.moveTo(7.5, 8.8); g.lineTo(12, 13.3); g.lineTo(16.5, 8.8); g.moveTo(4, 15); g.lineTo(4, 20); g.lineTo(20, 20); g.lineTo(20, 15); }, pod4: (g) => { g.moveTo(6, 12); g.lineTo(12, 6); g.lineTo(18, 12); g.moveTo(6, 19); g.lineTo(12, 13); g.lineTo(18, 19); },
@@ -54,7 +55,9 @@
 
   // ---- Rivales, poderes, retos, aventura y temporada (modos.js) ----
   const Mo = Modos({ $, T, aj, M, tab, guarda, clic: () => clic(), di: (s) => di(s), seg, espera, icono, emblema, abreD: (i) => abreD(i), pregunta: (...a) => pregunta(...a), nueva: (o) => nueva(o), alMenu: () => alMenu(), juega: (m) => juega(m), mueveYo: () => mueveYo(), mide: () => { if (pantalla === 'juego') mide(); }, globo: (...a) => globo(...a), P: () => P,
-    noticia: (t, s) => { cola.push([t, s]); brinda(); }, ajustaGuia: () => ajustaGuia(), web: () => ENLACE0() || Catalogo.tienda, textoAMano: (s) => { $('xTexto').value = s; abreD('dTexto'); $('xTexto').select(); }, alCambiar: () => { delete caras.w; delete caras.b; tab.ponTema(aj.tema, seg()); pintaTemas(); if (P) pintaHud(); } });
+    noticia: (t, s) => { cola.push([t, s]); brinda(); }, ajustaGuia: () => ajustaGuia(), web: () => ENLACE0() || Catalogo.tienda, textoAMano: (s) => { $('xTexto').value = s; abreD('dTexto'); $('xTexto').select(); }, alCambiar: () => { delete caras.w; delete caras.b; tab.ponTema(aj.tema, seg()); pintaTemas(); if (P) pintaHud(); }, alSumar: () => { if (Cl) Cl.toca(); } });
+  // Al juntar el progreso de otro móvil: refresca premios, menú y, si llegaron compras, las skins.
+  const Cl = Club({ $, T, aj, M, guarda, mide: () => mide(), clic: () => clic(), abreD: (i) => abreD(i), pregunta: (...a) => pregunta(...a), noticia: (t, s) => { cola.push([t, s]); brinda(); }, icono, emblema, comparte: (...a) => Mo.comparte(...a), colorR: Mo.colorR, seg, alVolver: (skins) => { delete caras.w; delete caras.b; if (skins && pantalla === 'inicio') pon(mia(), null); Mo.pintaMenu(); celebra(); } });
   const ENLACE0 = () => (window.claude ? '' : ENLACE());
 
   // ---- Textos ----
@@ -92,7 +95,7 @@
   function pintaNiveles() { [...$('oNivel').children].forEach((b) => b.querySelector('canvas').replaceWith(Vinetas.pieza(rivalB(), b.value))); }
   function pintaTemas() { opciones('oTema', Mo.temas().map((n) => [n, T('t_' + n)]), 'tema', (v) => tab.ponTema(v, seg()), (v) => Temas.muestra(v)); }
   // Ningún botón corta su texto: si algo no cabe, encoge todo su grupo a la vez; si aún así queda pequeño, las viñetas pasan a dos columnas.
-  const GRUPOS = '.opciones,#tRemate,.acciones,#vRemates,#vBando,#reacciones,.redes,.fila,#coronas,#oPartidas li,dialog h2,#sCrear,#sCopia,#sCancela,#poderes,.reto,#lCrear,#aLecciones,#lEntrar>.losa', medida = document.createRange();
+  const GRUPOS = '.opciones,.frases,.rueda,#tRemate,.acciones,#vRemates,#vBando,#reacciones,.redes,.fila,#coronas,#oPartidas li,dialog h2,#sCrear,#sCopia,#sCancela,#poderes,.reto,#lCrear,#aLecciones,#lEntrar>.losa', medida = document.createRange();
   function sobra(b) { medida.selectNodeContents(b.querySelector(':scope>span') || b); const c = getComputedStyle(b), h = b.parentElement.matches('.opciones:not(.vin)') ? b.parentElement.clientWidth : b.clientWidth - (b.classList.contains('losa') ? min(30, parseFloat(c.paddingLeft) + parseFloat(c.paddingRight)) : b.tagName === 'H2' ? parseFloat(c.paddingLeft) + parseFloat(c.paddingRight) - 1 : 0); return h > 0 ? medida.getBoundingClientRect().width / h : 1; }
   function cabe() {
     for (const f of document.querySelectorAll(GRUPOS)) {
@@ -403,11 +406,12 @@
     const riv = P && P.modo === 'ia' && P.riv && b !== P.color ? P.riv : 'K', mio = P && P.color === b, r = mio ? Mo.te.marco : P && P.mesa && P.mesa.rival && P.color && Number.isInteger(P.mesa.rival.p.mr) ? P.mesa.rival.p.mr : -1, k = riv + r; if (caras[b] && caras[b].k === k) return caras[b];
     const c = Vinetas.medallon(b, riv); if (!c) return c; if (Temporada.RANGOS[r]) { const g = c.getContext('2d'); g.lineWidth = 9; g.strokeStyle = Mo.colorR(r); g.beginPath(); g.arc(48, 48, 43, 0, 7); g.stroke(); g.fillStyle = '#fff'; for (let i = 0; i <= r; i++) { const a = Math.PI / 2 + (i - r / 2) * 0.3; g.beginPath(); g.arc(48 + 43 * Math.cos(a), 48 + 43 * Math.sin(a), 3.4, 0, 7); g.fill(); } } c.k = k; return (caras[b] = c);
   }
+  const deMesa = (m, b) => { const n = m.nombreDe(b); return n ? Apodos.texto(n, aj.idioma) || T('jugador') : ''; };          // solo se enseñan apodos de la lista
   function nombreDe(b) {
     if (P.nombres) return P.nombres[b] || T(b === 'w' ? 'reinoW' : 'reinoB');
-    if (P.modo === 'ia') return P.color === b ? aj.nombre || T('jugador') : P.riv ? Mo.nombreRiv(P.riv) : `${T('maquina')} (${T('n' + P.nivel)})`;
-    if (P.modo === 'claude') return P.color === b ? aj.nombre || T('jugador') : `Claude (${P.real || Claude.modelo(P.modelo).nombre})`;
-    if (P.modo === 'linea') return P.mesa.nombreDe(b) || T('esperaRival'); return T(b === 'w' ? 'reinoW' : 'reinoB');
+    if (P.modo === 'ia') return P.color === b ? Cl.nombre() : P.riv ? Mo.nombreRiv(P.riv) : `${T('maquina')} (${T('n' + P.nivel)})`;
+    if (P.modo === 'claude') return P.color === b ? Cl.nombre() : `Claude (${P.real || Claude.modelo(P.modelo).nombre})`;
+    if (P.modo === 'linea') return deMesa(P.mesa, b) || T('esperaRival'); return T(b === 'w' ? 'reinoW' : 'reinoB');
   }
   function pintaHud() {
     if (!P || pantalla !== 'juego') return; const ab = tab.gira ? 'b' : 'w', turno = (rep ? rep.j : P.juego).t > 0 ? 'w' : 'b', hasta = rep ? rep.i : P.sans.length, puntos = { w: 0, b: 0 }, L = { w: [], b: [] };
@@ -640,21 +644,21 @@
   let vest = null; const cierraVest = () => { if (vest) { vest.cierra(); vest = null; } };
   function listaMesas(L, n) {
     const ul = $('lMesas'); if (!L.length) { const li = document.createElement('li'); li.className = 'nada'; li.textContent = T(n == null ? 'buscando' : 'ninguna'); ul.replaceChildren(li); return; }
-    ul.replaceChildren(...L.map((m) => { const li = document.createElement('li'), b = document.createElement('b'), x = document.createElement('button'); b.textContent = (m.nombre || T('jugador')) + ' · ' + m.codigo + (m.min ? ' · ' + T('min', m.min) : '') + (m.va ? ' · ' + Mo.variante(m.va) : ''); x.type = 'button'; x.className = 'losa baja'; x.textContent = T('entrar'); x.onclick = () => entraMesa({ codigo: m.codigo }); li.append(b, x); return li; }));
+    ul.replaceChildren(...L.map((m) => { const li = document.createElement('li'), b = document.createElement('b'), x = document.createElement('button'); b.textContent = (Apodos.texto(m.nombre, aj.idioma) || T('jugador')) + ' · ' + m.codigo + (m.min ? ' · ' + T('min', m.min) : '') + (m.va ? ' · ' + Mo.variante(m.va) : ''); x.type = 'button'; x.className = 'losa baja'; x.textContent = T('entrar'); x.onclick = () => entraMesa({ codigo: m.codigo }); li.append(b, x); return li; }));
   }
   const ABRE = {};                                             // qué hace Jugar con cada rival del menú
   ABRE.linea = async (invitado) => {
-    if (invitado) { $('lNombre').value = aj.nombre; return; } abreD('dLinea').then(() => { if (!P) cierraVest(); }); $('lNombre').value = aj.nombre; $('lVisible').checked = aj.visible; $('lError').textContent = ''; $('lCon').hidden = !Red.posible(); $('lSinRed').hidden = Red.posible(); if (!Red.posible()) return; listaMesas([]);
+    if (invitado) return; abreD('dLinea').then(() => { if (!P) cierraVest(); }); Cl.pintaYo(); $('lVisible').checked = aj.visible; $('lError').textContent = ''; $('lCon').hidden = !Red.posible(); $('lSinRed').hidden = Red.posible(); if (!Red.posible()) return; listaMesas([]);
     cierraVest(); const v = (vest = new Red.Vestibulo(listaMesas)); if (!(await v.abre()) && vest === v) { vest = null; $('lCon').hidden = true; $('lSinRed').hidden = false; }
   };
-  $('lCerrar').onclick = () => $('dLinea').close(); $('lNombre').onchange = () => { aj.nombre = Red.limpio($('lNombre').value, 20); guarda(); }; $('lVisible').onchange = (e) => { aj.visible = e.target.checked; guarda(); };
+  $('lCerrar').onclick = () => $('dLinea').close(); $('lVisible').onchange = (e) => { aj.visible = e.target.checked; guarda(); };
   $('lCrear').onclick = () => entraMesa({ codigo: Red.nuevoCodigo(), s: 0, min: aj.relojL, va: aj.vaL, c: aj.bando === 'x' ? (Math.random() < 0.5 ? 'w' : 'b') : aj.bando });
   $('lEntrar').onsubmit = (e) => { e.preventDefault(); const c = Red.codigo($('lCodigo').value); if (!c) { $('lError').textContent = T('codigoMal'); return; } entraMesa({ codigo: c }); };
   $('bMesa').onclick = () => { const m = M.mesa; if (m) entraMesa(m); };
   let entrando = false;
   async function entraMesa(o) {
-    if (entrando) return; entrando = true; $('lError').textContent = T('conectando'); aj.nombre = Red.limpio($('lNombre').value || aj.nombre, 20); guarda();
-    const m = new Red.Mesa(Object.assign({}, o, { nombre: aj.nombre || T('jugador') })); m.sk = mia() || ''; m.mr = Mo.te.marco; let ok = false; try { ok = await m.abre(); } catch (e) { console.error(e); } entrando = false;
+    if (entrando) return; entrando = true; $('lError').textContent = T('conectando');
+    const m = new Red.Mesa(Object.assign({}, o, { nombre: aj.apodo })); m.sk = mia() || ''; m.mr = Mo.te.marco; let ok = false; try { ok = await m.abre(); } catch (e) { console.error(e); } entrando = false;
     if (!ok) { $('lError').textContent = T('sinMesa'); if (!$('dLinea').open) { $('dLinea').showModal(); } return; }
     $('lError').textContent = ''; if ($('dLinea').open) $('dLinea').close(); let cae = false; m.alCambio = () => { if (!m.enlace) cae = true; else if (cae) { cae = false; if (P) P.volvio = Date.now(); } alMesa(); }; m.eco = () => { if (P && P.mesa === m) salva(); };
     nueva({ modo: 'linea', mesa: m, color: m.color(), ucis: m.U.slice(), volvio: Date.now() });
@@ -662,7 +666,7 @@
   let ofertaVista = '';
   function alMesa() {
     if (!P || P.modo !== 'linea') return; const m = P.mesa; if (P.color !== m.color() && !P.ucis.length) { P.color = m.color(); tab.gira = P.color === 'b'; tab.fondo = null; } vistePartida();
-    if (m.rival) { const n = m.nombreDe(otro(P.color)); if (n) P.rival = n; }
+    if (m.rival) { const n = deMesa(m, otro(P.color)); if (n) P.rival = n; }
     const solo = m.s >= 0 && !m.rival && !P.ucis.length && !P.fin; $('esperaMesa').hidden = !solo; $('codigoMesa').textContent = m.codigo; $('bInvita').hidden = !!window.claude || !ENLACE(); $('notaMesa').hidden = !(m.T && m.T.tipo === 'sala');
     if (solo && aj.visible) { if (!vest) { const v = (vest = new Red.Vestibulo(() => {})); v.abre({ v: 1, m: m.codigo, n: m.nombre, c: m.c, min: m.min, va: m.va }); } else vest.anuncia(m.codigo, m.nombre, m.c, m.min, m.va); } else if (vest) cierraVest();
     if (!P.saludo && m.rival) { P.saludo = true; if (!P.ucis.length) { Sonido.toca('gong', { v: 0.7 }); } }
@@ -750,7 +754,8 @@
   $('kCopia').onclick = async () => { const c = $('kCodigo'); try { await navigator.clipboard.writeText(c.value); } catch (e) { c.focus(); c.select(); try { document.execCommand('copy'); } catch (x) { /* queda seleccionado */ } } $('kCopia').textContent = T('copiado'); setTimeout(() => { $('kCopia').textContent = T('kCopia'); }, 1600); };
   // Al volver de Stripe (?recibo=) o al entrar por un enlace (?tienda=), y repaso de pagos que quedaron a medias.
   async function vuelveDeCompra() {
-    const q = new URLSearchParams(location.search), id = q.get('recibo'), s = q.get('tienda'), me = Red.codigo(q.get('mesa')), re = /^(\d{1,6})\.(\d{1,2})$/.exec(q.get('reto') || ''); if (id || s || me || re) try { history.replaceState(null, '', location.pathname); } catch (e) { /* marco cerrado */ }
+    const q = new URLSearchParams(location.search), id = q.get('recibo'), s = q.get('tienda'), me = Red.codigo(q.get('mesa')), re = /^(\d{1,6})\.(\d{1,2})$/.exec(q.get('reto') || ''), cl = /^[0-9A-Z]{6}$/i.test(q.get('clan') || '') ? q.get('clan').toUpperCase() : ''; if (id || s || me || re || cl) try { history.replaceState(null, '', location.pathname); } catch (e) { /* marco cerrado */ }
+    if (cl) { Cl.abre(cl); return; }
     if (me) { await ABRE.linea(true); entraMesa({ codigo: me }); return; } if (re && +re[1]) { Mo.empieza('60', +re[1], +re[2]); return; }
     if (!Tienda.activa && !id) { if (s) await abreTienda(s); return; }
     for (const r of [...new Set([...(id ? [id] : []), ...Tienda.pendientes])]) { let x = await Tienda.recoge(r); for (let i = 0; r === id && i < 8 && x.estado === 'abierto'; i++) { await new Promise((si) => setTimeout(si, 1500)); x = await Tienda.recoge(r); } if (x.estado === 'pagado') { ts = x.skins.length === 1 ? x.skins[0] : ts; abiertas(x.skins); await abreTienda(ts); dialogoCodigo(T('kPagado', x.skins.map(nombreS).join(', '))); return; } if (r === id) { await abreTienda(s); dialogoCodigo(T(x.estado === 'devuelto' ? 'kDevuelto' : x.estado === 'pendiente' || x.estado === 'abierto' ? 'kPendiente' : 'kRed')); return; } }
@@ -775,11 +780,11 @@
   async function inicia(d) {
     try { await carga(); } catch (e) { console.error(e); $('cargando').querySelector('b').textContent = 'No se pudieron cargar los personajes. Recarga la página.'; return; }
     const mias = Tienda.inicia(); await Promise.race([mias, espera(2)]);
-    if (d && d.partida && !M.partida) M.partida = d.partida; ve('inicio'); mias.then(() => { if (pantalla === 'inicio') pon(mia(), null); return vuelveDeCompra(); }).catch((e) => console.error(e)); requestAnimationFrame(cuadro); if (d && d.partida && d.jugando) continua(d.partida); cargaResto();
+    if (d && d.partida && !M.partida) M.partida = d.partida; ve('inicio'); mias.then(() => { if (pantalla === 'inicio') pon(mia(), null); return vuelveDeCompra(); }).then(() => Cl.inicia()).catch((e) => console.error(e)); requestAnimationFrame(cuadro); if (d && d.partida && d.jugando) continua(d.partida); cargaResto();
   }
   if (hot && hot.snapshot) try { hot.snapshot(() => ({ partida: M.partida || null, jugando: !!(P && /^(ia|claude|local)$/.test(P.modo) && !P.fin) })); } catch (e) { /* opcional */ }
   if (hot && hot.ready) hot.ready(inicia); else inicia(hot && hot.data);
 
   // Acceso para pruebas automáticas.
-  window.JuegoApp = { get P() { return P; }, get cine() { return cine; }, get ocupado() { return ocupado; }, get pantalla() { return pantalla; }, get listo() { return listoTodo; }, tab, aj, nueva, abreTienda, pon, mia, juega, acaba, entraMesa, alMenu, vitrina, repasa, irA, leccion, ofrece, pista, M, get rep() { return rep; }, get baseLista() { return baseLista; }, restante: (b) => restante(b), esperaRival: (x) => { ESPERA_RIVAL = x; }, salta, Mo, calidad: () => [FX.hz, FXq, dtMedio] };
+  window.JuegoApp = { get P() { return P; }, get cine() { return cine; }, get ocupado() { return ocupado; }, get pantalla() { return pantalla; }, get listo() { return listoTodo; }, tab, aj, nueva, abreTienda, pon, mia, juega, acaba, entraMesa, alMenu, vitrina, repasa, irA, leccion, ofrece, pista, M, get rep() { return rep; }, get baseLista() { return baseLista; }, restante: (b) => restante(b), esperaRival: (x) => { ESPERA_RIVAL = x; }, salta, Mo, Cl, calidad: () => [FX.hz, FXq, dtMedio] };
 })();
