@@ -90,7 +90,7 @@
   }
 
   // ---- Grabación ----
-  const guion = (d) => { const s = document.createElement('script'); s.src = d; return new Promise((ok, mal) => { s.onload = ok; s.onerror = () => mal(new Error('sin ' + d)); document.head.append(s); }); };
+  const guion = (d) => { const s = document.createElement('script'); s.src = Ruta(d); return new Promise((ok, mal) => { s.onload = ok; s.onerror = () => mal(new Error('sin ' + d)); document.head.append(s); }); };
   const respira = () => new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = () => r(); c.port2.postMessage(0); });
   async function elige(L, C) { for (const x of L) try { const r = await C.isConfigSupported(x); if (r.supported) return x; } catch (e) { /* el siguiente */ } return null; }
   // Qué puede hacer este navegador: { modo: 'rapido' | 'directo', video, audio } o null.

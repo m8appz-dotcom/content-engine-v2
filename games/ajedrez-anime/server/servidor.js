@@ -6,7 +6,7 @@ const http = require('http'), fs = require('fs'), path = require('path'), crypto
 const RAIZ = path.resolve(__dirname, '..'), PUERTO = +(process.argv[2] || process.env.PORT || 8080);
 const TIPO = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.mp3': 'audio/mpeg', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp' };
 const PUBLICO = /^(index\.html|estilo\.css|js\/(lib\/)?[\w-]+\.js|personajes\/\w+\/[\w-]+\.js|audio\/[\w-]+\.mp3)$/;       // solo se sirve el juego
-const MAX = { mensaje: 6144, estado: 4096, porSala: 24, salas: 2000, clientes: 5000, porSegundo: 30 };
+const { MAX, SALA, cabida, sanea } = require('./relevo.js');
 
 if (!process.loadEnvFile) { console.error('Hace falta Node 22 o superior; este es ' + process.version + '.'); process.exit(1); }
 try { process.loadEnvFile(path.join(RAIZ, '.env')); } catch (e) { if (e.code !== 'ENOENT') throw e; /* sin .env: valen las variables del sistema */ }
@@ -39,19 +39,13 @@ function reparte(S) {
   if (S.reloj) return;
   S.reloj = setTimeout(() => { S.reloj = null; const pares = [...S.m.values()].map((c) => ({ id: c.id, p: c.estado })); for (const c of S.m.values()) if (c.s.writableLength < 1 << 20) c.s.write(trama(1, JSON.stringify({ yo: c.id, pares }))); }, 25);
 }
-// Solo pasan valores simples con claves cortas; el cliente valida además cada jugada con el motor.
-function sanea(p) {
-  const r = {}; if (!p || typeof p !== 'object' || Array.isArray(p)) return null;
-  for (const k of Object.keys(p).slice(0, 24)) { if (!/^[a-z][a-z0-9]{0,11}$/i.test(k) || k === 'constructor') continue; const v = p[k]; if (v === null || typeof v === 'boolean' || (typeof v === 'number' && isFinite(v)) || (typeof v === 'string' && v.length <= 1024)) r[k] = v; }
-  return Buffer.byteLength(JSON.stringify(r)) <= MAX.estado ? r : null;
-}
 srv.on('upgrade', (q, s, cab) => {
   const fuera = (c) => { s.end(`HTTP/1.1 ${c}\r\nConnection: close\r\n\r\n`); };
   let u; try { u = new URL(q.url, 'http://x'); } catch (e) { return fuera('400 Bad Request'); }
   const nombre = u.searchParams.get('sala') || '', llave = q.headers['sec-websocket-key'];
-  if (u.pathname !== '/ws' || !/^[a-z0-9][a-z0-9_.-]{0,47}$/.test(nombre) || !llave || String(q.headers.upgrade).toLowerCase() !== 'websocket') return fuera('400 Bad Request');
+  if (u.pathname !== '/ws' || !SALA.test(nombre) || !llave || String(q.headers.upgrade).toLowerCase() !== 'websocket') return fuera('400 Bad Request');
   let S = salas.get(nombre);
-  if (total >= MAX.clientes || (!S && salas.size >= MAX.salas) || (S && S.m.size >= MAX.porSala)) return fuera('503 Service Unavailable');
+  if (total >= MAX.clientes || (!S && salas.size >= MAX.salas) || (S && S.m.size >= cabida(nombre))) return fuera('503 Service Unavailable');
   if (!S) salas.set(nombre, (S = { m: new Map(), reloj: null }));
   s.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + crypto.createHash('sha1').update(llave + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64') + '\r\n\r\n');
   s.setNoDelay(true); s.setTimeout(0);

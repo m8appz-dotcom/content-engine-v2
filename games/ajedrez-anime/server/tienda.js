@@ -7,9 +7,13 @@
 const crypto = require('crypto'), Catalogo = require('../js/catalogo.js');
 const VERSION = '2026-12-16.endive', MARCA = 'chess-m8', SESION = /^cs_(test|live)_[A-Za-z0-9]{10,200}$/, b64 = (x) => Buffer.from(x).toString('base64url');
 
-function firma(privada, skins, recibo) {
+const CABECERAS = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' };
+
+// Con WebCrypto, que funciona igual en Node y en Cloudflare.
+async function firma(privada, skins, recibo) {
   const datos = b64(JSON.stringify({ v: 1, s: skins, r: crypto.createHash('sha256').update(recibo).digest('hex').slice(0, 16) }));
-  return `M8.${datos}.${crypto.sign('sha256', Buffer.from(datos), { key: privada, dsaEncoding: 'ieee-p1363' }).toString('base64url')}`;
+  const llave = await crypto.webcrypto.subtle.importKey('pkcs8', privada.export({ format: 'der', type: 'pkcs8' }), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  return `M8.${datos}.${b64(await crypto.webcrypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, llave, Buffer.from(datos)))}`;
 }
 
 function crea(env, op) {
@@ -34,21 +38,26 @@ function crea(env, op) {
     if (s.status === 'expired') return [200, { estado: 'caducado' }];
     if (s.payment_status !== 'paid' && s.payment_status !== 'no_payment_required') return [200, { estado: s.status === 'complete' ? 'pendiente' : 'abierto' }];
     const k = s.payment_intent && s.payment_intent.latest_charge; if (k && (k.refunded || k.disputed)) return [200, { estado: 'devuelto' }];
-    const skins = String(s.metadata.skins || '').split(',').filter((x) => Catalogo.lista.includes(x)); return skins.length ? [200, { estado: 'pagado', skins, codigo: firma(privada, skins, s.id) }] : [404, { error: 'recibo' }];
+    const skins = String(s.metadata.skins || '').split(',').filter((x) => Catalogo.lista.includes(x)); return skins.length ? [200, { estado: 'pagado', skins, codigo: await firma(privada, skins, s.id) }] : [404, { error: 'recibo' }];
   }
   const cupo = new Map(); let minuto = 0;
   const pasa = (ip) => { const m = Math.floor(Date.now() / 60000); if (m !== minuto) { minuto = m; cupo.clear(); } const n = (cupo.get(ip) || 0) + 1; cupo.set(ip, n); return n <= 120; };
-  const cuerpo = (q) => new Promise((si, no) => { let t = ''; q.setEncoding('utf8'); q.on('data', (d) => { t += d; if (t.length > 2048) { no(new Error('largo')); q.destroy(); } }).on('end', () => { try { si(JSON.parse(t) || {}); } catch (e) { si({}); } }).on('error', no); });
-  async function atiende(q, r, u) {
-    const da = (st, j) => { if (!r.headersSent) r.writeHead(st, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }).end(JSON.stringify(j)); };
+  // Una petición, sin depender del servidor que la reciba: p = { metodo, ruta, s, tipo, ip, cuerpo() }  ->  [estado, json]
+  async function responde(p) {
     try {
-      if (u.pathname === '/api/tienda' && q.method === 'GET') return da(200, { activa, clave: publica });
-      if (!activa) return da(503, { error: 'cerrada' }); if (!pasa(env.TRAS_PROXY === '1' ? String(q.headers['x-forwarded-for'] || '').split(',').pop().trim() : q.socket.remoteAddress)) return da(429, { error: 'cupo' });
-      if (u.pathname === '/api/comprar' && q.method === 'POST') { if (!/^application\/json/.test(q.headers['content-type'] || '')) return da(415, { error: 'tipo' }); return da(...await compra(await cuerpo(q))); }
-      if (u.pathname === '/api/recibo' && q.method === 'GET') return da(...await recibo(u.searchParams.get('s') || ''));
-      da(404, { error: 'ruta' });
-    } catch (e) { console.error('tienda:', e.message); da(502, { error: 'stripe' }); }
+      if (p.ruta === '/api/tienda' && p.metodo === 'GET') return [200, { activa, clave: publica }];
+      if (!activa) return [503, { error: 'cerrada' }]; if (!pasa(p.ip)) return [429, { error: 'cupo' }];
+      if (p.ruta === '/api/comprar' && p.metodo === 'POST') { if (!/^application\/json/.test(p.tipo || '')) return [415, { error: 'tipo' }]; let c; try { c = JSON.parse(await p.cuerpo()); } catch (e) { c = null; } return await compra(c && typeof c === 'object' ? c : {}); }
+      if (p.ruta === '/api/recibo' && p.metodo === 'GET') return await recibo(p.s || '');
+      return [404, { error: 'ruta' }];
+    } catch (e) { console.error('tienda:', e.message); return [502, { error: 'stripe' }]; }
   }
-  return { activa, clave: publica, atiende };
+  const cuerpo = (q) => new Promise((si, no) => { let t = ''; q.setEncoding('utf8'); q.on('data', (d) => { t += d; if (t.length > 2048) { no(new Error('largo')); q.destroy(); } }).on('end', () => si(t)).on('error', no); });
+  async function atiende(q, r, u) {
+    const ip = env.TRAS_PROXY === '1' ? String(q.headers['x-forwarded-for'] || '').split(',').pop().trim() : q.socket.remoteAddress;
+    const [st, j] = await responde({ metodo: q.method, ruta: u.pathname, s: u.searchParams.get('s'), tipo: q.headers['content-type'], ip, cuerpo: () => cuerpo(q) });
+    if (!r.headersSent) r.writeHead(st, CABECERAS).end(JSON.stringify(j));
+  }
+  return { activa, clave: publica, atiende, responde };
 }
-module.exports = { crea, firma };
+module.exports = { crea, firma, CABECERAS };

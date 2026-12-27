@@ -8,6 +8,9 @@
   "scripts": {
     "start": "node server/servidor.js",
     "clave": "node server/clave.js",
+    "web": "node nube/arma.js",
+    "sube": "node nube/sube.js",
+    "stripe": "npx --yes wrangler@4 secret put STRIPE_SECRET_KEY -c nube/wrangler.jsonc",
     "test": "node test/ajedrez.test.js && node test/claude.test.js && node test/extras.test.js && node test/red.test.js && node test/tienda.test.js"
   }
 }

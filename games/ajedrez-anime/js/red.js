@@ -46,6 +46,7 @@
       let ws = null, fn = null, ult = [], vivo = true, mio = Object.assign({}, estado), intento = 0, listo = false;
       const manda = () => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ p: mio })); };
       const T = { tipo: 'servidor', pon: (p) => { Object.assign(mio, p); manda(); }, pares: (f) => { fn = f; if (ult.length) f(ult); }, cierra: () => { vivo = false; if (ws) ws.close(); } };
+      const pulso = setInterval(() => { if (!vivo) clearInterval(pulso); else if (ws && ws.readyState === 1) ws.send('p'); }, 20000); if (pulso.unref) pulso.unref();       // señal de vida: el servidor echa a quien calla un minuto
       const abre = () => {
         ws = new WebSocket(base + '?sala=' + encodeURIComponent(nombre));
         ws.onopen = () => { intento = 0; manda(); if (T.alEnlace) T.alEnlace(true); if (!listo) { listo = true; ok(T); } };

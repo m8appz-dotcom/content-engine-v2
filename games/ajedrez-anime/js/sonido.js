@@ -24,11 +24,11 @@
     if (bufs[n] || !M[n]) return bufs[n];
     bufs[n] = 'cargando';
     try {
-      const r = await fetch(BASE + n + '.mp3');
+      const r = await fetch(Ruta(BASE + n + '.mp3'));
       if (!r.ok) throw new Error(r.status);
       bufs[n] = await ctx.decodeAudioData(await r.arrayBuffer());
     } catch (e) {
-      const a = new Audio(BASE + n + '.mp3'); a.preload = 'auto'; bufs[n] = { html: a };   // respaldo sin fetch
+      const a = new Audio(Ruta(BASE + n + '.mp3')); a.preload = 'auto'; bufs[n] = { html: a };   // respaldo sin fetch
     }
     return bufs[n];
   }
@@ -59,7 +59,7 @@
 
   function pista(n) {
     if (pistas[n]) return pistas[n];
-    const a = new Audio(BASE + n + '.mp3'); a.preload = 'auto';
+    const a = new Audio(Ruta(BASE + n + '.mp3')); a.preload = 'auto';
     return (pistas[n] = { a, v: 0, meta: 0, n });
   }
   let reloj = 0;
@@ -105,7 +105,7 @@
     arranca(); const C = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!C || !ctx) return null; const fm = 48000, o = new C(2, Math.ceil(dur * fm), fm), comp = o.createDynamicsCompressor(), sal = o.createGain(); comp.threshold.value = -12; comp.ratio.value = 5; comp.attack.value = 0.002; comp.release.value = 0.16; sal.gain.value = 0.68; sal.connect(comp); comp.connect(o.destination);
     const N = [...new Set(fx.map((f) => f[1]))]; for (const n of N) if (bufs[n] === 'cargando') bufs[n] = null; await Promise.all(N.map(carga));
     for (const [t, n, v, r, golpe] of fx) { const b = bufs[n], m = M[n]; if (!m || !b || !b.duration) continue; const s = o.createBufferSource(), g = o.createGain(); s.buffer = b; s.playbackRate.value = r; g.gain.value = v * m.g; s.connect(g); g.connect(sal); const en = golpe ? t - m.p / r : t; s.start(Math.max(0, en), en < 0 ? -en * r : 0); }
-    const duelos = musicas.filter((x) => x.n.startsWith('duelo')), B = {}; await Promise.all([...new Set(musicas.map((x) => x.n))].map(async (n) => { const r = await fetch(BASE + n + '.mp3'); if (r.ok) B[n] = await ctx.decodeAudioData(await r.arrayBuffer()); }));
+    const duelos = musicas.filter((x) => x.n.startsWith('duelo')), B = {}; await Promise.all([...new Set(musicas.map((x) => x.n))].map(async (n) => { const r = await fetch(Ruta(BASE + n + '.mp3')); if (r.ok) B[n] = await ctx.decodeAudioData(await r.arrayBuffer()); }));
     for (const x of musicas) {
       if (!B[x.n]) continue; const s = o.createBufferSource(), g = o.createGain(), fin = x.t + x.dur, q = x.cola || 0.3; s.buffer = B[x.n]; s.loop = !x.n.startsWith('duelo'); if (window.BUCLES[x.n]) { s.loopStart = 0.2; s.loopEnd = 0.2 + window.BUCLES[x.n]; } s.connect(g); g.connect(o.destination); const v = x.v * 0.42, G = g.gain; G.setValueAtTime(v, x.t);
       if (window.BUCLES[x.n]) for (const d of duelos) { G.setValueAtTime(v, Math.max(x.t, d.t - 0.12)); G.linearRampToValueAtTime(v * 0.06, d.t); G.setValueAtTime(v * 0.06, d.t + d.dur - 0.1); G.linearRampToValueAtTime(v, d.t + d.dur + 0.35); }

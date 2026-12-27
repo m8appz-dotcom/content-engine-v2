@@ -19,7 +19,7 @@ assert.strictEqual(R.califica(0, -300, true, 'a', 'b'), '??'); assert.strictEqua
 { const Te = require('../js/temas.js'), L8 = Array.isArray(Te.TEMAS) ? Te.TEMAS : Object.values(Te.TEMAS); assert.strictEqual(L8.length, 8); for (const x of L8) assert(Te.contraste(x.claro, x.oscuro) >= 3.4, JSON.stringify(x).slice(0, 80)); for (const id of Te.NOMBRES) for (const i of ['es', 'en']) assert(T[i]['t_' + id], id); for (const i of ['es', 'en']) assert(T[i].fMate.includes('Check M8') && T[i].sMate.includes('CHECK M8')); bien('los ocho temas tienen contraste y nombre, y el mate dice Check M8'); }
 (async () => {
   // Una carga de personaje que falla avisa a todos los que esperaban y se puede repetir.
-  const S = []; globalThis.document = { createElement: () => ({ remove() {} }), head: { appendChild: (x) => S.push(x) } }; require('../js/trazos.js');
+  const S = []; globalThis.document = { getElementById: () => null, createElement: () => ({ remove() {} }), head: { appendChild: (x) => S.push(x) } }; require('../js/ruta.js'); require('../js/trazos.js');
   const Tz = window.Trazos, dos = Promise.allSettled([Tz.carga('wK.front'), Tz.carga('wK.front')]); assert.strictEqual(S.length, 1); S[0].onerror();
   assert.deepStrictEqual((await dos).map((r) => r.status), ['rejected', 'rejected']); Tz.carga('wK.front').catch(() => {}); assert.strictEqual(S.length, 2); bien('una carga fallida se puede reintentar');
   console.log(n + '/' + n + ' pruebas de extras correctas');

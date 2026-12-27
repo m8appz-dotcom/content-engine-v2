@@ -39,16 +39,24 @@ El servidor guarda las mesas solo en memoria. Cada navegador valida las jugadas 
 
 Dentro de un artifact de Claude el juego usa la capacidad `room` en lugar de este servidor: todas las mesas comparten la sala común de la página y se separan por su código. Solo se conectan las personas con sesión iniciada que la plataforma admite (tu organización o invitados), no quien llega por un enlace público.
 
+## Subir la web
+
+`npm run sube` publica el juego en `chess.m8apps.com` con tu cuenta de Cloudflare (Node 22.19 o superior). La primera vez abre el navegador para entrar, crea la clave de licencias y pide la clave de Stripe, que va directa a Cloudflare. `npm run sube -- --prueba` comprueba todo sin subir nada, y `npm run stripe` cambia la clave de Stripe. El dominio y el nombre están en `nube/wrangler.jsonc`.
+
+- `nube/trabajador.mjs` sirve los archivos, la tienda y el relevo en línea; cada mesa es un Durable Object.
+- `npm run web` genera `nube/sitio/` (los archivos públicos) y `nube/chess-m8.html`, el juego completo en un solo archivo que se abre con doble clic. En ese archivo no hay modo en línea ni compras.
+- El audio no está en el repositorio: copia los MP3 en `audio/` antes de subir, o la web saldrá sin sonido.
+
 ## Tienda de skins
 
 Cuatro skins; cada una es un reparto completo con sus caras, su forma de moverse, su remate especial y su música (`js/reparto.js`, `js/estilos.js`). Nombres y precios están en `js/catalogo.js`. Mientras no haya claves, la tienda enseña "Muy pronto" y deja probar cada skin una partida.
 
-Para cobrar hace falta alojar el juego con `server/servidor.js` en un sitio que mantenga un proceso de Node encendido (el modo en línea usa WebSocket):
+Para cobrar hay que alojar el juego. Con Cloudflare está todo preparado (ver «Subir la web»). En otro alojamiento que mantenga Node encendido:
 
 1. `npm run clave` crea la pareja de claves de licencia: la privada queda en `.env` y la pública en `js/catalogo.js`. Hazlo una sola vez: si cambias la clave, los códigos ya vendidos dejan de valer.
 2. Pon en el alojamiento, como variables secretas, `STRIPE_SECRET_KEY`, `TIENDA_CLAVE` y `SITIO_URL` (la dirección pública, con `https://`). `.env.example` explica las opcionales. No subas nunca `.env`.
-3. Prueba primero con la clave de pruebas de Stripe y la tarjeta `4242 4242 4242 4242`. Después cambia a la clave real.
-4. Para vender también desde el artifact, escribe la dirección pública en `tienda` de `js/catalogo.js`: el botón abrirá esa web y el comprador vuelve con un código.
+
+Prueba primero con la clave de pruebas de Stripe y la tarjeta `4242 4242 4242 4242`. Después cambia a la clave real. Para vender también desde el artifact, escribe la dirección pública en `tienda` y la clave pública en `clave` de `js/catalogo.js`: el botón abrirá esa web y el comprador vuelve con un código.
 
 El precio lo pone siempre el servidor. Al volver de Stripe, el servidor comprueba el pago y firma un código `M8.…` que el juego valida sin conexión. No hay cuentas: el comprador guarda su código para usarlo en otro aparato.
 

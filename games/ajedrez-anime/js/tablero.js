@@ -64,17 +64,18 @@
     uv(c) { const f = c & 7, r = c >> 4; return this.gira ? [7 - f, 7 - r] : [f, r]; }
     de(u, v) { return this.gira ? (7 - v) * 16 + (7 - u) : v * 16 + u; }
     casillaEn(x, y) { const [u, v] = this.inversa(...this.base(x, y)); if (u < 0 || v < 0 || u >= 8 || v >= 8 || !(v === v)) return -1; return this.de(floor(u), floor(v)); }
-    piezaEn(x, y) {
+    // Una pieza alta tapa a la de detrás: si la de delante no `vale` (no puede mover), se elige la que asoma.
+    piezaEn(x, y, vale) {
       if (this.arriba) { const c = this.casillaEn(x, y); return c < 0 ? null : this.en(c) || null; }
       [x, y] = this.base(x, y);
       for (const p of this.piezas) if (!p.muerta && p.med && Math.hypot(x - p.med[0], y - p.med[1]) < Math.max(p.med[2] * 1.25, 11)) return p;   // el emblema se ve siempre: manda
-      let r = null, mejor = -1;
+      let r = null, mejor = -1, r2 = null, mejor2 = -1;
       for (const p of this.piezas) {
         if (p.muerta) continue;
         const [u, v] = this.uv(p.c), [px, py, s] = this.pos(u + 0.5, v + this.pie), k = this.k * s;
-        if (abs(x - px) < this.celda * s * 0.33 && y < py + 6 && y > py - k * Reparto.alto(Reparto.puesta[p.b], p.b, p.t) && v > mejor) { mejor = v; r = p; }
+        if (abs(x - px) < this.celda * s * 0.33 && y < py + 6 && y > py - k * Reparto.alto(Reparto.puesta[p.b], p.b, p.t)) { if (v > mejor) { mejor = v; r = p; } if (vale && v > mejor2 && vale(p)) { mejor2 = v; r2 = p; } }
       }
-      return r;
+      return r2 || r;
     }
 
     // ---- Estado ----

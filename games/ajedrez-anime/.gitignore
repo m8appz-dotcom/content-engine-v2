@@ -1,2 +1,6 @@
 audio/*.mp3
 node_modules/
+nube/sitio/
+nube/chess-m8.html
+nube/.wrangler/
+.dev.vars

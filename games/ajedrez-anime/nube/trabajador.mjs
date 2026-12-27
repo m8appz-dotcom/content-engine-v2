@@ -1,0 +1,66 @@
+// El juego en Cloudflare: archivos estáticos, tienda (server/tienda.js) y relevo de las partidas en línea.
+// Cada sala es un objeto (Durable Object) con sus sockets; duerme cuando nadie juega. Mismo protocolo que server/servidor.js.
+import { DurableObject } from 'cloudflare:workers';
+import { crea, CABECERAS } from '../server/tienda.js';
+import relevo from '../server/relevo.js';
+
+const { MAX, sanea, SALA, cabida } = relevo;
+let tienda = null;
+
+export default {
+  async fetch(q, env) {
+    const u = new URL(q.url);
+    if (u.pathname === '/ws') {
+      const sala = u.searchParams.get('sala') || '';
+      if ((q.headers.get('upgrade') || '').toLowerCase() !== 'websocket' || !SALA.test(sala)) return new Response(null, { status: 400 });
+      return env.SALAS.get(env.SALAS.idFromName(sala)).fetch(q);
+    }
+    if (u.pathname.startsWith('/api/')) {
+      tienda = tienda || crea(env);
+      const cuerpo = async () => { if (+(q.headers.get('content-length') || 0) > 2048) throw new Error('largo'); const t = await q.text(); if (t.length > 2048) throw new Error('largo'); return t; };
+      const [st, j] = await tienda.responde({ metodo: q.method, ruta: u.pathname, s: u.searchParams.get('s'), tipo: q.headers.get('content-type'), ip: q.headers.get('cf-connecting-ip') || '', cuerpo });
+      return new Response(JSON.stringify(j), { status: st, headers: CABECERAS });
+    }
+    return u.pathname.startsWith('/audio/') ? trozo(q, await env.ASSETS.fetch(q)) : env.ASSETS.fetch(q);
+  },
+};
+
+// Safari solo reproduce música si el servidor sabe entregar trozos, y los archivos estáticos de Cloudflare van enteros.
+async function trozo(q, r) {
+  if (r.status !== 200) return r; const h = new Headers(r.headers); h.set('accept-ranges', 'bytes');
+  const m = /^bytes=(\d*)-(\d*)$/.exec(q.headers.get('range') || ''); if (!m || !(m[1] || m[2]) || q.method !== 'GET') return new Response(r.body, { status: 200, headers: h });
+  const b = await r.arrayBuffer(), n = b.byteLength, a = m[1] ? +m[1] : Math.max(0, n - +m[2]), z = m[1] && m[2] ? Math.min(+m[2], n - 1) : n - 1;
+  if (a > z) return new Response(null, { status: 416, headers: { 'content-range': `bytes */${n}` } });
+  h.set('content-range', `bytes ${a}-${z}/${n}`); h.set('content-length', String(z - a + 1)); return new Response(b.slice(a, z + 1), { status: 206, headers: h });
+}
+
+const LATIDO = 60000;                                                               // el juego manda "p" cada 20 s
+export class Sala extends DurableObject {
+  constructor(ctx, env) { super(ctx, env); this.cupos = new WeakMap(); this.reloj = null; ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('p', 'o')); }
+  async fetch(q) {
+    if (this.ctx.getWebSockets().length >= cabida(new URL(q.url).searchParams.get('sala'))) return new Response(null, { status: 503 });
+    const [cliente, s] = Object.values(new WebSocketPair());
+    this.ctx.acceptWebSocket(s); s.serializeAttachment({ id: crypto.randomUUID().replace(/-/g, '').slice(0, 12), t: Date.now(), p: {} });
+    if (!(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(Date.now() + LATIDO);
+    this.reparte(); return new Response(null, { status: 101, webSocket: cliente });
+  }
+  vivos(menos) { return this.ctx.getWebSockets().filter((s) => s !== menos && s.readyState === 1); }
+  reparte(menos) {
+    if (this.reloj) return;
+    this.reloj = setTimeout(() => { this.reloj = null; const L = this.vivos(menos).map((s) => [s, s.deserializeAttachment()]), pares = L.map(([, a]) => ({ id: a.id, p: a.p })); for (const [s, a] of L) try { s.send(JSON.stringify({ yo: a.id, pares })); } catch (e) { /* ya cerrado */ } }, 25);
+  }
+  webSocketMessage(s, m) {
+    const ahora = Date.now(), seg = Math.floor(ahora / 1000), c = this.cupos.get(s) || { seg, n: 0 }; if (c.seg !== seg) { c.seg = seg; c.n = 0; } this.cupos.set(s, c);
+    if (typeof m !== 'string' || m.length > MAX.mensaje || ++c.n > MAX.porSegundo) { s.close(1008, 'limite'); return this.reparte(s); }
+    let d; try { d = JSON.parse(m); } catch (e) { return; }
+    const p = sanea(d && d.p); if (p) { const a = s.deserializeAttachment(); a.p = p; a.t = ahora; s.serializeAttachment(a); this.reparte(); }
+  }
+  webSocketClose(s) { try { s.close(); } catch (e) { /* ya cerrado */ } this.reparte(s); }
+  webSocketError(s) { this.reparte(s); }
+  // Echa a quien dejó de dar señales (móvil sin cobertura) y se apaga cuando no queda nadie.
+  async alarm() {
+    const ahora = Date.now(); let fuera = false;
+    for (const s of this.vivos()) { const a = s.deserializeAttachment(), v = this.ctx.getWebSocketAutoResponseTimestamp(s); if (ahora - Math.max(a.t, v ? v.getTime() : 0) > LATIDO) { s.close(1001, 'sin señal'); fuera = true; } }
+    if (fuera) this.reparte(); if (this.vivos().length) await this.ctx.storage.setAlarm(ahora + LATIDO); else await this.ctx.storage.deleteAll();
+  }
+}

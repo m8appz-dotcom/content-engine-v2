@@ -31,7 +31,7 @@
     if (VISTAS[id]) return Promise.resolve(VISTAS[id]);
     return new Promise((ok, mal) => {
       const primera = !ESPERA[id]; (ESPERA[id] = ESPERA[id] || []).push([ok, mal]); if (!primera) return;
-      const s = document.createElement('script'); s.src = (base || 'personajes/') + id + '.js';
+      const s = document.createElement('script'); s.src = window.Ruta((base || 'personajes/') + id + '.js');
       s.onerror = () => { const L = ESPERA[id] || []; delete ESPERA[id]; s.remove(); for (const [, f] of L) f(new Error('No se pudo cargar ' + id)); };   // así se puede reintentar
       document.head.appendChild(s);
     });

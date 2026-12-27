@@ -273,7 +273,7 @@
   function taller() {
     let w = null, roto = false, n = 0; const E = new Map(), rompe = () => { roto = true; if (w) w.terminate(); w = null; const L = [...E.values()]; E.clear(); for (const x of L) { clearTimeout(x.lim); x.ok(x.aqui()); } };
     return (q, aqui) => (roto ? espera(0.05).then(aqui) : new Promise((ok) => {
-      try { if (!w) { w = new Worker('js/ajedrez.js'); w.onerror = rompe; w.onmessage = (e) => { const x = E.get(e.data.id); if (x) { E.delete(e.data.id); clearTimeout(x.lim); x.ok(e.data); } }; } } catch (e) { roto = true; ok(aqui()); return; }
+      try { if (!w) { w = new Worker(Ruta('js/ajedrez.js')); w.onerror = rompe; w.onmessage = (e) => { const x = E.get(e.data.id); if (x) { E.delete(e.data.id); clearTimeout(x.lim); x.ok(e.data); } }; } } catch (e) { roto = true; ok(aqui()); return; }
       const id = ++n; E.set(id, { ok, aqui, lim: setTimeout(rompe, 12000) }); w.postMessage(Object.assign({}, q, { id }));
     }));
   }
@@ -555,13 +555,14 @@
   // Un dedo sobre tu pieza la mueve; en cualquier otro sitio, desliza para cambiar de mapa (o desplaza el tablero si está acercado). Dos dedos: zoom.
   // La jugada se confirma al levantar el dedo: así un pellizco nunca mueve nada.
   const dedos = new Map(); let mano = null, pellizco = null, ultimoToque = null;
+  const conJugada = (p) => p.b === (P.juego.t > 0 ? 'w' : 'b') && destinos(p.c).length > 0;
   const sueltaPieza = () => { if (pulsa && !pulsa.ya) { tab.sel = -1; tab.destinos = []; } pulsa = null; tab.arrastre = null; tab.sobre = -1; };
   mesa.addEventListener('pointerdown', (e) => {
     Sonido.arranca(); if (e.button) return; const x = e.clientX, y = e.clientY; if (e.isPrimary) dedos.clear(); dedos.set(e.pointerId, [x, y]); try { mesa.setPointerCapture(e.pointerId); } catch (z) { /* puntero sintético */ }
     if (dedos.size > 1) { if (dedos.size > 2) return; sueltaPieza(); mano = null; const [a, b] = [...dedos.values()]; pellizco = { d: max(20, Math.hypot(a[0] - b[0], a[1] - b[1])), k: tab.zoom.k, p: tab.base((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) }; return; }
     pellizco = null; tab.cursor = -1; mano = { id: e.pointerId, x, y, zx: tab.zoom.x, zy: tab.zoom.y, va: false, c: -1, dedo: e.pointerType !== 'mouse' }; if (!mueveYo()) return;
     const c = tab.casillaEn(x, y), es = (q) => tab.sel >= 0 && tab.destinos.some((d) => d.a === q); if (es(c)) { mano.c = c; return; }
-    const p = tab.piezaEn(x, y) || tab.en(c); if (!p) { mano.nada = true; return; } if (es(p.c)) { mano.c = p.c; return; }
+    const p = tab.piezaEn(x, y, conJugada) || tab.en(c); if (!p) { mano.nada = true; return; } if (es(p.c)) { mano.c = p.c; return; }
     const ya = tab.sel === p.c; if (p.b === (P.juego.t > 0 ? 'w' : 'b') && elige(p.c)) { pulsa = { p, x, y, ya, id: e.pointerId }; mano = null; } else mano.nada = true;
   });
   mesa.addEventListener('pointermove', (e) => {
