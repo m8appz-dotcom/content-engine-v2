@@ -23,7 +23,7 @@
   // Consulta un recibo; si está pagado, abre las skins. Los recibos pendientes se guardan y se repasan al volver.
   async function recoge(id) {
     if (!D.recibos.includes(id)) { D.recibos.push(id); D.recibos = D.recibos.slice(-12); guarda(); } let r; try { r = await api('recibo?s=' + encodeURIComponent(id)); } catch (e) { return { estado: 'red' }; }
-    if (r.estado === 'pagado' && !await canjea(r.codigo)) r.estado = 'firma'; if (/^(pagado|devuelto|caducado)$/.test(r.estado) || r.st === 404 || r.st === 400) { D.recibos = D.recibos.filter((x) => x !== id); guarda(); } return r.estado ? r : { estado: 'red' };
+    if (r.estado === 'pagado' && !await canjea(r.codigo)) r.estado = 'firma'; if (/^(pagado|devuelto|caducado)$/.test(r.estado) || r.st === 404 || r.st === 400) { D.recibos = D.recibos.filter((x) => x !== id && !(r.ids || []).includes(x)); guarda(); } return r.estado ? r : { estado: 'red' };
   }
   // Va a la página de pago de Stripe. En el artifact no se puede cobrar: ahí se abre la tienda externa (enlace).
   async function compra(articulo, idioma) {

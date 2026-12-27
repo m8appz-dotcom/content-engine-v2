@@ -16,9 +16,9 @@ export default {
       return env.SALAS.get(env.SALAS.idFromName(sala)).fetch(q);
     }
     if (u.pathname.startsWith('/api/')) {
-      tienda = tienda || crea(env);
-      const cuerpo = async () => { if (+(q.headers.get('content-length') || 0) > 2048) throw new Error('largo'); const t = await q.text(); if (t.length > 2048) throw new Error('largo'); return t; };
-      const [st, j] = await tienda.responde({ metodo: q.method, ruta: u.pathname, s: u.searchParams.get('s'), tipo: q.headers.get('content-type'), ip: q.headers.get('cf-connecting-ip') || '', cuerpo });
+      tienda = tienda || crea(env, { recibos: { lee: (k) => env.CAJA.get(env.CAJA.idFromName('caja')).lee(k), pon: (L) => env.CAJA.get(env.CAJA.idFromName('caja')).pon(L) } });
+      const cuerpo = async (tope = 2048) => { if (+(q.headers.get('content-length') || 0) > tope) throw new Error('largo'); const t = await q.text(); if (t.length > tope) throw new Error('largo'); return t; };
+      const [st, j] = await tienda.responde({ metodo: q.method, ruta: u.pathname, s: u.searchParams.get('s'), tipo: q.headers.get('content-type'), ip: q.headers.get('cf-connecting-ip') || '', firma: q.headers.get('stripe-signature'), cuerpo });
       return new Response(JSON.stringify(j), { status: st, headers: CABECERAS });
     }
     return u.pathname.startsWith('/audio/') ? trozo(q, await env.ASSETS.fetch(q)) : env.ASSETS.fetch(q);
@@ -32,6 +32,12 @@ async function trozo(q, r) {
   const b = await r.arrayBuffer(), n = b.byteLength, a = m[1] ? +m[1] : Math.max(0, n - +m[2]), z = m[1] && m[2] ? Math.min(+m[2], n - 1) : n - 1;
   if (a > z) return new Response(null, { status: 416, headers: { 'content-range': `bytes */${n}` } });
   h.set('content-range', `bytes ${a}-${z}/${n}`); h.set('content-length', String(z - a + 1)); return new Response(b.slice(a, z + 1), { status: 206, headers: h });
+}
+
+// Recibos de la tienda: los escribe el aviso firmado de Stripe y los consulta el jugador al volver.
+export class Caja extends DurableObject {
+  lee(k) { return this.ctx.storage.get(k); }
+  pon(L) { return this.ctx.storage.put(L); }
 }
 
 const LATIDO = 60000;                                                               // el juego manda "p" cada 20 s

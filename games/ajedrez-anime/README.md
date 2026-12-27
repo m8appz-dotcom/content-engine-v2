@@ -51,6 +51,14 @@ Ya está publicado en <https://chess.m8apps.com/>. La clave privada de licencias
 
 ## Tienda de skins
 
+La web cobra ya con **enlaces de pago** de Stripe (cuenta «M8 Apps»), sin guardar ninguna clave secreta de la cuenta:
+
+- `js/catalogo.js` tiene un enlace por artículo. El precio que se cobra es el del enlace: si cambias un precio, crea otro enlace con los mismos metadatos (`tienda`, `articulo`, `skins`) y desactiva el anterior.
+- Al pagar, Stripe avisa a `/api/aviso`. El servidor comprueba la firma con el secreto `STRIPE_AVISO`, guarda el recibo en el Durable Object `Caja` y entrega el código. Una devolución completa o una disputa cierra el recibo, pero no anula un código ya entregado.
+- Los enlaces no cobran impuestos.
+
+Para usar otra cuenta u otro alojamiento sirve el modo con `STRIPE_SECRET_KEY`, que tiene prioridad si la variable existe:
+
 Cuatro skins; cada una es un reparto completo con sus caras, su forma de moverse, su remate especial y su música (`js/reparto.js`, `js/estilos.js`). Nombres y precios están en `js/catalogo.js`. Mientras no haya claves, la tienda enseña "Muy pronto" y deja probar cada skin una partida.
 
 Para cobrar hay que alojar el juego. Con Cloudflare está todo preparado (ver «Subir la web»). En otro alojamiento que mantenga Node encendido:
