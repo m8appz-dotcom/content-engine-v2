@@ -15,15 +15,17 @@
       this.reyes = new Portada(document.createElement('canvas')); this.tab = new Tablero(document.createElement('canvas')); this.mide();
     }
     mide() {
-      const { o, W, H, tab, reyes } = this; reyes.zona = o.vertical ? { a: 380, b: 800 } : null; reyes.mide(W, H, 2); tab.margen = o.vertical ? { a: 214, b: 150, i: 0, d: 0 } : { a: 10, b: 8, i: 190, d: 190 };
-      tab.vistaT = 'perspectiva'; tab.tema = o.tema; tab.emblemas = o.emblemas !== false; tab.reducido = !!o.reducido; tab.mide(W, H, 2);
+      const { o, W, H, tab, reyes } = this; reyes.zona = reyes.fija = o.vertical ? { a: 270, b: 580 } : { a: 120, b: 385 };   // los rivales quedan por encima de los nombres
+       reyes.mide(W, H, 2); tab.margen = o.vertical ? { a: 214, b: 150, i: 0, d: 0 } : { a: 10, b: 8, i: 190, d: 190 };
+      tab.vistaT = 'perspectiva'; tab.tema = o.tema; tab.medallas = !!o.medallas; tab.reducido = !!o.reducido; tab.mide(W, H, 2);
     }
     // Elige qué capturas llevan duelo y a qué ritmo va el resto para caber en el tiempo.
     plan() {
       const { o } = this, L = LARGO[o.largo] || LARGO.corto, j = new Ajedrez.Juego(), J = [], n = o.ucis.length;
       for (const [i, u] of o.ucis.entries()) { const m = j.deUci(u); if (!m) break; const pz = LETRA[Math.abs(j.b[Ajedrez.DE(m)])], cap = Ajedrez.CAP(m); J.push({ m, cap: cap ? LETRA[cap] : '', pz, san: '' }); try { J[i].san = j.san(m, o.idioma !== 'en'); } catch (e) { J[i].san = u; } j.haz(m); }
-      const usados = {}, caps = [0, 0]; J.forEach((x, i) => { if (!x.cap) return; const sk = Skins.puesta[i % 2 ? 'b' : 'w']; if (sk && caps[i % 2]++ % 2 === 0) x.skin = sk; const v = usados[x.pz] = ((usados[x.pz] == null ? 2 : usados[x.pz]) + 1) % 3; x.v = v; x.nota = VAL[x.cap] * 1.4 + Math.abs(VAL[x.cap] - VAL[x.pz]) * 0.4 + (i / n) * 5 + (i === J.length - 1 ? 20 : 0); });
-      let quedan = L.duelos, k = 0; for (const x of J.filter((q) => q.cap).sort((a, b) => b.nota - a.nota)) { const corto = k >= 4, d = 3.6 - (corto ? 0.74 : 0) + 0.6; if (quedan < d) break; quedan -= d; k++; x.duelo = true; x.corto = corto; }
+      // cada pieza alterna su ataque con el remate especial de su reparto
+      const usos = {}; J.forEach((x, i) => { if (!x.cap) return; const k = (i % 2) + x.pz; usos[k] = (usos[k] || 0) + 1; x.v = usos[k] % 2 ? 'P' : 'S'; x.nota = VAL[x.cap] * 1.4 + Math.abs(VAL[x.cap] - VAL[x.pz]) * 0.4 + (i / n) * 5 + (i === J.length - 1 ? 20 : 0); });
+      let quedan = L.duelos, k = 0; for (const x of J.filter((q) => q.cap).sort((a, b) => b.nota - a.nota)) { const corto = k >= 4, d = 3.85 - (corto ? 0.74 : 0) + 0.6; if (quedan < d) break; quedan -= d; k++; x.duelo = true; x.corto = corto; }
       const fijo = 2.2 + 2.6 + (o.gana ? 9 : 2), resto = L.total - fijo - (L.duelos - quedan), nm = J.filter((x) => !x.duelo).length; let salta = 0, paso = resto / max(1, nm); if (paso < L.paso[0]) { let sobran = nm - floor(resto / L.paso[0]); while (sobran > 0 && salta < J.length - 1) { if (!J[salta].duelo) sobran--; else J[salta].duelo = false; salta++; } paso = L.paso[0]; }
       return { J, salta, paso: min(L.paso[1], paso) };
     }
@@ -44,8 +46,8 @@
         tab.jaque = -1; j.haz(m); this.san = x.san; this.num = i + 1;
         if (vic && x.duelo) {
           this.son('whoosh1', 0.7); yield* this.tramo(tab.mueve(pz, a, T, { asalto: true }), () => this.mesa(), true);
-          const op = { tA: pz.t, bA: b, tV: vic.t, bV: vic.b, v: x.v, skin: x.skin, idioma: o.idioma, reducido: o.reducido, corto: x.corto, voces: o.voces }, D = new Duelo(Object.assign(op, this.seco ? { W: 96, H: 96, dpr: 1 } : { W: this.W, H: this.H, dpr: 2 })); nd = (nd + 1) % 5;
-          for (const [t, n, v, r] of D.sonidos) this.fx.push([this.marca + t, n, v, r || 1, true]); this.musica('duelo' + (nd + 1), D.dur, 1.1); yield* this.tramo(D.dur, (t) => D.pinta(this.g, t));
+          const op = { tA: pz.t, bA: b, tV: vic.t, bV: vic.b, v: x.v, idioma: o.idioma, reducido: o.reducido, corto: x.corto, voces: o.voces }, D = new Duelo(Object.assign(op, this.seco ? { W: 96, H: 96, dpr: 1 } : { W: this.W, H: this.H, dpr: 2 })); nd = (nd + 1) % 2;
+          for (const [t, n, v, r] of D.sonidos) this.fx.push([this.marca + t, n, v, r || 1, true]); this.musica('duelo_' + Reparto.puesta[b] + (nd + 1), D.dur, 1.1); yield* this.tramo(D.dur, (t) => D.pinta(this.g, t));
           vic.muerta = true; pz.c = a; tab.pisa(pz, seg(this.marca), 1.3); tab.estalla(cap, vic.b, seg(this.marca)); this.son('thud', 0.8); this.remata(j, x, pz, a, cap, de); yield* this.tramo(0.5, () => this.mesa());
         } else {
           let d = tab.mueve(pz, a, T); const k = min(1, paso * 0.86 / d); if (al === 3) { const r = a > de ? [a + 1, a - 1] : [a - 2, a + 1], to = tab.en(r[0]); if (to) { d = max(d, tab.mueve(to, r[1], T)); if (to.anim) { to.anim.pre *= k; to.anim.dur *= k; } } } if (pz.anim) { pz.anim.pre *= k; pz.anim.dur *= k; } d *= k;
@@ -54,9 +56,9 @@
           yield* this.tramo(max(0.04, paso - d), () => this.mesa(), true);
         }
       }
-      tab.turno = null; yield* this.tramo(o.gana ? 0.6 : 0.8, () => this.mesa(), true); this.musica('mus_tablero', this.marca - ini, 0.62, ini);
+      tab.turno = null; yield* this.tramo(o.gana ? 0.6 : 0.8, () => this.mesa(), true); this.musica('mus_' + Reparto.puesta[o.mio || 'w'], this.marca - ini, 0.62, ini);
       if (o.gana) {
-        const V = new Victoria(Object.assign({ bando: o.gana, motivo: o.tipo, idioma: o.idioma, reducido: o.reducido }, this.seco ? { W: 96, H: 96, dpr: 1 } : { W: this.W, H: this.H, dpr: 2 })); if (!this.seco) V.hornea(1e9); const fin = V.grupo + 1.6;
+        const V = new Victoria(Object.assign({ bando: o.gana, motivo: o.tipo, idioma: o.idioma, reducido: o.reducido }, this.seco ? { W: 96, H: 96, dpr: 1 } : { W: this.W, H: this.H, dpr: 2 })); if (!this.seco) V.hornea(); const fin = V.grupo + 1.6;
         for (const [t, n, v, r] of V.sonidos) if (t < fin) this.fx.push([this.marca + t, n, v, r || 1, true]); this.musica('mus_final', V.desfile, 0.9); this.pistas.push({ n: 'mus_victoria', t: this.marca + V.desfile, dur: fin - V.desfile + 2.6, v: 0.95, desde: 0, cola: 1.2 }); yield* this.tramo(fin, (t) => V.pinta(this.g, t));
       } else { this.musica('mus_final', 4.6, 0.6); this.son('bell', 0.8); yield* this.tramo(2, (t) => { this.mesa(); this.golpe(o.tipo ? this.tx.tablas : 'CHESS M8', t, this.H * 0.5); }); }
       yield* this.tramo(2.6, (t) => this.cartel(t, true));
@@ -135,6 +137,5 @@
       G.next(); R.start(1000); if (fuente) fuente.start(); const t0 = performance.now(); const va = () => { if (R.state === 'inactive') return; const t = (performance.now() - t0) / 1000; if (op.corta() || document.hidden) { corta = true; R.stop(); return; } try { P.paso = max(0.001, t - P.t); if (t >= dur || G.next().done) { op.avance(1); R.stop(); return; } } catch (e) { corta = true; mal(e); R.stop(); return; } op.avance(t / dur); requestAnimationFrame(va); }; requestAnimationFrame(va);
     });
   }
-  const VISTAS = [...'PNBRQK'].flatMap((t) => ['w', 'b'].flatMap((b) => ['front', 'q', 'side', 'back'].map((v) => b + t + '.' + v)));
-  window.Video = { capaz, crea, Pelicula, VISTAS, FPS }; void sin; void PI;
+  window.Video = { capaz, crea, Pelicula, FPS }; void sin; void PI;
 })();

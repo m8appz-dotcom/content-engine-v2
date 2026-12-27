@@ -6,10 +6,10 @@
   const LISTA = [
     ['primera', 1, (e) => e.ia[0] + e.claude[0] + e.linea[0]], ['maestro', 1, (e) => e.niveles[3]], ['claude', 1, (e) => e.claude[0]], ['linea', 1, (e) => e.linea[0]],
     ['racha', 3, (e) => e.mejor], ['rayo', 1, (e) => (e.corta ? 1 : 0)], ['sinDama', 1, (e) => e.sinDama], ['matePeon', 1, (e) => e.matePeon],
-    ['capturas', 100, (e) => e.capturas], ['corona', 1, (e) => e.coronas], ['paso', 1, (e) => e.paso], ['remates', 18, (e) => Object.keys(e.remates).length], ['alumno', 12, (e) => Object.keys(e.lecciones).length], ['veterano', 25, (e) => total(e)],
+    ['capturas', 100, (e) => e.capturas], ['corona', 1, (e) => e.coronas], ['paso', 1, (e) => e.paso], ['remates', 7, (e) => Object.keys(e.remates).length], ['alumno', 12, (e) => Object.keys(e.lecciones).length], ['veterano', 25, (e) => total(e)],
   ];
   const total = (e) => e.ia.concat(e.claude, e.linea).reduce((a, b) => a + b, 0) + e.local;
-  function limpia(e) { const v = vacio(); if (e && typeof e === 'object') for (const k in v) if (typeof e[k] === typeof v[k] && Array.isArray(e[k]) === Array.isArray(v[k])) v[k] = e[k]; return v; }
+  function limpia(e) { const v = vacio(); if (e && typeof e === 'object') for (const k in v) if (typeof e[k] === typeof v[k] && Array.isArray(e[k]) === Array.isArray(v[k])) v[k] = e[k]; for (const k of Object.keys(v.remates)) if (!/^\w+:[KQRBNPS]$/.test(k)) delete v.remates[k]; return v; }
   // Devuelve los logros recién conseguidos y los apunta en `dados`.
   function revisa(e, dados, ahora) { const N = []; for (const [id, meta, f] of LISTA) if (!dados[id] && f(e) >= meta) { dados[id] = ahora || 1; N.push(id); } return N; }
   // p: { modo, color, gana ('w'|'b'|null), nivel, jugadas, tipo, sinDama, conPeon }

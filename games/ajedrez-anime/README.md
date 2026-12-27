@@ -1,8 +1,8 @@
 # Chess M8
 
-Ajedrez 2D con dos ejércitos de anime. Cada captura abre un duelo de unos 3,5 segundos con un remate de la pieza que ataca (hay tres por pieza y se van turnando), y el jaque mate («CHECK M8») termina con el desfile del bando ganador.
+Ajedrez 2D con dos ejércitos de anime. Cada captura abre un duelo de unos 3,5 segundos con un remate (se turnan el ataque de cada pieza y el especial de su reparto), y el jaque mate («CHECK M8») termina con el desfile del bando ganador.
 
-Los personajes son código: cada módulo de `personajes/` guarda curvas y colores que se dibujan en un `<canvas>`. El juego no carga imágenes ni SVG.
+Los personajes son código: cada módulo de `personajes/` guarda curvas y colores que se dibujan en un `<canvas>`. El juego no carga imágenes ni SVG. Hay cinco repartos de doce personajes: Máscaras Yokai (el principal), Piezas Vivas, Clan de Bestias, Mechas y Banda Callejera. Miran siempre de frente, también en el tablero, y se animan moviendo capas rígidas y cambiando de expresión.
 
 ## Jugar
 
@@ -23,7 +23,7 @@ En el menú se elige rival y se pulsa Jugar; el personaje de la derecha cambia c
 - **Repasar**: al terminar se puede avanzar y retroceder, ver los errores con la jugada mejor y copiar la partida en PGN. Se guardan las últimas diez.
 - **Compartir**: crea en el propio navegador un vídeo de la partida, vertical (1080×1920) u horizontal (1920×1080), de menos de un minuto o de hasta tres. Se guarda en MP4, o en WebM si el navegador no puede, y se sube a mano a cada red.
 - **Logros**: estadísticas, álbum de remates vistos y catorce logros, guardados en el dispositivo.
-- **Personajes**: vitrina giratoria con los remates y el final de cada reino.
+- **Personajes**: vitrina con los gestos, los dos remates y el final de cada reino.
 
 Durante la partida, Pista señala una buena jugada y Tablas las ofrece; la máquina decide con su análisis y Claude responde él mismo.
 
@@ -41,7 +41,7 @@ Dentro de un artifact de Claude el juego usa la capacidad `room` en lugar de est
 
 ## Tienda de skins
 
-Seis skins, cada una con telas, aura, rastro, remate y caras propias (`js/skins.js`, `js/remates-skin.js`, `js/rostros.js`). Nombres y precios están en `js/catalogo.js`. Mientras no haya claves, la tienda enseña "Muy pronto" y deja probar cada skin una partida.
+Cuatro skins; cada una es un reparto completo con sus caras, su forma de moverse, su remate especial y su música (`js/reparto.js`, `js/estilos.js`). Nombres y precios están en `js/catalogo.js`. Mientras no haya claves, la tienda enseña "Muy pronto" y deja probar cada skin una partida.
 
 Para cobrar hace falta alojar el juego con `server/servidor.js` en un sitio que mantenga un proceso de Node encendido (el modo en línea usa WebSocket):
 
@@ -64,10 +64,10 @@ La página no puede saber qué modelos tiene cada cuenta. La lista está en `MOD
 
 Los sonidos vienen de la biblioteca ReelHistorian y **no están en este repositorio**. Sin ellos el juego funciona en silencio. Para añadirlos, coloca en `audio/` estos MP3:
 
-- Música: `mus_menu`, `mus_tablero`, `mus_final`, `mus_victoria` y `duelo1` a `duelo5`.
-- Efectos (49): `anime1`, `anime2`, `anime3`, `anime4`, `anime5`, `animepunch`, `bamboo`, `bassdrop`, `bell`, `boom`, `buildup`, `cheer`, `cine2`, `cine4`, `crack`, `dabell`, `explosion`, `glass21`, `glass59`, `gong`, `healing`, `hit1`, `hit2`, `hit5`, `impact5`, `impact6`, `impact7`, `impact9`, `katana`, `magic`, `reverse4`, `riser2`, `riser5`, `riser8`, `simple7`, `simple9`, `sword1`, `sword2`, `sword3`, `sword4`, `sword5`, `thud`, `thunder`, `tik`, `whoosh1`, `whoosh2`, `whoosh3`, `whoosh4`, `whoosh5`.
+- Música: `mus_menu`, `mus_final`, `mus_victoria` y, por cada reparto (`yokai`, `vivas`, `bestias`, `mechas`, `banda`), `mus_<reparto>`, `duelo_<reparto>1` y `duelo_<reparto>2`.
+- Efectos (48): `animepunch`, `bamboo`, `bassdrop`, `bell`, `boing`, `boom`, `cheer`, `cine2`, `crack`, `dabell`, `espiritu`, `explosion`, `glass21`, `glass59`, `glitch`, `gong`, `healing`, `hit1`, `hit2`, `hit5`, `impact5`, `impact6`, `impact7`, `katana`, `llama`, `magic`, `muelle`, `rayo`, `reverse4`, `riser2`, `riser5`, `riser8`, `rugido`, `scratch`, `simple7`, `simple9`, `sword1`, `sword2`, `sword3`, `sword4`, `sword5`, `thud`, `thunder`, `tik`, `whoosh1`, `whoosh2`, `whoosh4`, `whoosh5`.
 
-`js/sonidos.js` guarda la ganancia y el instante del pico de cada efecto para que el golpe suene justo en el fotograma del impacto. Si cambias un archivo, actualiza ahí sus valores.
+`js/sonidos.js` guarda la ganancia y el instante del pico de cada efecto para que el golpe suene justo en el fotograma del impacto, y la duración exacta de cada música en bucle. Si cambias un archivo, actualiza ahí sus valores.
 
 Los gritos y el relincho no son grabaciones: `js/voces.js` los sintetiza al empezar.
 
@@ -76,17 +76,15 @@ Los gritos y el relincho no son grabaciones: `js/voces.js` los sintetiza al empe
 | Archivo | Contenido |
 |---|---|
 | `js/ajedrez.js` | Reglas completas, notación y buscador |
-| `js/trazos.js`, `js/figura.js` | Dibujo de los trazos y esqueleto: reposo, poses y armas |
-| `js/sprites.js`, `js/tablero.js` | Fotogramas de reposo horneados, tablero en perspectiva y movimiento |
-| `js/efectos.js`, `js/duelo.js`, `js/victoria.js` | Efectos, motor de los duelos y final |
-| `js/remates.js` | Remates segundo y tercero de cada pieza |
+| `js/trazos.js`, `js/reparto.js` | Dibujo de los trazos; repartos, capas, reposo y gestos |
+| `js/tablero.js` | Tablero en perspectiva o desde arriba, y movimiento |
+| `js/efectos.js`, `js/estilos.js`, `js/duelo.js`, `js/victoria.js` | Efectos, estilo de combate de cada reparto, duelos y final |
 | `js/escenas.js` | Cinco escenarios con tres fases |
 | `js/repaso.js`, `js/lecciones.js`, `js/logros.js` | Análisis de la partida, lecciones y estadísticas |
 | `js/temas.js` | Ocho temas de tablero y su contraste |
 | `js/video.js` | Vídeo de la partida: guion, imagen y sonido |
 | `js/lib/mp4-muxer.js` | Empaquetador MP4 de terceros (licencia MIT) |
 | `js/voces.js` | Gritos sintetizados |
-| `js/malla.js` | Volumen, giro y reposo de las figuras con WebGL |
 | `js/portada.js` | Portada y vitrina |
 | `js/claude.js` | Rival Claude: consigna, lectura y comprobación de la respuesta |
 | `js/red.js`, `server/servidor.js` | Mesas en línea y servidor |

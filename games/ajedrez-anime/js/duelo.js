@@ -1,40 +1,20 @@
-// Duelos de captura: aquí, el primer remate de cada atacante; los otros dos, en remates.js. Todo se calcula a partir de t (s).
+// Duelos: cada captura es una escena de anime de unos tres segundos. Hay un ataque por tipo de pieza, que se dibuja con el estilo de
+// su reparto (estilos.js), y un remate especial por reparto. Los personajes no giran: miran siempre como en el tablero.
 (function () {
   'use strict';
   const { sin, cos, PI, min, max, floor, abs } = Math;
-  const { E, lim, u01, lerp, hash, pista, pistaPose, velocidad, foco, estrella, choque, estela, tajo, onda, polvo, esquirlas, grietas, Actor, letra, temblor } = FX;
-  const SUELO = 250, ESC = 0.5;
+  const { E, u01, lerp, hash, pista, velocidad, foco, estrella, choque, chispas, onda, polvo, grietas, letra } = FX;
+  const { ESTILO, cae, texto, llama, garra, puno, explota, trama } = Estilos;
+  const SUELO = 250, ESC = 0.72;
   const NOMBRE = { es: { P: 'PEÓN', N: 'CABALLO', B: 'ALFIL', R: 'TORRE', Q: 'DAMA', K: 'REY' }, en: { P: 'PAWN', N: 'KNIGHT', B: 'BISHOP', R: 'ROOK', Q: 'QUEEN', K: 'KING' } };
-  const CRISTAL = { w: ['#e8f3ff', '#9fd0ff', '#3f63d8', '#d8343c'], b: ['#58e6dc', '#8d5bd0', '#31204f', '#cbb4ff'] };
-  const CARA = { P: [408, 262], N: [388, 282], B: [420, 236], R: [408, 112], Q: [420, 246], K: [416, 226] };
-
-  // Pose con el arma apuntando a un ángulo absoluto (0 = derecha, negativo = arriba).
-  const pose = (t, p, ang) => Object.assign({}, p, { arma: ang == null ? p.arma || 0 : ang - Figura.EJE[t] - (p.torso || 0) - (p.brazo || 0) });
-  const GUARDIA = {
-    P: pose('P', { torso: 0.14, brazo: -0.05, pN: [0.3, 0.12], pF: [-0.34, 0.25], cabeza: -0.1, capa: 0.2 }, -0.22),
-    N: pose('N', { torso: 0.08, pelo: 0.25, cola: 0.2 }, -0.75),
-    B: pose('B', { torso: 0.05, brazo: -0.3, pN: [0.18, 0.1], pF: [-0.2, 0.15], capa: 0.25 }, -1.05),
-    R: pose('R', { torso: 0.16, brazo: -0.15, pN: [0.3, 0.15], pF: [-0.3, 0.3], capa: 0.25 }, 1.42),
-    Q: pose('Q', { torso: 0.06, brazo: -0.25, pN: [0.2, 0.1], pF: [-0.24, 0.15], capa: 0.3, pelo: 0.3 }, -0.62),
-    K: pose('K', { torso: 0.08, brazo: -0.35, pN: [0.2, 0.1], pF: [-0.24, 0.15], capa: 0.25 }, -0.6),
-  };
-  const HERIDO = {
-    P: { torso: -0.4, cabeza: -0.3, brazo: -0.6, arma: 0.2, pN: [-0.15, 0.35], pF: [-0.5, 0.2] },
-    N: { torso: -0.42, cabeza: -0.2, cuello: -0.35, arma: -0.35, FF: [-0.8, 1], FN: [-0.6, 0.9], HF: [0.1, 0.2], HN: [0.05, 0.1], pelo: -0.5, cola: -0.4 },
-    B: { torso: -0.38, cabeza: -0.3, brazo: -0.8, arma: -0.2, pN: [-0.1, 0.3], pF: [-0.4, 0.2], capa: -0.4 },
-    R: { torso: -0.36, cabeza: -0.3, brazo: -0.25, arma: 0.25, pN: [-0.1, 0.3], pF: [-0.4, 0.2], capa: -0.4 },
-    Q: { torso: -0.4, cabeza: -0.3, brazo: -0.8, arma: -0.3, pN: [-0.1, 0.3], pF: [-0.4, 0.2], capa: -0.4, pelo: -0.6 },
-    K: { torso: -0.36, cabeza: -0.28, brazo: -0.8, arma: -0.4, pN: [-0.1, 0.3], pF: [-0.4, 0.2], capa: -0.4 },
-  };
-  function carrera(t, f, x, ang) {
-    const s = sin(f), c = cos(f);
-    return pose(t, Object.assign({ torso: 0.42, cabeza: -0.24, brazo: -0.12, pN: [0.72 * s, 0.35 + 0.65 * max(0, c)], pF: [-0.72 * s, 0.35 + 0.65 * max(0, -c)], capa: 0.75 + 0.12 * s, pelo: 0.9 }, x), ang);
-  }
-  function galope(f, x, ang) {
-    const a = 0.72;
-    return pose('N', Object.assign({ torso: 0.32 + 0.05 * sin(f), cuello: 0.14 + 0.1 * sin(f + 0.6), pelo: 1, cola: 0.95 + 0.15 * sin(f), capa: 0.6 + 0.15 * sin(f + 1),
-      HN: [a * sin(f), 0.2 + 0.5 * max(0, cos(f))], HF: [a * sin(f + 0.55), 0.2 + 0.5 * max(0, cos(f + 0.55))], FN: [-0.15 + a * sin(f + PI * 0.95), 0.15 + 0.95 * max(0, cos(f + PI * 0.95))], FF: [-0.15 + a * sin(f + PI * 1.15), 0.15 + 0.95 * max(0, cos(f + PI * 1.15))] }, x), ang);
-  }
+  const CRISTAL = { w: ['#ffffff', '#f3ecda', '#d8d2e0', '#f2c14e'], b: ['#5a5568', '#2f2b3a', '#7df3e6', '#a35bff'] };
+  const CARA = { P: 300, N: 300, B: 300, R: 340, Q: 340, K: 330 };                    // altura de la cara sobre los pies
+  // Pinta a un personaje con los pies en (x, y). P: pose (expresión y movimiento rígido); q: colocación.
+  const pj = (e, a, x, y, P, q) => { const o = Object.assign({ x, y: SUELO + (y || 0), e: ESC, res: e.res, flip: a.flip }, a.b === 'b' && !(q && (q.tinte || q.alfa)) ? { halo: 'rgb(214,200,255)', anchoHalo: 5 } : {}, q); Reparto.pinta(e.g, a.f, a.b, a.t, P, o); return o; };
+  const vive = (e, a, t) => (e.reducido ? {} : Object.assign(Reparto.reposo(a.t, t + 3, a === e.A ? 0.2 : 0.6, 0.8), { cierra: false }));
+  // Sacudida elástica corta tras un golpe en t0.
+  const golpea = (t, t0, f) => (t < t0 ? 0 : f * Math.exp(-9 * (t - t0)) * cos(30 * (t - t0)));
+  const eco = (e, a, P, puntos, col, alfa) => { puntos.forEach(([x, y], i) => pj(e, a, x, y, P, { alfa: alfa * (i + 1) / puntos.length, tinte: col })); };
 
   // ---- Fondos ----
   function fondo(e, t, o) {
@@ -70,315 +50,254 @@
     return true;
   }
 
+
+  const camara = (e, x, y, z, s) => { const g = e.g; g.translate(s ? s[0] : 0, (s ? s[1] : 0) + 18); g.scale(z, z); g.translate(-x, -y); };
+  // Víctima de reserva: vive hasta tg, encaja y cae a los `ret` segundos.
+  function victima(e, t, x, y, tg, ret, P, q) {
+    const s = t - tg; if (s >= ret) { cae(e.g, e.A.f, e.V, Object.assign({ x, y: SUELO + (y || 0), e: ESC, res: e.res, flip: e.V.flip }, q), s - ret, e.C, CRISTAL[e.V.b], e.X, e.Y); return null; }
+    return pj(e, e.V, x, y, s > -0.2 ? Object.assign({ cara: 'g' }, P) : Object.assign(vive(e, e.V, t), P), Object.assign(s > 0 && s < 0.12 ? { brillo: 0.85 } : {}, q));
+  }
+
   // ---- Presentación VS ----
   function presenta(e, t, dur) {
     const { g, X, Y } = e, k = E.saleF(u01(t, 0, 0.26)), fin = u01(t, dur - 0.12, dur), dr = t * 26;
-    const lado = (m, act, C, tipo) => {
-      g.save(); g.translate(m * (1 - k) * -X * 2.3, 0);
-      g.beginPath();
-      if (m > 0) { g.moveTo(-X * 1.1, -Y * 1.1); g.lineTo(X * 0.34, -Y * 1.1); g.lineTo(-X * 0.34, Y * 1.1); g.lineTo(-X * 1.1, Y * 1.1); } else { g.moveTo(X * 1.1, -Y * 1.1); g.lineTo(X * 0.34, -Y * 1.1); g.lineTo(-X * 0.34, Y * 1.1); g.lineTo(X * 1.1, Y * 1.1); }
-      g.closePath(); g.clip();
-      const gr = g.createLinearGradient(-m * X, 0, 0, 0); gr.addColorStop(0, C.fondo[0]); gr.addColorStop(1, C.fondo[1]); g.fillStyle = gr; g.fillRect(-X * 1.1, -Y * 1.1, X * 2.2, Y * 2.2);
+    for (const [m, a, C] of [[1, e.A, e.CA], [-1, e.V, e.CV]]) {
+      g.save(); g.translate(m * (1 - k) * -X * 2.3, 0); FX.poli(g, m > 0 ? [-X * 1.1, -Y * 1.1, X * 0.34, -Y * 1.1, -X * 0.34, Y * 1.1, -X * 1.1, Y * 1.1] : [X * 1.1, -Y * 1.1, X * 0.34, -Y * 1.1, -X * 0.34, Y * 1.1, X * 1.1, Y * 1.1]); g.clip();
+      const gr = g.createLinearGradient(-m * X, -Y, 0, Y); gr.addColorStop(0, C.fondo[0]); gr.addColorStop(1, C.fondo[1]); g.fillStyle = gr; g.fillRect(-X * 1.1, -Y * 1.1, X * 2.2, Y * 2.2);
       velocidad(g, X, Y, t * m, 'rgba(255,255,255,.26)', 30, 3400, 8, -0.1 * m, m + 3);
-      const esc = min(1.32, X / 300), cara = CARA[tipo], xx = -m * (X * 0.5) + m * dr * 0.7, yy = 24;
-      g.translate(xx, yy); g.scale(m * esc, esc); g.translate(-cara[0] - (tipo === 'N' ? 0 : 10), -cara[1]);
-      const cl = act.r, R = [-360, -520, 1640, 1860]; g.drawImage(act.c, R[0], R[1], R[2], R[3]); void cl;
-      g.restore();
-    };
-    // las figuras llegan en guardia y con más resolución para el primer plano
-    lado(1, e.RA, e.CA, e.tA); lado(-1, e.RV, e.CV, e.tV);
-    // filo que separa los paneles
-    const w = 7 + 26 * (1 - k) + fin * 90; g.save(); g.globalAlpha = k; FX.poli(g, [X * 0.34 * 1.1 - w, -Y * 1.21, X * 0.34 * 1.1 + w, -Y * 1.21, -X * 0.34 * 1.1 + w, Y * 1.21, -X * 0.34 * 1.1 - w, Y * 1.21]); g.fillStyle = '#fff'; g.fill(); g.restore();
+      const esc = min(1.75, X / 250), x = -m * X * 0.52 + m * dr * 0.7, z = 1 + 0.05 * E.sale(t / dur); pj(e, a, x, CARA[a.t] * esc * z - SUELO + 30, { cara: t > 0.3 ? 'a' : 'r', luz: 1.2 }, { e: esc * z, res: e.resCerca, flip: a.flip }); g.restore();
+    }
+    const w = 7 + 26 * (1 - k) + fin * 90; g.save(); g.globalAlpha = k; FX.poli(g, [X * 0.374 - w, -Y * 1.21, X * 0.374 + w, -Y * 1.21, -X * 0.374 + w, Y * 1.21, -X * 0.374 - w, Y * 1.21]); g.fillStyle = '#fff'; g.fill(); g.restore();
     if (fin > 0 && !e.reducido) { g.fillStyle = `rgba(255,255,255,${fin * 0.9})`; g.fillRect(-X * 1.1, -Y * 1.1, X * 2.2, Y * 2.2); }
   }
   function rotulos(e, t, dur) {                    // texto sin espejo, sobre los paneles
     const { g, X, Y } = e, k = E.saleF(u01(t, 0.08, 0.34)), a = 1 - u01(t, dur - 0.1, dur), N = NOMBRE[e.idioma], m = e.espejo ? -1 : 1, f = min(96, X * 0.23);
     g.save(); g.globalAlpha = a; g.font = `400 ${f}px "Dela Gothic One",sans-serif`; g.lineJoin = 'round'; g.textBaseline = 'middle';
-    const pon = (txt, x, y, al, C, b) => { g.save(); g.translate(x, y); g.transform(1, 0, -0.16, 1, 0, 0); g.textAlign = al; g.lineWidth = f * 0.2; g.strokeStyle = b; g.strokeText(txt, 0, 0); g.fillStyle = '#fff'; g.fillText(txt, 0, 0); g.restore(); };
-    pon(N[e.tA], m * (-X * 0.93 - (1 - k) * X), min(Y, 640) * 0.66, m > 0 ? 'left' : 'right', 0, e.CA.fondo[0]);
-    pon(N[e.tV], m * (X * 0.93 + (1 - k) * X), -min(Y, 640) * 0.66, m > 0 ? 'right' : 'left', 0, e.CV.fondo[0]);
-    g.restore();
+    const pon = (txt, x, y, al, b) => { g.save(); g.translate(x, y); g.transform(1, 0, -0.16, 1, 0, 0); g.textAlign = al; g.lineWidth = f * 0.2; g.strokeStyle = b; g.strokeText(txt, 0, 0); g.fillStyle = '#fff'; g.fillText(txt, 0, 0); g.restore(); };
+    pon(N[e.tA], m * (-X * 0.93 - (1 - k) * X), min(Y, 640) * 0.66, m > 0 ? 'left' : 'right', e.CA.fondo[0]); pon(N[e.tV], m * (X * 0.93 + (1 - k) * X), -min(Y, 640) * 0.66, m > 0 ? 'right' : 'left', e.CV.fondo[0]); g.restore();
   }
 
-  // Cámara: zoom hacia un punto + temblor.
-  const camara = (e, x, y, z, s) => { const g = e.g; g.translate(s ? s[0] : 0, (s ? s[1] : 0) + 18); g.scale(z, z); g.translate(-x, -y); };
-  const TAM = { R: 0.465 }, tv = (e) => TAM[e.tV] || ESC;
-  // Nadie se queda congelado: cada pose es una función del tiempo y cabeza, brazo, tela y pelo la siguen con retraso.
-  // El ritmo de dibujo (FX.hz) baja solo en equipos lentos.
-  const anima = (e, act, fn, t, k, hz) => { hz = hz || FX.hz; const n = floor(t * hz + 1e-6), q = n / hz; return act.pose(e.reducido ? fn(q) : Figura.suelta(fn, q, k == null ? 1 : k), 's' + hz + ':' + n); };
-  const mz = Figura.mezcla;
-  // Víctima: se mece en guardia, se encoge al ver venir el golpe (tg) y sale despedida pasándose de largo.
-  const sufre = (e, tg) => (t) => { const s = t - tg, k = s < 0 ? 0.2 * E.sale(u01(t, tg - 0.32, tg)) : 1 - 0.8 * Math.exp(-13 * s) * cos(24 * s); return k ? mz(GUARDIA[e.tV], HERIDO[e.tV], k) : GUARDIA[e.tV]; };
-
-  // ---- Coreografías ----
+  // ---- Ataques: uno por tipo de pieza ----
+  // e.K es el estilo del atacante; sonidos: 'carga', 'bala', 'corte', 'golpe' y 'cae' se cambian por los suyos.
   const COREO = {
-    // Peón: ráfaga de estocadas y lanzada que atraviesa.
-    P: [{
-      kanji: '突', nombre: { es: 'Ráfaga de estocadas', en: 'Thrust Flurry' },
-      dur: 2.35, golpe: 1.46,
-      sonidos: [[0.02, 'whoosh2'], [0.5, 'sword4', 0.7], [0.62, 'hit5', 0.8, 1.15], [0.72, 'sword5', 0.7, 1.1], [0.82, 'hit5', 0.8, 1.3], [0.92, 'sword4', 0.7, 1.2], [1.02, 'hit2', 0.9, 1.1], [1.2, 'tik', 1], [1.46, 'katana', 1], [1.46, 'impact5', 1], [1.6, 'glass59', 0.9], [1.66, 'explosion', 0.6]],
+    P: {
+      kanji: '跳', nombre: { es: 'Salto temerario', en: 'Reckless Leap' }, dur: 2.7, golpe: 1.42,
+      sonidos: [[0.3, 'carga', 0.7], [0.55, 'whoosh1', 0.6, 1.2], [0.68, 'whoosh2', 0.7, 1.3], [0.84, 'whoosh1', 0.7, 1.4], [1.0, 'riser8', 0.7], [1.42, 'golpe'], [1.42, 'hit5', 0.9], [1.56, 'cae'], [2.02, 'thud', 0.7]],
       pinta(e, t) {
-        const { g, A, V } = e, xa = pista(t, [[0, -760], [0.46, -258, 'lin'], [1.08, -240], [1.32, -350, 'sale'], [1.4, -350], [1.47, 40, 'entra'], [1.6, 70, 'lin'], [1.95, 330, 'sale'], [2.5, 344, 'lin']]);
-        const xv = pista(t, [[0, 240], [0.56, 240], [1.1, 285, 'lin']]), rit = (x) => ((x - 0.46) / 0.1), emb = (x) => { const u = rit(x) - floor(rit(x)); return u < 0.4 ? E.sale(u / 0.4) : 1 - E.ambos((u - 0.4) / 0.6); };
-        const atras = pose('P', { torso: -0.12, brazo: 0.35, pN: [0.45, 0.2], pF: [-0.45, 0.45], capa: 0.4 }, 0.02), fuera = pose('P', { torso: 0.48, brazo: -0.34, pN: [0.62, 0.1], pF: [-0.72, 0.55], cabeza: -0.3, capa: 0.6 }, 0.03), agacha = pose('P', { torso: 0.06, brazo: 0.5, pN: [0.75, 0.35], pF: [-0.9, 1.15], cabeza: -0.15, capa: 0.3 }, 0.04), fin = pose('P', { torso: -0.06, brazo: -0.3, pN: [0.2, 0.05], pF: [-0.25, 0.1], capa: 0.15 }, -1.15);
-        const pasos = (x) => {
-          if (x < 0.46) return carrera('P', x * 24, { brazo: 0.1 }, 0.02);
-          if (x < 1.08) { const k = emb(x), d = (hash(floor(rit(x)) * 3) - 0.5) * 0.34, a = mz(atras, fuera, k); a.torso += d * 0.5 * k; a.arma += d * k; return a; }   // cada estocada va a una altura
-          return pistaPose(x, [[1.08, atras], [1.3, agacha, 'sale'], [1.4, agacha], [1.45, fuera, 'lin'], [1.95, fuera], [2.25, fin, 'ambos']]);
-        };
-        const roto = t > 1.6, sac = t > 0.5 && t < 1.1 ? emb(t) * 15 : 0, y = SUELO + (t < 0.46 ? -abs(sin(t * 24)) * 16 : 0);
-        const oa = { x: xa + (t > 0.46 && t < 1.08 ? emb(t) * 26 : 0), y, e: ESC }, ov = { x: xv + sac, y: SUELO, e: tv(e), flip: true, rot: t > 0.5 && t < 1.46 ? emb(t) * 0.035 * (t < 1.1 ? 1 : 0) : 0 };
-        anima(e, A, pasos, t, 0.8, t < 1.6 ? FX.hz2 : FX.hz); anima(e, V, sufre(e, 0.52), t);
-        const z = pista(t, [[0, 1.08], [1.08, 1.12], [1.4, 1.32, 'sale'], [1.6, 1.32], [1.9, 1.02, 'sale'], [2.5, 1.06, 'lin']]), cx = pista(t, [[0, -60], [1.08, 30], [1.4, 0], [1.9, 110, 'sale']]);
-        camara(e, cx, 0, z, FX.temblor(t, 1.46, 34, 0.5));
-        fondo(e, t, { vel: t > 1.6 && t < 1.95 ? 5200 : 3000, piso: t < 0.46 || (t > 1.4 && t < 1.9) ? 1500 : 0, oscuro: t > 1.1 && t < 1.46 ? 0.45 * u01(t, 1.1, 1.3) : 0 });
-        sombra(e, xa); if (!roto) sombra(e, xv);
-        if (!roto) V.pinta(g, Object.assign(ov, { brillo: t > 1.46 ? 0.8 : 0 })); else V.rompe(g, ov, t - 1.6, 420, 560, { fuerza: 1.15, vx: -900, sem: 3, cristal: 0.35, luz: e.CV.luz });
-        if (t > 1.4 && t < 1.6) for (let i = 3; i > 0; i--) A.pinta(g, Object.assign({}, oa, { x: xa - i * 70, alfa: 0.24, tinte: e.CA.luz }));
-        A.pinta(g, oa);
-        // ráfaga: cada estocada deja un filo distinto
-        for (let i = 0; i < 6; i++) { const t0 = 0.5 + i * 0.1, k = (t - t0) / 0.2, yy = -40 + (hash(i * 3) - 0.5) * 230; tajo(g, xa + 60, yy * 0.55 + 10, xv + 70, yy, 13, k, e.CA.luz); choque(g, xv - 24, yy, 72, (t - t0 - 0.03) / 0.22, e.CA.acento, i); }
-        if (t > 1.22 && t < 1.46) { const s = A.punta(oa), k = u01(t, 1.22, 1.34); estrella(g, s[0], s[1], 90 * sin(PI * u01(t, 1.2, 1.44)), 4, '#fff', k * 2, 0.12, 1); }
-        if (t > 1.44) tajo(g, -520, 12, 900, 4, 40, (t - 1.44) / 0.4, e.CA.luz);
-        esquirlas(g, xv, -10, t - 1.6, 34, 900, CRISTAL[e.bV], 2, 0, 24); onda(g, xv, 0, 420, (t - 1.6) / 0.5, '#fff', 26);
-        polvo(g, xa - 60, SUELO, (t - 1.7) / 0.7, 14, 260, 'rgba(255,255,255,.55)', 4);
-        impacto(e, t, 1.46, 0.14, xv - 20, 0, (c) => { V.pinta(g, Object.assign({}, ov, { tinte: c, brillo: 0 })); A.pinta(g, Object.assign({}, oa, { tinte: c })); });
+        const { g, A, K, C } = e, xv = 215, L = [[-320, 0], [-150, 0], [-265, 0], [-40, 0]], s0 = 0.5, d = 0.15, aire = pista(t, [[0.95, 0], [1.24, -900, 'sale'], [1.25, -900], [1.42, -(Reparto.alto(e.V.f, e.V.b, e.V.t) - 40) * ESC, 'entra']]);
+        let x, y = 0, P = { cara: 'r' }, rot = 0; const pasos = t - s0;
+        if (t < s0) { const c = u01(t, 0, s0); x = L[0][0]; P = { cara: c > 0.45 ? 'a' : 'r', dy: 16 * E.sale(c), sy: 1 - 0.05 * c, luz: 1.4 * c }; }
+        else if (t < s0 + 3 * d) { const i = floor(pasos / d), k = (pasos - i * d) / d; x = lerp(L[i][0], L[i + 1][0], E.ambos(k)); y = -120 * sin(PI * k); rot = 0.22 * (L[i + 1][0] > L[i][0] ? 1 : -1) * sin(PI * k); P = { cara: 'a', luz: 1 }; }
+        else if (t < 1.42) { x = lerp(L[3][0], xv, u01(t, 0.95, 1.24)); y = aire; P = { cara: 'a', luz: 1.3 }; }
+        else { const k = u01(t, 1.46, 2.02); x = lerp(xv, -95, E.sale(k)); y = lerp(aire, 0, k * k) - 170 * sin(PI * k); rot = -2 * PI * E.ambos(k) * (e.reducido ? 0 : 1); P = { cara: 'a', luz: 0.9, sy: 1 - golpea(t, 2.02, 0.1) }; }
+        camara(e, pista(t, [[0, -120], [0.9, 0], [1.42, 120], [2.2, 60]]), pista(t, [[0.95, 0], [1.24, -150, 'sale'], [1.42, 0, 'entra']]), pista(t, [[0, 1.16], [0.5, 1.26], [0.95, 1.05, 'sale'], [1.42, 1.28, 'entra'], [2, 1.05, 'sale']]), FX.temblor(t, 1.42, 40, 0.5));
+        fondo(e, t, { vel: t > 0.95 && t < 1.42 ? 5200 : 1800, ang: t > 0.95 && t < 1.42 ? -1.2 : 0, oscuro: 0.3 * u01(t, 0, 0.4) * (1 - u01(t, 1.4, 1.6)) }); sombra(e, x, 0.8 * (1 - min(0.7, -y / 900))); if (t < 1.56) sombra(e, xv, 1 + 0.35 * u01(t, 1.2, 1.4));
+        const ch = t > 1.42 ? 0.5 * E.saleF(u01(t, 1.42, 1.5)) : 0; victima(e, t, xv, 0, 1.42, 0.16, t > 1.05 && t < 1.42 ? { cara: 'g' } : {}, { sy: 1 - ch, sx: 1 + ch * 0.4 });
+        if (t < s0) K.carga(g, x, SUELO - 150, 130, t, u01(t, 0, 0.3), C);
+        if (t > s0 && t < 1.42) eco(e, A, P, [3, 2, 1].map((i) => { const q = t - i * 0.035; if (q < s0 + 3 * d) { const j = max(0, min(2, floor((q - s0) / d))), k = max(0, min(1, (q - s0 - j * d) / d)); return [lerp(L[j][0], L[j + 1][0], E.ambos(k)), -120 * sin(PI * k)]; } return [x, y + i * 70]; }), C[0], 0.4);
+        pj(e, A, x, y, P, { rot, eje: 150 });
+        impacto(e, t, 1.42, 0.13, xv, SUELO - 260, (c) => { pj(e, e.V, xv, 0, { cara: 'g' }, { tinte: c, sy: 0.7, sx: 1.2 }); pj(e, A, x, y, { cara: 'a' }, { tinte: c }); });
+        K.golpe(g, xv, SUELO - 200, 230, (t - 1.5) / 0.55, C, 2); grietas(g, xv, SUELO + 4, u01(t, 1.42, 1.6) * (1 - u01(t, 2.4, 2.7)), 330, 'rgba(8,4,20,.7)', 3); polvo(g, x, SUELO, (t - 2.02) / 0.5, 10, 170, 'rgba(255,255,255,.6)', 3);
       },
-    }],
+    },
+    N: {
+      kanji: '駆', nombre: { es: 'Carga imparable', en: 'Unstoppable Charge' }, dur: 2.85, golpe: 1.86,
+      sonidos: [[0.24, 'carga', 0.8], [0.5, 'whoosh2', 0.8], [0.6, 'corte', 0.8], [0.82, 'whoosh1', 0.8, 1.1], [0.92, 'corte', 0.8, 1.1], [1.14, 'whoosh2', 0.8, 1.2], [1.24, 'corte', 0.8, 1.2], [1.62, 'thud', 0.8], [1.86, 'golpe'], [1.92, 'cae'], [1.86, 'hit2', 0.8]],
+      pinta(e, t) {
+        const { g, A, K, C } = e, xv = 60, T0 = [0.48, 0.8, 1.12], D = 0.24, R = e.X + 380; let x = -330, P = { cara: 'r' }, rot = 0, y = 0, vivo = true; const i = T0.findIndex((a) => t >= a && t < a + 0.32);
+        if (t < 0.48) { const k = u01(t, 0.08, 0.34); rot = -0.24 * E.sale(k) + 0.24 * E.entra(u01(t, 0.38, 0.48)); y = -34 * sin(PI * min(1, k * 0.8)); P = { cara: k > 0.4 ? 'a' : 'r', rot: 0.08 * k, luz: 1.3 * k }; }
+        else if (i >= 0) { const k = (t - T0[i]) / D; x = i ? lerp(-R, R, k) : lerp(-330, R, k); y = -60 * abs(sin(k * PI * 2)); rot = 0.12; P = { cara: 'a', luz: 1 }; vivo = k < 1; }
+        else { const k = E.saleF(u01(t, 1.42, 1.62)); x = lerp(-R, 330, k); rot = 0.16 * (1 - k); P = { cara: t < 2.1 ? 'a' : 'r', luz: 1.2, rot: -0.05 * u01(t, 2.1, 2.4) }; }
+        const golpe = T0.reduce((s, a) => s + golpea(t, a + 0.11, 0.13), 0), lento = t > 1.44 && t < 1.86;
+        camara(e, pista(t, [[0, -150], [0.48, 0], [1.42, 30], [1.62, 110, 'sale'], [2.6, 130, 'lin']]), 0, pista(t, [[0, 1.2], [0.48, 1.04, 'sale'], [1.42, 1.08], [1.62, 1.2, 'sale'], [1.86, 1.24, 'lin'], [2.1, 1.05, 'sale']]), FX.temblor(t, i >= 0 ? T0[i] + 0.1 : 1.86, i >= 0 ? 24 : 42, 0.4));
+        fondo(e, t, { vel: lento ? 60 : 6200, piso: lento ? 0 : 1900, oscuro: lento ? 0.55 : 0 }); if (vivo) sombra(e, x); if (t < 1.92) sombra(e, xv);
+        victima(e, t, xv, 0, 1.86, 0.06, t > 0.58 ? { cara: 'g', rot: golpe } : {}, { rot: golpe * 0.6 });
+        if (t < 0.5) K.carga(g, x, SUELO - 200, 190, t, u01(t, 0, 0.3), C);
+        if (vivo) { if (t > 0.48 && t < 1.6) eco(e, A, P, [[x - 270, y], [x - 180, y], [x - 90, y]], C[0], 0.45); pj(e, A, x, y, P, { rot, eje: 20 }); }
+        T0.forEach((a, j) => { const h = [-60, -210, 70][j]; K.corte(g, -R * 0.7, h + (j - 1) * 120, R * 0.7, h - (j - 1) * 90, 40, (t - a - 0.04) / 0.34, C); choque(g, xv, SUELO - 170 + (j - 1) * 80, 120, (t - a - 0.09) / 0.26, C[0], j); polvo(g, xv, SUELO, (t - a) / 0.45, 10, 330, 'rgba(255,255,255,.5)', j); });
+        if (lento) K.corte(g, -300, 90, 420, -160, 26, 0.3 + 0.1 * u01(t, 1.6, 1.86), C);
+        impacto(e, t, 1.86, 0.12, xv, 30, (c) => { pj(e, e.V, xv, 0, { cara: 'g' }, { tinte: c }); pj(e, A, x, 0, P, { tinte: c }); }); K.golpe(g, xv, SUELO - 180, 250, (t - 1.93) / 0.55, C, 5);
+      },
+    },
+    B: {
+      kanji: '斜', nombre: { es: 'Lluvia en diagonal', en: 'Diagonal Rain' }, dur: 2.8, golpe: 1.82,
+      sonidos: [[0.4, 'carga', 0.9], [1.0, 'bala', 0.7, 1.1], [1.11, 'hit5', 0.6, 1.2], [1.2, 'bala', 0.7, 1.2], [1.31, 'hit5', 0.6, 1.3], [1.4, 'bala', 0.7, 1.3], [1.51, 'hit5', 0.7, 1.1], [1.62, 'riser8', 0.7], [1.82, 'golpe'], [1.9, 'cae']],
+      pinta(e, t) {
+        const { g, A, K, C } = e, xa = -285, xv = 225, sube = E.ambos(u01(t, 0.1, 0.6)) * (1 - E.ambos(u01(t, 2.1, 2.5))), y = -70 * sube + 5 * sin(t * 3) * sube, n = 5, B = (i) => { const a = -2.6 + i * 0.5; return [xa + 60 + cos(a) * 230, SUELO - 250 + sin(a) * 190 - 60]; };
+        const tiro = (i) => 1.0 + i * 0.1, golpes = [0, 1, 2, 3, 4].reduce((s, i) => s + golpea(t, tiro(i) + 0.13, 0.09), 0), P = t < 0.62 ? { cierra: t > 0.12, rot: 0.05 * sube, luz: 0 } : { cara: t < 2.3 ? 'a' : 'r', luz: 1.4, rot: -0.05 };
+        camara(e, pista(t, [[0, -200], [0.6, -180], [1.0, 20, 'sale'], [1.6, 60], [1.82, 170, 'entra'], [2.3, 20, 'sale']]), pista(t, [[0, -40], [1, 0]]), pista(t, [[0, 1.2], [0.6, 1.3], [1.0, 1, 'sale'], [1.82, 1.26, 'entra'], [2.3, 1.03, 'sale']]), FX.temblor(t, 1.82, 44, 0.5));
+        fondo(e, t, { vel: t > 1 && t < 1.9 ? 4600 : 900, ang: 0.35, oscuro: 0.5 * sube }); sombra(e, xa, 1 - 0.3 * sube); if (t < 1.9) sombra(e, xv);
+        victima(e, t, xv, 0, 1.82, 0.08, t > 1.12 ? { cara: 'g', rot: golpes } : {}, {});
+        if (t < 1.2) K.carga(g, xa, SUELO - 180 + y, 190, t, sube * (1 - u01(t, 1, 1.2)), C); pj(e, A, xa, y, P);
+        for (let i = 0; i < n; i++) { const [bx, by] = B(i), k0 = E.pasa(u01(t, 0.45 + i * 0.07, 0.7 + i * 0.07)), k = u01(t, tiro(i), tiro(i) + 0.13), dx = xv - bx, dy = SUELO - 170 + (i - 2) * 26 - by, an = Math.atan2(dy, dx); if (k0 <= 0 || k >= 1) { choque(g, xv - 30, SUELO - 170 + (i - 2) * 30, 95, (t - tiro(i) - 0.13) / 0.24, C[0], i); continue; } K.bala(g, bx + dx * E.entra(k), by + dy * E.entra(k), max(1, 30 * k0), lerp(-0.6, an, u01(t, 0.8, 0.95)), t, C, i, A.b); }
+        const gk = u01(t, 1.7, 1.82), gr = E.sale(u01(t, 1.46, 1.68)); if (gr > 0 && t < 1.82) { const bx = lerp(-60, xv, E.entra(gk)), by = lerp(-250, SUELO - 180, E.entra(gk)); K.bala(g, bx, by, 95 * gr, 0.95, t, C, 9, A.b); }
+        impacto(e, t, 1.82, 0.13, xv, 60, (c) => { pj(e, e.V, xv, 0, { cara: 'g' }, { tinte: c }); }); K.golpe(g, xv, SUELO - 180, 280, (t - 1.88) / 0.6, C, 7);
+      },
+    },
+    R: {
+      kanji: '砕', nombre: { es: 'Derrumbe', en: 'Collapse' }, dur: 2.9, golpe: 1.78,
+      sonidos: [[0.2, 'carga', 0.6], [0.72, 'thud', 1, 0.8], [0.72, 'impact7', 0.8], [0.9, 'crack', 0.8], [1.02, 'explosion', 0.7], [1.2, 'whoosh1', 0.8], [1.58, 'hit5', 1], [1.78, 'boom', 1], [1.78, 'golpe'], [1.84, 'cae']],
+      pinta(e, t) {
+        const { g, A, K, C } = e, x0 = -270, xv = 200, vy = pista(t, [[1.02, 0], [1.4, -330, 'sale'], [1.58, -340, 'lin'], [1.78, 0, 'entra']]);
+        const ya = pista(t, [[0.12, 0], [0.42, -230, 'sale'], [0.52, -230], [0.72, 0, 'entra'], [1.16, 0], [1.5, -650, 'sale'], [1.58, -590, 'entra'], [1.78, -(Reparto.alto(e.V.f, e.V.b, e.V.t) * 0.55) * ESC, 'entra'], [1.98, -300, 'sale'], [2.2, 0, 'entra']]), xa = pista(t, [[1.16, x0], [1.5, xv - 20], [1.78, xv], [2.2, -60, 'lin']]);
+        const P = { cara: t > 0.3 ? 'a' : 'r', luz: 1.2, sy: 1 - golpea(t, 0.72, 0.13) - golpea(t, 2.2, 0.1), sx: 1 + golpea(t, 0.72, 0.09) };
+        camara(e, pista(t, [[0, -170], [0.72, -150], [1.02, 80, 'sale'], [2.4, 60]]), pista(t, [[0.12, 0], [0.42, -90, 'sale'], [0.72, 0, 'entra'], [1.02, 0], [1.4, -230, 'sale'], [1.6, -230], [1.78, 0, 'entra']]), pista(t, [[0, 1.15], [0.72, 1.22], [1.02, 1.05, 'sale'], [1.5, 1.05], [1.78, 1.2, 'entra'], [2.3, 1.02, 'sale']]), FX.temblor(t, t < 1.5 ? 0.72 : 1.78, t < 1.5 ? 46 : 60, 0.6));
+        fondo(e, t, { vel: t > 1.05 && t < 1.8 ? 5600 : 500, ang: t > 1.05 && t < 1.8 ? -PI / 2 : 0, oscuro: 0.25 }); grietas(g, x0, SUELO + 4, u01(t, 0.72, 0.86), 260, 'rgba(8,4,20,.75)', 2);
+        // la grieta corre por el suelo hasta los pies de la víctima
+        const kc = E.ambos(u01(t, 0.78, 1.02)); if (kc > 0) { g.strokeStyle = 'rgba(8,4,20,.8)'; g.lineJoin = 'round'; g.lineWidth = 12; g.beginPath(); for (let i = 0; i <= 12 * kc; i++) g.lineTo(lerp(x0 + 90, xv, i / 12), SUELO + 8 + (i % 2 ? 12 : -9)); g.stroke(); g.strokeStyle = C[1]; g.lineWidth = 4; g.stroke(); if (kc < 1) chispas(g, lerp(x0 + 90, xv, kc), SUELO, 0.3, 9, 130, C[1], floor(t * 30), -PI / 2, 2); }
+        sombra(e, xa, 1 - min(0.6, -ya / 700)); if (t < 1.84) sombra(e, xv, 1 - min(0.5, -vy / 600));
+        if (t > 1.02 && t < 1.5) { const h = 420 * E.saleF(u01(t, 1.02, 1.16)) * (1 - E.entra(u01(t, 1.24, 1.5))); for (let i = -2; i < 3; i++) { const w = 34 - abs(i) * 6, hh = h * (1 - abs(i) * 0.24); FX.poli(g, [xv + i * 44 - w, SUELO + 10, xv + i * 50, SUELO - hh, xv + i * 44 + w, SUELO + 10]); g.fillStyle = i % 2 ? C[0] : C[1]; g.fill(); } polvo(g, xv, SUELO, (t - 1.02) / 0.5, 14, 280, 'rgba(255,255,255,.6)', 2); }
+        const ch = 0.4 * E.saleF(u01(t, 1.78, 1.83)); victima(e, t, xv, t < 1.78 ? vy : 0, 1.78, 0.06, t > 1.0 ? { cara: 'g' } : {}, { rot: 0.5 * sin(PI * u01(t, 1.02, 1.78)), eje: 200, sy: 1 - ch, sx: 1 + ch * 0.5 });
+        if (t < 0.45) K.carga(g, x0, SUELO - 180, 180, t, u01(t, 0, 0.2), C); if (t > 1.2 && t < 1.78) eco(e, A, P, [[xa, ya + (t < 1.5 ? 130 : -130)], [xa, ya + (t < 1.5 ? 65 : -65)]], C[0], 0.4); pj(e, A, xa, ya, P, { rot: t > 1.95 && t < 2.2 ? 0.06 : 0 });
+        onda(g, x0, SUELO, 420, (t - 0.72) / 0.45, '#fff', 24, 0.2); choque(g, xv, SUELO - 560, 150, (t - 1.58) / 0.2, C[0], 3);
+        impacto(e, t, 1.78, 0.13, xv, SUELO - 90, (c) => { pj(e, e.V, xv, 0, { cara: 'g' }, { tinte: c, sy: 0.6, sx: 1.25 }); pj(e, A, xa, ya, P, { tinte: c }); }); K.golpe(g, xv, SUELO - 120, 270, (t - 1.86) / 0.6, C, 4); grietas(g, xv, SUELO + 4, u01(t, 1.78, 1.9), 420, 'rgba(8,4,20,.75)', 8); polvo(g, xa, SUELO, (t - 2.2) / 0.5, 12, 230, 'rgba(255,255,255,.6)', 6);
+      },
+    },
+    Q: {
+      kanji: '舞', nombre: { es: 'Danza de seis filos', en: 'Dance of Six Blades' }, dur: 3.05, golpe: 1.98,
+      sonidos: [[0.28, 'carga', 0.8], [0.56, 'whoosh1', 0.6, 1.3], ...[0, 1, 2, 3, 4, 5].map((i) => [0.68 + i * 0.11, i % 2 ? 'corte' : 'sword4', 0.75, 1 + i * 0.06]), [1.5, 'reverse4', 0.5], [1.98, 'katana'], [1.98, 'golpe', 0.9], [2.06, 'cae']],
+      pinta(e, t) {
+        const { g, A, K, C, X, Y } = e, xv = 70, N = 6, T0 = 0.66, D = 0.11, i = floor((t - T0) / D), lugar = (j) => { const a = -PI / 2 + j * 2.3; return [xv + cos(a) * 270, -80 + sin(a) * 110]; }, heridas = [0, 1, 2, 3, 4, 5].reduce((s, j) => s + golpea(t, T0 + j * D + 0.03, j % 2 ? 0.11 : -0.11), 0);
+        if (t < 0.5) {                                                                // primer plano: la mirada
+          const k = E.saleF(u01(t, 0, 0.2)); fondo(e, t, { vel: 2600, oscuro: 0.25 }); g.save(); FX.poli(g, [-X * 1.2, -150 * k - 34, X * 1.2, -150 * k + 34, X * 1.2, 150 * k + 34, -X * 1.2, 150 * k - 34]); g.clip(); g.fillStyle = e.CA.fondo[0]; g.fillRect(-X * 1.2, -Y, X * 2.4, Y * 2); velocidad(g, X, Y, t, C[0], 26, 4200, 9, 0, 4); const z = 1.95 + t * 0.25; pj(e, A, 0, 338 * z - SUELO, { cara: t > 0.24 ? 'a' : 'r', luz: 1.8 * u01(t, 0.2, 0.3) }, { e: z, res: e.resCerca }); g.restore(); g.strokeStyle = '#fff'; g.lineWidth = 8; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(-X * 1.2, s * 150 * k - 34); g.lineTo(X * 1.2, s * 150 * k + 34); g.stroke(); } return;
+        }
+        const quieta = t > 1.36, negro = t > 1.4 && t < 1.98 ? 0.72 : 0.35;
+        camara(e, pista(t, [[0.5, 0], [1.36, 60], [1.6, 190, 'sale'], [1.98, 200, 'lin'], [2.3, 90, 'sale']]), 0, pista(t, [[0.5, 1.02], [1.3, 1.1], [1.6, 1.24, 'sale'], [1.98, 1.28, 'lin'], [2.3, 1.03, 'sale']]), FX.temblor(t, i >= 0 && i < N ? T0 + i * D : 1.98, i < N ? 16 : 34, 0.3));
+        fondo(e, t, { vel: quieta ? 40 : 3800, oscuro: negro }); sombra(e, xv, t < 2.06 ? 1 : 0);
+        for (let j = 0; j < N; j++) { const [x, y] = lugar(j), q = t - T0 - j * D; if (q > -0.02 && q < 0.2 && y < 0) pj(e, A, x, y, { cara: 'a' }, { alfa: 1 - max(0, q) / 0.2, tinte: q > 0.06 ? C[0] : null }); }
+        victima(e, t, xv, 0, 1.98, 0.08, t > T0 ? { cara: 'g', rot: heridas } : {}, {});
+        for (let j = 0; j < N; j++) { const a = j * 1.05 + 0.4, q = (t - T0 - j * D) / 0.36; K.corte(g, xv - cos(a) * 330, SUELO - 180 - sin(a) * 330, xv + cos(a) * 330, SUELO - 180 + sin(a) * 330, 30, q, C); }
+        if (quieta) { const k = E.saleF(u01(t, 1.36, 1.56)), x = lerp(-120, 345, k); if (k < 0.98) eco(e, A, { cara: 'a' }, [[x - 160, 0], [x - 80, 0]], C[0], 0.4); sombra(e, x); pj(e, A, x, 0, { cierra: t > 1.6 && t < 2.35, cara: t > 2.35 ? 'a' : 'r', rot: 0.03, luz: t > 2.35 ? 1.2 : 0 }); }
+        if (t > 1.5 && t < 1.98) estrella(g, xv, SUELO - 180, 170 * sin(PI * u01(t, 1.72, 1.98)), 4, '#fff', t * 2, 0.08, 1);
+        impacto(e, t, 1.98, 0.12, xv, 60, (c) => { pj(e, e.V, xv, 0, { cara: 'g' }, { tinte: c }); }); K.golpe(g, xv, SUELO - 180, 250, (t - 2.05) / 0.55, C, 9);
+      },
+    },
+    K: {
+      kanji: '王', nombre: { es: 'Decreto real', en: 'Royal Decree' }, dur: 3.1, golpe: 1.9,
+      sonidos: [[0.36, 'carga', 1], [0.5, 'riser2', 0.6], [0.95, 'boom', 0.7], [1.42, 'gong', 0.6], [1.62, 'bala', 0.9, 0.8], [1.9, 'golpe'], [1.9, 'boom', 1], [1.98, 'cae'], [1.98, 'thunder', 0.5]],
+      pinta(e, t) {
+        const { g, A, K, C, X, Y } = e, xa = -270, xv = 230, cerca = t < 0.72, ruge = t > 0.32 && t < 0.72;
+        if (cerca) { const z = 1.45 + 0.35 * E.sale(t / 0.72), v = ruge ? 7 : 0; fondo(e, t, { vel: 2200, oscuro: 0.35 }); foco(g, 0, 0, 250, (X + Y) * 1.6, 44, C[0], floor(t * 14), 0.02); if (ruge) for (let i = 0; i < 3; i++) onda(g, 0, 20, 760, ((t - 0.32) * 2.2 + i / 3) % 1, C[1], 30); K.carga(g, 0, 60, 330, t, u01(t, 0, 0.3), C); pj(e, A, (hash(floor(t * 30)) - 0.5) * v * 2, 330 * z - SUELO + 26, { cara: ruge ? 'a' : 'r', luz: ruge ? 2 : 0.6, dy: ruge ? -10 : 8 * u01(t, 0, 0.3) }, { e: z, res: e.resCerca }); return; }
+        const k = E.sale(u01(t, 0.8, 1.35)), gig = 2.15, baja = E.entra(u01(t, 1.66, 1.9));
+        camara(e, 0, pista(t, [[0.72, -60], [1.35, -40], [1.9, 20, 'entra']]), pista(t, [[0.72, 1.12], [1.35, 0.92, 'sale'], [1.66, 0.92], [1.9, 1.16, 'entra'], [2.4, 1.02, 'sale']]), FX.temblor(t, 1.9, 64, 0.7));
+        fondo(e, t, { vel: 1400, ancho: 1.5, oscuro: 0.45 * k * (1 - u01(t, 2.3, 2.7)) }); foco(g, 0, -120, 330, (X + Y) * 1.6, 40, 'rgba(255,255,255,.14)', floor(t * 10), 0.02);
+        // el rey gigante de energía se alza detrás
+        const ag = k * (1 - u01(t, 2.15, 2.6)); if (ag > 0) { pj(e, A, -20, 190 + (1 - k) * 420, { cara: 'a' }, { e: ESC * gig, alfa: 0.75 * ag, tinte: C[0], res: e.res }); pj(e, A, -20, 190 + (1 - k) * 420, { cara: 'a', luz: 2 }, { e: ESC * gig, alfa: 0.5 * ag, res: e.resCerca }); }
+        sombra(e, xa); if (t < 1.98) sombra(e, xv, 1 + baja * 0.6); const tem = t > 1 && t < 1.9 ? (hash(floor(t * 30)) - 0.5) * 9 : 0, ch = 0.45 * E.saleF(u01(t, 1.9, 1.95));
+        victima(e, t, xv + tem, 0, 1.9, 0.08, t > 1 ? { cara: 'g' } : {}, { sy: 1 - ch, sx: 1 + ch * 0.45 }); K.carga(g, xa, SUELO - 190, 190, t, 1 - u01(t, 1.6, 1.9), C); pj(e, A, xa, 0, { cara: t < 2.3 ? 'a' : 'r', luz: 1.4, dy: -8 * k });
+        if (t > 1.4 && t < 1.9) { const q = E.pasa(u01(t, 1.4, 1.62)); K.bala(g, xv, lerp(-Y - 60 + 150 * q, SUELO - 200, baja), 150 * q, PI / 2, t, C, 4, A.b); }
+        impacto(e, t, 1.9, 0.15, xv, SUELO - 120, (c) => { pj(e, e.V, xv, 0, { cara: 'g' }, { tinte: c, sy: 0.6, sx: 1.3 }); pj(e, A, xa, 0, { cara: 'a' }, { tinte: c }); });
+        if (t > 1.9 && t < 2.5) { const q = u01(t, 1.9, 2.5), w = 190 * (1 - E.ambos(q)); g.globalAlpha = 1 - q; for (const [m, c] of [[1, C[0]], [0.65, C[1]], [0.32, '#fff']]) { g.fillStyle = c; g.fillRect(xv - w * m, -Y * 2, w * m * 2, Y * 2 + SUELO + 10); } g.globalAlpha = 1; }
+        K.golpe(g, xv, SUELO - 150, 320, (t - 1.98) / 0.65, C, 6); grietas(g, xv, SUELO + 4, u01(t, 1.9, 2.05), 480, 'rgba(8,4,20,.8)', 5); onda(g, xv, SUELO, 760, (t - 1.9) / 0.6, '#fff', 34, 0.22);
+      },
+    },
+  };
 
-    // Caballo: carga de lanza, silencio y corte que llega después.
-    N: [{
-      kanji: '疾', nombre: { es: 'Carga del viento', en: 'Wind Charge' },
-      dur: 2.75, golpe: 1.58,
-      sonidos: [[0, 'whoosh5', 0.8], [0.06, 'thud', 0.8], [0.22, 'thud', 0.8, 1.1], [0.38, 'thud', 0.9], [0.54, 'thud', 0.9, 1.1], [0.7, 'anime3', 0.9], [0.8, 'sword1', 1], [0.84, 'whoosh1', 1, 1.3], [1.2, 'tik', 0.7], [1.58, 'anime1', 1], [1.58, 'impact7', 1], [1.66, 'glass21', 1], [1.72, 'explosion', 0.6]],
+  // ---- Remate especial de cada reparto: lo puede hacer cualquier pieza ----
+  const ESPECIAL = {
+    yokai: {
+      kanji: '魂', nombre: { es: 'Puerta de los espíritus', en: 'Gate of Spirits' }, dur: 3.3, golpe: 2.1,
+      sonidos: [[0.2, 'gong', 0.8], [0.7, 'espiritu', 1], [1.0, 'boom', 0.5], [1.25, 'llama', 0.8], [1.5, 'llama', 0.8, 1.2], [1.75, 'llama', 0.9, 1.3], [2.1, 'impact7'], [2.1, 'katana', 0.8], [2.18, 'magic']],
       pinta(e, t) {
-        const { g, A, V } = e, paso = t > 0.95; void paso;
-        const parado = pose('N', { torso: -0.1, cuello: -0.2, pelo: 0.5, cola: 0.4, capa: 0.4, FF: [-0.2, 0.2], FN: [-0.1, 0.1], HF: [-0.2, 0.25], HN: [-0.25, 0.3] }, 0.1), alza = pose('N', { torso: 0.05, cuello: 0.05, pelo: 0.2, cola: 0.2, capa: 0.15 }, -0.9);
-        if (t < 0.95) {
-          const f = t * 19, y = SUELO + 40 - abs(sin(f)) * 22, x = pista(t, [[0, -560], [0.35, -70, 'sale'], [0.7, 0, 'lin'], [0.82, 620, 'entra'], [0.95, 1500, 'lin']]), oa = { x, y, e: 0.55, rot: 0.05 * sin(f + 0.8), eje: 200 };
-          anima(e, A, (x) => galope(x * 19, null, 0.06), t, 0.7); anima(e, V, sufre(e, 0.95), t);
-          const xv = pista(t, [[0, 1500], [0.55, 1500], [0.8, 360, 'sale'], [0.95, 120, 'lin']]);
-          camara(e, 40, 10, pista(t, [[0, 1.08], [0.95, 1]]), [sin(f * 2) * 5, cos(f * 2) * 6]);
-          fondo(e, t, { vel: 5200, piso: 2600 });
-          V.pinta(g, { x: xv, y: SUELO, e: tv(e), flip: true });
-          sombra(e, x, 1.5);
-          for (let i = 3; i > 0; i--) A.pinta(g, Object.assign({}, oa, { x: x - i * 60, alfa: 0.18, tinte: e.CA.luz }));
-          A.pinta(g, oa);
-          for (let i = 0; i < 5; i++) polvo(g, x - 260 - 40 * hash(i), SUELO + 40, ((t * 3 + i / 5) % 1), 6, 170, 'rgba(255,255,255,.4)', i, 0.5);
-          velocidad(g, e.X, e.Y, t, 'rgba(255,255,255,.7)', 9, 7000, 7, 0, 5);
-          if (t > 0.72) tajo(g, -1100, -30, 1300, -20, 46, (t - 0.72) / 0.42, e.CA.luz);
-          const bl = u01(t, 0.8, 0.88) * (1 - u01(t, 0.88, 0.98)); if (bl && !e.reducido) { g.fillStyle = `rgba(255,255,255,${bl * 0.85})`; g.fillRect(-2000, -2000, 4000, 4000); }
-          return;
-        }
-        const xa = pista(t, [[0.95, 260], [1.3, 400, 'sale'], [2.75, 415, 'lin']]), xv = -190, oa = { x: xa, y: SUELO, e: ESC, rot: pista(t, [[0.95, -0.05], [1.12, -0.24, 'sale'], [1.42, 0, 'ambos']]), eje: 20 }, ov = { x: xv, y: SUELO, e: tv(e), flip: true }, roto = t > 1.72;
-        anima(e, A, (x) => pistaPose(max(0.95, x), [[0.95, galope(3)], [1.12, Object.assign({}, parado, { FF: [-0.9, 1.1], FN: [-0.7, 1] })], [1.4, parado], [1.9, parado], [2.3, alza]]), t); anima(e, V, sufre(e, 1.58), t);
-        camara(e, pista(t, [[0.95, 60], [1.5, 40], [1.75, -10, 'sale'], [2.75, 80]]), 0, pista(t, [[0.95, 1.04], [1.55, 1.12, 'lin'], [1.75, 1.0, 'sale']]), temblor(t, 1.58, 32, 0.5));
-        fondo(e, t, { vel: t > 1.58 ? 2400 : 0, oscuro: t < 1.58 ? 0.55 : 0.55 * (1 - u01(t, 1.58, 1.8)) });
-        sombra(e, xa, 1.5); if (!roto) sombra(e, xv);
-        if (!roto) V.pinta(g, ov); else V.rompe(g, ov, t - 1.72, 415, 560, { sem: 5, fuerza: 1.05, cristal: 0.35, luz: e.CV.luz });
-        A.pinta(g, oa); polvo(g, xa - 150, SUELO, (t - 0.98) / 0.75, 16, 330, 'rgba(255,255,255,.5)', 2);
-        // el corte se revela con retraso
-        if (t > 1.02 && t < 1.56) { const k = u01(t, 1.02, 1.56); g.fillStyle = `rgba(255,255,255,${0.35 + 0.65 * k})`; g.fillRect(xv - 150, -36, 300 * E.sale(k), 2 + k * 2); }
-        tajo(g, xv - 520, -80, xv + 560, 10, 44, (t - 1.56) / 0.5, e.CA.luz); tajo(g, xv - 380, 190, xv + 420, -250, 36, (t - 1.62) / 0.5, e.CA.acento);
-        esquirlas(g, xv, -10, t - 1.72, 34, 860, CRISTAL[e.bV], 6, null, 24); onda(g, xv, 0, 460, (t - 1.72) / 0.5, '#fff', 24);
-        impacto(e, t, 1.58, 0.14, xv, -10, (c) => { V.pinta(g, Object.assign({}, ov, { tinte: c })); A.pinta(g, Object.assign({}, oa, { tinte: c })); });
+        const { g, A, K, C, X, Y } = e, xa = -300, xv = 170, k = E.pasa(u01(t, 0.3, 0.8)), ab = E.ambos(u01(t, 0.85, 1.25)) * (1 - E.entra(u01(t, 2.3, 2.6))), hz = 96;
+        camara(e, pista(t, [[0, -160], [0.6, 0], [1.3, 90], [2.1, 150, 'entra'], [2.6, 20, 'sale']]), 0, pista(t, [[0, 1.2], [0.6, 1, 'sale'], [2.1, 1.22, 'entra'], [2.6, 1.02, 'sale']]), FX.temblor(t, 2.1, 46, 0.5)); fondo(e, t, { vel: 300, oscuro: 0.68 });
+        // luna y torii
+        g.fillStyle = '#ffe9c9'; g.globalAlpha = 0.9 * k; g.beginPath(); g.arc(xv, -190, 170, 0, 7); g.fill(); g.globalAlpha = 1; const T = (x, y, w, h) => { g.fillStyle = '#150a1e'; g.fillRect(x - 7, y - 7, w + 14, h + 14); g.fillStyle = '#c4242f'; g.fillRect(x, y, w, h); g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(x, y, w, h * 0.18); }; g.save(); g.translate(xv, SUELO - 6); g.scale(1, max(0.01, k)); T(-215, -470, 42, 470); T(173, -470, 42, 470); T(-245, -400, 490, 34); g.beginPath(); g.moveTo(-320, -545); g.quadraticCurveTo(0, -490, 320, -545); g.lineTo(296, -478); g.quadraticCurveTo(0, -432, -296, -478); g.closePath(); g.fillStyle = '#150a1e'; g.fill(); g.lineWidth = 8; g.strokeStyle = '#ffd97a'; g.stroke(); g.restore();
+        if (ab > 0) { const w = 170 * ab, gr = g.createRadialGradient(xv, SUELO - 190, 10, xv, SUELO - 190, 230); gr.addColorStop(0, '#fff'); gr.addColorStop(0.35, C[1]); gr.addColorStop(1, 'rgba(20,8,40,.9)'); g.fillStyle = gr; g.fillRect(xv - w, SUELO - 366, w * 2, 360); for (let i = 0; i < 7; i++) { g.globalAlpha = 0.6 * ab; llama(g, xv + (hash(i) - 0.5) * 2 * w, SUELO - 10, 34 + 20 * hash(i + 4), t, C, i); } g.globalAlpha = 1; }
+        sombra(e, xa); if (t < 2.18) sombra(e, xv); const tira = E.entra(u01(t, 1.9, 2.1));
+        // máscaras espectrales: el propio reparto, en energía
+        const M = 'QBRNPK'.replace(A.t, '').split(''); const esp = (i) => { const q = (t - 1.05 - i * 0.12) / 0.95, a = i * 1.26 + q * 5.2, R = lerp(330, 40, E.entra(max(0, min(1, q)))); return [q, xv + cos(a) * R * 1.15, -40 + sin(a) * R * 0.45, sin(a)]; };
+        const capa = (del) => M.forEach((m, i) => { const [q, x, y, z] = esp(i); if (q <= 0 || q >= 1 || z > 0 !== del) return; pj(e, { f: A.f, b: A.b, t: m }, x, y, { cara: 'a' }, { e: ESC * (0.5 + 0.12 * z), alfa: 0.9 * min(1, q * 6), tinte: C[0] }); pj(e, { f: A.f, b: A.b, t: m }, x, y, { cara: 'a', luz: 2 }, { e: ESC * (0.5 + 0.12 * z), alfa: 0.55 * min(1, q * 6) }); });
+        capa(false); victima(e, t, xv, 0, 2.1, 0.08, t > 1 ? { cara: 'g', rot: 0.05 * sin(t * 30) } : {}, { sx: 1 - 0.25 * tira, sy: 1 + 0.12 * tira }); capa(true); K.carga(g, xa, SUELO - 190, 180, t, 1 - u01(t, 1.9, 2.1), C); pj(e, A, xa, -30 * ab, { cara: t > 0.7 && t < 2.6 ? 'a' : 'r', cierra: t > 0.12 && t < 0.6, luz: 1.5 });
+        impacto(e, t, 2.1, 0.14, xv, 50, (c) => { pj(e, e.V, xv, 0, { cara: 'g' }, { tinte: c }); }); K.golpe(g, xv, SUELO - 190, 300, (t - 2.17) / 0.65, C, 4); void X; void Y;
       },
-      mano: true,
-    }],
-
-    // Torre: salto y martillazo con el escudo.
-    R: [{
-      kanji: '砕', nombre: { es: 'Martillo del castillo', en: 'Castle Hammer' },
-      dur: 2.75, golpe: 1.14,
-      sonidos: [[0.1, 'riser8', 0.7], [0.4, 'whoosh3', 1], [0.42, 'hit2', 0.7], [0.72, 'whoosh4', 0.9], [1.14, 'boom', 1], [1.14, 'impact6', 1], [1.16, 'explosion', 1], [1.24, 'crack', 1], [1.32, 'glass59', 0.8], [1.6, 'thud', 0.6]],
+    },
+    vivas: {
+      kanji: '重', nombre: { es: 'Yunque de cien toneladas', en: 'Hundred-Ton Anvil' }, dur: 3.2, golpe: 1.75,
+      sonidos: [[0.3, 'muelle', 0.8], [0.62, 'tik'], [0.86, 'tik'], [1.05, 'riser8', 0.8, 0.8], [1.75, 'boom'], [1.75, 'animepunch'], [1.75, 'thud'], [2.18, 'muelle'], [2.3, 'boing'], [2.86, 'dabell', 0.7]],
       pinta(e, t) {
-        const { g, A, V } = e, xv = 170, roto = t > 1.28;
-        const agacha = pose('R', { torso: 0.5, brazo: -0.2, pN: [0.75, 0.7], pF: [-0.9, 1.35], cabeza: -0.35, capa: 0.2 }, 1.2), sube = pose('R', { torso: 0.05, brazo: -1.9, pN: [0.4, 0.5], pF: [-0.3, 0.9], cabeza: -0.1, capa: -0.5 }, -1.9), cae = pose('R', { torso: 0.25, brazo: -1.7, pN: [0.5, 0.9], pF: [-0.6, 1.2], cabeza: -0.1, capa: 1.1 }, -1.5), pega = pose('R', { torso: 0.62, brazo: 0.05, pN: [0.8, 0.5], pF: [-0.95, 1.4], cabeza: -0.45, capa: 0.9 }, 1.0), fin = pose('R', { torso: 0.05, brazo: 0, pN: [0.12, 0.05], pF: [-0.15, 0.1], capa: 0.1 }, 1.5);
-        const xa = pista(t, [[0, -470], [0.2, -240, 'sale'], [0.4, -240], [0.6, -40, 'lin'], [0.98, 60, 'lin'], [1.14, -40, 'lin']]), ya = pista(t, [[0, SUELO], [0.4, SUELO], [0.58, -1150, 'entra'], [0.98, -1150], [1.14, SUELO, 'entra']]);
-        const oa = { x: xa, y: ya + (t > 1.14 && t < 1.3 ? 0 : 0), e: 0.465, sy: pista(t, [[0, 1], [0.24, 0.95, 'sale'], [0.4, 0.93], [0.48, 1.14, 'lin'], [0.7, 1], [1.14, 1.08, 'lin'], [1.19, 0.88, 'sale'], [1.4, 1.02, 'ambos'], [1.55, 1]]) }, ov = { x: xv, y: SUELO, e: tv(e), flip: true };
-        anima(e, A, (x) => pistaPose(x, [[0, GUARDIA.R], [0.24, agacha, 'sale'], [0.4, agacha], [0.5, sube, 'lin'], [0.98, cae], [1.08, cae], [1.14, pega, 'lin'], [1.9, pega], [2.4, fin, 'ambos']]), t, 0.8, t < 1.3 ? FX.hz2 : FX.hz);
-        anima(e, V, (x) => pistaPose(x, [[0, GUARDIA[e.tV]], [0.6, GUARDIA[e.tV]], [0.8, Object.assign({}, GUARDIA[e.tV], { torso: -0.22, cabeza: -0.5, cuello: -0.3 }), 'sale'], [1.1, Object.assign({}, GUARDIA[e.tV], { torso: -0.3, cabeza: -0.42, cuello: -0.3, brazo: -0.9 }), 'entra']]), t);
-        const cy = pista(t, [[0, 0], [0.42, 0], [0.62, -260, 'sale'], [0.95, -180], [1.12, 0, 'entra']]);
-        camara(e, pista(t, [[0, -60], [0.6, 60], [1.14, 60]]), cy, pista(t, [[0, 1.06], [0.4, 1.14], [0.62, 0.92, 'sale'], [1.14, 1.22, 'entra'], [1.6, 1.02, 'sale'], [2.75, 1.05, 'lin']]), temblor(t, 1.14, 64, 0.85));
-        fondo(e, t, { vel: t > 0.45 && t < 1.14 ? 5200 : 900, ang: t > 0.45 && t < 1.14 ? PI / 2 : 0, oscuro: t > 0.6 && t < 1.14 ? 0.3 : 0 });
-        if (t > 1.14) { g.save(); grietas(g, 90, SUELO + 20, (t - 1.14) / 0.12, 620, '#07040f', 3, 0.28); grietas(g, 90, SUELO + 18, (t - 1.14) / 0.12, 600, e.CA.luz, 3, 0.28); g.restore(); }
-        if (t > 0.55 && t < 1.14) sombra(e, xv - 20, 0.4 + 1.5 * u01(t, 0.6, 1.1)); else sombra(e, xa);
-        if (!roto) V.pinta(g, Object.assign(ov, { sy: t > 1.14 ? 0.5 : 1, sx: t > 1.14 ? 1.3 : 1 })); else V.rompe(g, ov, t - 1.28, 415, 400, { sem: 9, fuerza: 1.25, cristal: 0.4, luz: e.CV.luz });
-        if (t > 0.98 && t < 1.16) for (let i = 4; i > 0; i--) A.pinta(g, Object.assign({}, oa, { y: ya - i * 110, alfa: 0.2, tinte: e.CA.luz }));
-        A.pinta(g, oa);
-        polvo(g, -240, SUELO, (t - 0.4) / 0.6, 16, 300, 'rgba(255,255,255,.55)', 1);
-        if (t > 1.14) {
-          const s = t - 1.14; onda(g, 110, SUELO, 900, s / 0.7, '#fff', 40, 0.22); onda(g, 110, SUELO, 640, (s - 0.08) / 0.6, e.CA.luz, 30, 0.24); polvo(g, 110, SUELO + 10, s / 1.2, 26, 620, 'rgba(255,255,255,.6)', 8, 0.5);
-          for (let i = 0; i < 16; i++) { const v = 500 + 700 * hash(i), a = -PI / 2 + (hash(i + 4) - 0.5) * 1.9, px = 110 + cos(a) * v * s, py = SUELO + sin(a) * v * s + 1500 * s * s, r = 14 + 30 * hash(i + 8); if (py < SUELO + 40) { g.save(); g.translate(px, py); g.rotate(s * 9 * (hash(i) - 0.5)); FX.poli(g, [-r, -r * 0.5, r * 0.2, -r, r, 0, r * 0.4, r * 0.8, -r * 0.7, r * 0.6]); g.fillStyle = e.CA.fondo[0]; g.fill(); g.lineWidth = 3; g.strokeStyle = e.CA.luz; g.stroke(); g.restore(); } }
-        }
-        esquirlas(g, xv, 40, t - 1.28, 34, 950, CRISTAL[e.bV], 12, null, 24);
-        impacto(e, t, 1.14, 0.14, 130, 60, (c) => { V.pinta(g, Object.assign({}, ov, { tinte: c })); A.pinta(g, Object.assign({}, oa, { tinte: c })); });
+        const { g, A, C, Y } = e, xa = -260, xv = 210, cy = pista(t, [[1.05, -Y - 420], [1.75, SUELO, 'entra'], [2.1, SUELO], [2.3, -Y - 420, 'entra']]), ch = t < 1.75 ? 0 : t < 2.18 ? 0.84 : 0.84 * (1 - E.pasa(u01(t, 2.18, 2.3))), rie = t > 2.35 ? abs(sin(t * 13)) : 0;
+        camara(e, pista(t, [[0, -120], [0.7, 0], [1.75, 110, 'entra'], [2.4, 0, 'sale']]), pista(t, [[1, 0], [1.4, -70], [1.75, 20, 'entra']]), pista(t, [[0, 1.2], [0.7, 1.02, 'sale'], [1.75, 1.2, 'entra'], [2.3, 1, 'sale']]), FX.temblor(t, 1.75, 70, 0.6)); fondo(e, t, { vel: 500 }); sombra(e, xa); sombra(e, xv, t < 1.75 ? lerp(1, 1.8, u01(t, 0.6, 1.7)) : 1.6);
+        if (t > 2.3) victima(e, t, xv, 0, 1.75, 0.55, { cara: 'g' }, {}); else victima(e, t, xv, 0, 1.75, 9, t > 0.8 ? { cara: 'g' } : {}, { sy: 1 - ch, sx: 1 + ch * 0.75 });
+        pj(e, A, xa, -26 * rie, { cara: t < 0.3 ? 'r' : t < 1.75 ? (floor(t * 6) % 2 ? 'a' : 'r') : 'a', rot: -0.06 * u01(t, 0.4, 0.7) * (1 - u01(t, 1.75, 1.9)), luz: t > 1.7 ? 1 : 0 });
+        if (t > 0.55 && t < 1.7) texto(g, '!', xv, -170, 150, 0.05 * sin(t * 40), C[0], '#131c3c', E.pasa(u01(t, 0.55, 0.75)));
+        if (cy > -Y - 400) { const w = 190; g.save(); g.translate(xv, cy); g.rotate(t < 1.75 ? 0.07 * sin(t * 18) : 0); g.lineWidth = 12; g.lineJoin = 'round'; g.strokeStyle = '#10142c'; g.fillStyle = '#4c5470'; g.beginPath(); g.moveTo(-w * 0.75, 0); g.lineTo(w * 0.75, 0); g.lineTo(w * 0.62, -50); g.quadraticCurveTo(w * 0.3, -80, w * 0.34, -130); g.lineTo(w, -140); g.lineTo(w, -250); g.lineTo(-w * 0.75, -250); g.quadraticCurveTo(-w * 1.3, -240, -w * 1.55, -215); g.quadraticCurveTo(-w * 1.1, -140, -w * 0.34, -130); g.quadraticCurveTo(-w * 0.3, -80, -w * 0.62, -50); g.closePath(); g.fill(); g.stroke(); g.fillStyle = 'rgba(255,255,255,.28)'; g.fillRect(-w * 0.72, -240, w * 1.66, 20); g.scale(e.espejo ? -1 : 1, 1); texto(g, '100 t', (e.espejo ? -1 : 1) * w * 0.12, -190, 70, 0, '#fff', '#10142c'); g.restore(); }
+        impacto(e, t, 1.75, 0.13, xv, SUELO - 60, (c) => { pj(e, A, xa, 0, { cara: 'a' }, { tinte: c }); }); ESTILO.vivas.golpe(g, xv, SUELO - 120, 260, (t - 1.82) / 0.45, C, 2); grietas(g, xv, SUELO + 4, u01(t, 1.75, 1.85), 420, 'rgba(8,4,20,.7)', 3); polvo(g, xv, SUELO, (t - 1.75) / 0.6, 16, 420, 'rgba(255,255,255,.8)', 5); if (t > 2.35) for (let i = 0; i < 3; i++) { const u = ((t - 2.35) * 1.4 + i / 3) % 1; g.globalAlpha = 1 - u; g.save(); g.translate(xa + 150 + u * 70, SUELO - 300 - u * 130 - i * 20); g.scale(e.espejo ? -1 : 1, 1); texto(g, 'JA', 0, 0, 56, 0.1, '#fff', '#131c3c'); g.restore(); g.globalAlpha = 1; }
       },
-    }],
-
-    // Alfil: círculo sagrado, carga de cristales y rayo.
-    B: [{
-      kanji: '滅', nombre: { es: 'Rayo sagrado', en: 'Sacred Beam' },
-      dur: 2.8, golpe: 1.2, letra: [1.78, 0.02],
-      sonidos: [[0.02, 'bell', 0.7], [0.12, 'magic', 1], [0.35, 'buildup', 0.9], [1.2, 'anime2', 1], [1.2, 'bassdrop', 1], [1.24, 'thunder', 0.7], [1.86, 'glass21', 0.8], [1.9, 'healing', 0.7]],
+    },
+    bestias: {
+      kanji: '狩', nombre: { es: 'La hora de la jauría', en: 'Hour of the Pack' }, dur: 3.1, golpe: 2.0,
+      sonidos: [[0.3, 'boom', 0.5], [1.02, 'rugido', 1], [1.3, 'sword1'], [1.48, 'sword1', 1, 1.15], [1.66, 'sword1', 1, 1.3], [2.0, 'impact5'], [2.0, 'hit2'], [2.08, 'crack']],
       pinta(e, t) {
-        const { g, A, V } = e, xa = -300, xv = 270, flota = -46 * E.ambos(u01(t, 0.1, 0.6)) * (1 - E.ambos(u01(t, 2.2, 2.6))) + sin(t * 5) * 4;
-        const alza = pose('B', { torso: -0.12, brazo: -0.95, cabeza: -0.12, capa: 0.5, pelo: 0.6, pN: [0.1, 0.1], pF: [-0.12, 0.25] }, -1.42), lanza = pose('B', { torso: 0.22, brazo: -0.42, cabeza: -0.12, capa: 0.85, pelo: 1, pN: [0.35, 0.2], pF: [-0.3, 0.35] }, -0.05), fin = pose('B', { torso: 0, brazo: -0.05, capa: 0.12, pelo: 0.1 }, -1.45);
-        const oa = { x: xa, y: SUELO + flota, e: ESC }, ov = { x: xv + (t > 1.2 && t < 1.86 ? (hash(floor(t * 30)) - 0.5) * 12 : 0), y: SUELO, e: tv(e), flip: true }, roto = t > 1.86;
-        const temb = (x, a) => (x > 1.2 && x < 1.9 ? a * sin(x * 47) : 0);
-        anima(e, A, (x) => { const p = pistaPose(x, [[0, GUARDIA.B], [0.12, mz(GUARDIA.B, alza, -0.25), 'sale'], [0.35, alza, 'ambos'], [1.05, mz(alza, lanza, -0.12), 'lin'], [1.17, lanza, 'sale'], [1.95, mz(lanza, alza, -0.1), 'lin'], [2.45, fin, 'ambos']]); p.brazo = (p.brazo || 0) + temb(x, 0.03); p.capa = (p.capa || 0) + 0.16 * sin(x * 9) * u01(x, 0.2, 0.6); p.pelo = (p.pelo || 0) + 0.2 * sin(x * 9 - 1) * u01(x, 0.2, 0.6); return p; }, t);
-        anima(e, V, (x) => { const p = Object.assign({}, sufre(e, 1.2)(x)); p.torso = (p.torso || 0) + temb(x, 0.05); p.cabeza = (p.cabeza || 0) - temb(x, 0.07); p.capa = (p.capa || 0) - (x > 1.2 ? 0.5 + temb(x, 0.2) : 0); p.pelo = (p.pelo || 0) - (x > 1.2 ? 0.5 + temb(x, 0.25) : 0); return p; }, t);
-        camara(e, pista(t, [[0, -120], [1.1, -160], [1.24, 40, 'sale']]), pista(t, [[0, 0], [1.1, -70], [1.24, 0, 'sale']]), pista(t, [[0, 0.98], [1.1, 1.04, 'lin'], [1.24, 1.0, 'sale'], [2.85, 1.06, 'lin']]), t > 1.2 && t < 1.86 ? [(hash(floor(t * 30)) - 0.5) * 16, (hash(floor(t * 30) + 9) - 0.5) * 16] : temblor(t, 1.86, 20, 0.3));
-        fondo(e, t, { vel: t > 1.2 && t < 1.86 ? 6000 : 500, oscuro: t < 1.2 ? 0.6 * u01(t, 0, 0.5) : 0.6 * (1 - u01(t, 1.86, 2.3)) });
-        const circulo = (x, y, r, k, ap, gi) => {                                // círculo mágico con peones y rombos
-          if (k <= 0) return; g.save(); g.translate(x, y); g.scale(1, ap); g.globalAlpha *= k; g.strokeStyle = e.CA.luz; g.lineWidth = 5;
-          for (const q of [1, 0.86, 0.5]) { g.beginPath(); g.arc(0, 0, r * q * E.saleF(k), 0, 7); g.stroke(); }
-          g.rotate(gi); g.lineWidth = 4; for (const o of [0, PI / 4]) { g.beginPath(); for (let i = 0; i < 4; i++) { const a = o + (i * PI) / 2; g.lineTo(cos(a) * r * 0.86 * k, sin(a) * r * 0.86 * k); } g.closePath(); g.stroke(); }
-          for (let i = 0; i < 8; i++) { const a = (i * PI) / 4; Emblemas.icono(g, 'PNBRQKBN'[i], cos(a) * r * 0.68 * k, sin(a) * r * 0.68 * k, r * 0.17, e.CA.luz); } g.restore();
-        };
-        const kc = E.sale(u01(t, 0.05, 0.5)) * (1 - u01(t, 2.0, 2.4)); circulo(xa, SUELO + 6, 250, kc, 0.24, t * 1.2); circulo(xv, SUELO + 6, 230, E.sale(u01(t, 0.55, 0.95)) * (1 - u01(t, 1.9, 2.2)), 0.24, -t * 1.6);
-        if (t < 1.86) sombra(e, xv);
-        g.save(); g.globalAlpha = 0.55; circulo(xa + 40, -90, 260, kc * 0.9, 1, -t * 0.7); g.restore();
-        if (!roto) V.pinta(g, Object.assign(ov, { brillo: t > 1.2 ? 0.55 + 0.35 * sin(t * 60) : 0 }));
-        else V.rompe(g, ov, t - 1.86, 415, 600, { sem: 4, sube: true, nx: 6, ny: 10, vida: 0.55, cristal: 0.7, previo: 0.7, luz: e.CA.luz, ret: (cx, cy) => (780 - cx) * 0.0005 + (1200 - cy) * 0.00022 });
-        A.pinta(g, oa);
-        const s = A.punta(oa), carga = u01(t, 0.4, 1.12);
-        if (t > 0.38 && t < 1.2) {                                                // los cristales convergen en la punta
-          for (let i = 0; i < 26; i++) { const f = (carga * 2.4 + hash(i)) % 1, a = hash(i + 7) * 7 + t * 3, r = 420 * (1 - E.entra(f)) + 8; if (carga * 2.4 + hash(i) < 0.35) continue; estrella(g, s[0] + cos(a) * r, s[1] + sin(a) * r * 0.8, 15 * f + 4, 4, i % 3 ? e.CA.luz : '#fff', a, 0.35, i); }
-          g.save(); g.globalAlpha = 0.5; g.beginPath(); g.arc(s[0], s[1], max(0, 80 * carga + 6 * sin(t * 40)), 0, 7); g.fillStyle = e.CA.luz; g.fill(); g.globalAlpha = 1; g.beginPath(); g.arc(s[0], s[1], 40 * carga, 0, 7); g.fillStyle = '#fff'; g.fill(); g.restore();
-        }
-        if (t > 1.2 && t < 2.02) {                                               // rayo
-          const k = E.saleF(u01(t, 1.2, 1.3)), a = 1 - E.entra(u01(t, 1.8, 2.02)), w = (96 + 14 * sin(t * 70)) * a, x1 = s[0] + (e.X * 2 + 600) * k;
-          for (const [m, c, al] of [[1.55, e.CA.luz, 0.35], [1, e.CA.luz, 0.85], [0.56, '#fff', 1]]) { g.save(); g.globalAlpha = al; g.beginPath(); g.moveTo(s[0] - 20, s[1]); g.quadraticCurveTo(s[0] + 30, s[1] - w * m, s[0] + 190, s[1] - w * m); g.lineTo(x1, s[1] - w * m * 1.12); g.lineTo(x1, s[1] + w * m * 1.12); g.lineTo(s[0] + 190, s[1] + w * m); g.quadraticCurveTo(s[0] + 30, s[1] + w * m, s[0] - 20, s[1]); g.closePath(); g.fillStyle = c; g.fill(); g.restore(); }
-          for (let i = 0; i < 12; i++) { const f = (t * 5 + hash(i)) % 1; estrella(g, lerp(s[0], xv + 500, f), s[1] + (hash(i * 3) - 0.5) * w * 3.2, 16 * a, 4, '#fff', f * 5, 0.3, i); }
-          choque(g, xv - 40, s[1], 130, ((t - 1.2) * 4.5) % 1, e.CA.fondo[1], floor((t - 1.2) * 4.5));
-        }
-        onda(g, xv, 0, 420, (t - 1.86) / 0.6, e.CA.luz, 24);
-        impacto(e, t, 1.2, 0.12, xv - 20, s[1], (c) => { V.pinta(g, Object.assign({}, ov, { tinte: c, brillo: 0 })); A.pinta(g, Object.assign({}, oa, { tinte: c })); });
+        const { g, A, K, C, X, Y } = e, xa = -290, xv = 190, osc = E.ambos(u01(t, 0, 0.3)) * (1 - E.ambos(u01(t, 2.0, 2.2))), Z = [1.28, 1.46, 1.64], her = Z.reduce((s, z, i) => s + golpea(t, z + 0.05, i % 2 ? 0.14 : -0.14), 0), x = t < 1.95 ? xa : lerp(xa, -140, E.sale(u01(t, 1.95, 2.15)));
+        camara(e, pista(t, [[0, -120], [0.7, 0], [1.28, 90], [2.0, 160, 'entra'], [2.5, 20, 'sale']]), 0, pista(t, [[0, 1.14], [0.9, 1.02], [2.0, 1.25, 'entra'], [2.5, 1.02, 'sale']]), FX.temblor(t, t < 1.9 ? 1.02 : 2, t < 1.9 ? 26 : 52, 0.55)); fondo(e, t, { vel: 200, oscuro: 0.86 * osc });
+        // ojos en la oscuridad: se abren de dos en dos, y son de este mismo reparto
+        for (let i = 0; i < 9; i++) { const k = u01(t, 0.32 + i * 0.07, 0.42 + i * 0.07) * (1 - u01(t, 1.95, 2.05)); if (k <= 0) continue; const px = lerp(-X * 0.92, X * 0.92, (i + 0.5) / 9), py = -70 - 190 * hash(i + 2) * min(1, Y / 420), r = 17 + 15 * hash(i + 6), cie = ((t * 0.9 + hash(i)) % 1) < 0.08 ? 0.1 : 1; for (const m of [-1, 1]) { g.save(); g.translate(px + m * r * 1.5, py); g.rotate(m * 0.35); g.scale(1, k * cie); g.fillStyle = e.CA.ojo; g.beginPath(); g.ellipse(0, 0, r, r * 0.55, 0, 0, 7); g.fill(); g.fillStyle = '#0b0716'; g.beginPath(); g.ellipse(0, 0, r * 0.2, r * 0.5, 0, 0, 7); g.fill(); g.restore(); } }
+        sombra(e, x); if (t < 2.08) sombra(e, xv); victima(e, t, xv, 0, 2.0, 0.08, t > 0.7 ? { cara: 'g', rot: her, dx: t < 1.2 ? (hash(floor(t * 30)) - 0.5) * 8 : 0 } : {}, {}); if (t > 0.9 && t < 1.3) for (let i = 0; i < 3; i++) onda(g, xa, SUELO - 230, 620, ((t - 0.9) * 2.5 + i / 3) % 1, C[1], 26); pj(e, A, x, 0, { cara: t > 0.95 && t < 2.6 ? 'a' : 'r', luz: 2 * u01(t, 0.3, 0.6), dy: t > 0.95 && t < 1.3 ? -16 : 0, sy: t > 0.95 && t < 1.3 ? 1.04 : 1 });
+        Z.forEach((z, i) => garra(g, xv, SUELO - 190, 640, [-0.75, 0.75, 0.05][i], (t - z) / 0.4, C, 4));
+        impacto(e, t, 2.0, 0.14, xv, 50, (c) => { pj(e, e.V, xv, 0, { cara: 'g' }, { tinte: c }); pj(e, A, x, 0, { cara: 'a' }, { tinte: c }); }); K.golpe(g, xv, SUELO - 190, 270, (t - 2.07) / 0.55, C, 3);
       },
-    }],
-
-    // Dama: desaparece, seis tajos en un parpadeo y la víctima cae al apoyar el cetro.
-    Q: [{
-      kanji: '閃', nombre: { es: 'Seis destellos', en: 'Six Flashes' },
-      dur: 2.65, golpe: 1.68,
-      sonidos: [[0.02, 'dabell', 0.7], [0.24, 'whoosh1', 0.9, 1.4], [0.36, 'sword2', 0.9, 1.1], [0.46, 'sword5', 0.9, 1.2], [0.56, 'katana', 0.8, 1.1], [0.66, 'sword2', 0.9, 1.3], [0.76, 'sword5', 0.9], [0.86, 'katana', 1], [1.06, 'reverse4', 0.35, 2.4], [1.64, 'bamboo', 1], [1.68, 'anime4', 1], [1.7, 'impact9', 1], [1.72, 'glass59', 1], [1.78, 'glass21', 0.8]],
+    },
+    mechas: {
+      kanji: '砲', nombre: { es: 'Cañón orbital', en: 'Orbital Cannon' }, dur: 3.2, golpe: 1.95,
+      sonidos: [[0.25, 'glitch', 0.8], [0.6, 'tik', 1, 1.3], [0.78, 'tik', 1, 1.3], [0.96, 'tik', 1, 1.5], [1.5, 'riser5'], [1.95, 'rayo'], [1.95, 'boom'], [1.95, 'explosion', 0.8], [2.5, 'glitch', 0.6]],
       pinta(e, t) {
-        const { g, A, V } = e, xv = -110, roto = t > 1.8;
-        const cortes = [[-420, -210, 330, 170], [360, -190, -430, 130], [-400, 40, 380, -60], [-60, -380, 60, 330], [-380, 210, 330, -240], [390, 120, -420, -120]];
-        const tajea = pose('Q', { torso: 0.42, brazo: -0.35, cabeza: -0.2, pN: [0.6, 0.45], pF: [-0.65, 0.55], capa: 1, pelo: 1 }, 0.1), gira = pose('Q', { torso: -0.25, brazo: -1.1, pN: [0.35, 0.6], pF: [-0.4, 0.8], capa: 0.9, pelo: 1 }, -2.2), quieta = pose('Q', { torso: 0.02, brazo: -0.45, capa: 0.7, pelo: 0.9, pN: [0.2, 0.05], pF: [-0.2, 0.1] }, -1.5), apoya = pose('Q', { torso: 0, brazo: 0, capa: 0.2, pelo: 0.3 }, -1.505);
-        // cada tajo la sacude hacia el lado contrario; después queda suspendida hasta que se rompe
-        const sac = (x) => { const n = floor((x - 0.36) / 0.1), s = x - 0.36 - n * 0.1; return x < 0.36 || x > 1.3 ? 0 : (min(n, 5) % 2 ? -1 : 1) * Math.exp(-(n > 5 ? x - 0.86 : s) * 14); };
-        anima(e, V, (x) => { const p = Object.assign({}, sufre(e, 0.36)(x)), k = sac(x); p.torso = (p.torso || 0) + 0.2 * k; p.cabeza = (p.cabeza || 0) - 0.22 * k; p.brazo = (p.brazo || 0) + 0.3 * k; return p; }, t, 1, t < 1.05 ? FX.hz2 : FX.hz);
-        const ov = { x: xv + 16 * sac(t), y: SUELO, e: tv(e), flip: true, rot: 0.04 * sac(t) };
-        camara(e, pista(t, [[0, -120], [0.3, -110], [1.0, -90], [1.12, 90, 'sale'], [1.62, 110, 'lin'], [1.84, 40, 'sale']]), 0, pista(t, [[0, 1.08], [0.3, 1.2, 'sale'], [0.98, 1.3, 'lin'], [1.12, 1.04, 'sale'], [1.62, 1.12, 'lin'], [1.84, 1, 'sale'], [2.85, 1.05, 'lin']]), t > 0.36 && t < 0.98 ? [(hash(floor(t * 20)) - 0.5) * 18, (hash(floor(t * 20) + 3) - 0.5) * 18] : temblor(t, 1.68, 36, 0.55));
-        fondo(e, t, { vel: t > 0.3 && t < 1 ? 6500 : t > 1.68 ? 2600 : 0, ang: t > 0.3 && t < 1 ? floor(t * 10) * 0.7 : 0, oscuro: t < 1.68 ? 0.72 * u01(t, 0.1, 0.32) : 0.72 * (1 - u01(t, 1.7, 1.95)) });
-        if (!roto) { sombra(e, xv); V.pinta(g, Object.assign(ov, { brillo: t > 0.36 && t < 1 ? (floor(t * 20) % 2) * 0.35 : 0 })); }
-        else V.rompe(g, ov, t - 1.8, 415, 540, { sem: 11, nx: 6, ny: 9, fuerza: 1.1, cristal: 0.45, luz: e.CV.luz });
-        if (t < 0.32) {                                                           // se desvanece en franjas
-          const k = u01(t, 0.18, 0.32); if (t < 0.18) anima(e, A, (x) => pistaPose(x, [[0, GUARDIA.Q], [0.18, mz(GUARDIA.Q, tajea, -0.3), 'sale']]), t); else A.pose(tajea, 't'); const oa = { x: lerp(-430, -390, u01(t, 0, 0.18)), y: SUELO, e: ESC };
-          if (k <= 0) { sombra(e, oa.x); A.pinta(g, oa); } else for (let i = 0; i < 12; i++) { g.save(); g.beginPath(); g.rect(-2000, SUELO - 600 + i * 50, 4000, 50 * (1 - k)); g.clip(); A.pinta(g, Object.assign({}, oa, { x: oa.x + (i % 2 ? 1 : -0.4) * 520 * k, alfa: 1 - k * 0.6 })); g.restore(); }
-        } else if (t < 1.0) {                                                    // apariciones: una pose congelada por tajo
-          const i = min(5, floor((t - 0.34) / 0.1)); if (i >= 0) for (let j = max(0, i - 1); j <= i; j++) { const c = cortes[j], iz = c[2] < c[0]; A.pose(j % 2 ? gira : tajea, j % 2 ? 'gi' : 't'); A.pinta(g, { x: xv + c[2] * 0.72, y: SUELO + c[3] * 0.4 - 40, e: ESC, flip: iz, rot: (iz ? -1 : 1) * 0.12, alfa: j === i ? 1 : 0.35, tinte: j === i ? null : e.CA.luz }); }
-        } else {
-          const xa = pista(t, [[1.0, 250], [1.3, 330, 'sale']]), oa = { x: xa, y: SUELO, e: ESC }; anima(e, A, (x) => pistaPose(max(1, x), [[1.0, tajea], [1.24, quieta, 'sale'], [1.54, mz(quieta, apoya, -0.35), 'ambos'], [1.66, apoya, 'entra']]), t); sombra(e, xa); if (t < 1.16) for (let i = 3; i > 0; i--) A.pinta(g, Object.assign({}, oa, { x: xa - i * 90, alfa: 0.2, tinte: e.CA.luz })); A.pinta(g, oa); polvo(g, xa - 40, SUELO, (t - 1.02) / 0.6, 12, 240, 'rgba(255,255,255,.45)', 3); onda(g, xa + 92, SUELO, 260, (t - 1.66) / 0.4, '#fff', 14, 0.22);
-        }
-        cortes.forEach((c, i) => {
-          const t0 = 0.34 + i * 0.1; tajo(g, xv + c[0] * 1.5, c[1] * 1.3 - 20, xv + c[2] * 1.5, c[3] * 1.3 - 20, 26, (t - t0) / 0.26, i % 2 ? e.CA.acento : e.CA.luz);
-          if (t > t0 + 0.12 && t < 1.68) { g.save(); g.globalAlpha = 0.75 * u01(t, t0 + 0.12, t0 + 0.3); g.beginPath(); g.moveTo(xv + c[0] * 0.42, c[1] * 0.75 - 20); g.lineTo(xv + c[2] * 0.42, c[3] * 0.75 - 20); g.lineWidth = 2.5; g.strokeStyle = '#fff'; g.stroke(); g.restore(); }
-          choque(g, xv + (hash(i) - 0.5) * 90, (hash(i + 4) - 0.5) * 200 - 20, 60, (t - t0 - 0.03) / 0.2, '#fff', i);
-        });
-        if (t > 1.68) cortes.forEach((c, i) => tajo(g, xv + c[0] * 1.8, c[1] * 1.6 - 20, xv + c[2] * 1.8, c[3] * 1.6 - 20, 30, (t - 1.68) / 0.36, i % 2 ? e.CA.acento : e.CA.luz));
-        esquirlas(g, xv, -20, t - 1.8, 40, 980, CRISTAL[e.bV], 15, null, 24); onda(g, xv, -10, 520, (t - 1.8) / 0.5, '#fff', 26);
-        impacto(e, t, 1.68, 0.13, xv, -20, (c) => { V.pinta(g, Object.assign({}, ov, { tinte: c, brillo: 0 })); A.pinta(g, { x: 330, y: SUELO, e: ESC, tinte: c }); });
+        const { g, A, C, X, Y } = e, xa = -290, xv = 190, L = E.saleF(u01(t, 0.3, 1.0)), q = u01(t, 1.95, 2.7), W = 230 * E.saleF(u01(t, 1.95, 2.02)) * (1 - E.ambos(u01(t, 2.4, 2.75)));
+        camara(e, pista(t, [[0, -140], [0.5, 60], [1.95, 110], [2.6, 20]]), pista(t, [[1.1, 0], [1.5, -70], [1.95, 0, 'entra']]), pista(t, [[0, 1.2], [0.5, 1.05, 'sale'], [1.5, 0.96], [1.95, 1.12, 'entra'], [2.7, 1.02]]), t > 1.95 && t < 2.55 ? FX.temblor(1.95 + ((t - 1.95) % 0.2), 1.95, 26, 0.4) : null); fondo(e, t, { vel: 700, oscuro: 0.5 });
+        g.strokeStyle = C[1]; g.globalAlpha = 0.22; g.lineWidth = 2; g.beginPath(); for (let i = -9; i <= 9; i++) { g.moveTo(i * 90, -Y * 1.3); g.lineTo(i * 90, 96); g.moveTo(-X * 1.3, i * 90); g.lineTo(X * 1.3, i * 90); } g.stroke(); g.globalAlpha = 1;
+        sombra(e, xa); if (t < 2.02) sombra(e, xv); victima(e, t, xv, 0, 1.95, 0.1, t > 0.9 ? { cara: 'g' } : {}, {}); ESTILO.mechas.carga(g, xa, SUELO - 190, 180, t, 1 - u01(t, 1.8, 1.95), C); pj(e, A, xa, 0, { cara: t > 0.45 && t < 2.6 ? 'a' : 'r', luz: 1.6 });
+        if (t < 1.95) { const s = lerp(420, 185, L), p = floor(t * 8) % 2; g.save(); g.translate(xv, SUELO - 180); g.rotate((1 - L) * 1.4); g.strokeStyle = t > 1.0 ? '#ff3b4e' : C[1]; g.lineWidth = 8; g.beginPath(); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { g.moveTo(a * s, b * s * 0.6); g.lineTo(a * s, b * s); g.lineTo(a * s * 0.6, b * s); } g.stroke(); g.lineWidth = 3; g.beginPath(); g.arc(0, 0, s * 0.6, 0, 7); g.moveTo(-s * 0.75, 0); g.lineTo(s * 0.75, 0); g.moveTo(0, -s * 0.75); g.lineTo(0, s * 0.75); g.stroke(); g.restore(); if (t > 1.05 && p) { g.save(); g.translate(xv, SUELO - 420); g.scale(e.espejo ? -1 : 1, 1); texto(g, 'LOCK ON', 0, 0, 54, 0, '#ff3b4e', '#0d1a33'); g.restore(); } const f = u01(t, 1.3, 1.95); if (f > 0) { g.globalAlpha = 0.7; g.fillStyle = '#ff3b4e'; g.fillRect(xv - 3, -Y * 1.6, 6, Y * 1.6 + SUELO); g.globalAlpha = 1; estrella(g, xv, -min(Y * 0.86, 470), 190 * f, 8, '#fff', t * 3, 0.2, 2); estrella(g, xv, -min(Y * 0.86, 470), 120 * f, 6, C[1], -t * 4, 0.25, 4); } }
+        if (W > 1) { for (const [m, c] of [[1.35, C[0]], [1, C[1]], [0.62, '#fff']]) { const w = W * m * (0.94 + 0.06 * sin(t * 70)); g.globalAlpha = m > 1 ? 0.55 : 1; g.fillStyle = c; g.fillRect(xv - w, -Y * 2, w * 2, Y * 2 + SUELO + 6); g.beginPath(); g.ellipse(xv, SUELO + 6, w * 1.25, w * 0.2, 0, 0, 7); g.fill(); } g.globalAlpha = 1; for (let i = 0; i < 3; i++) onda(g, xv, SUELO + 6, 620, (q * 3 + i / 3) % 1, C[1], 22, 0.2); }
+        if (!e.reducido && t > 1.95 && t < 2.03) { g.fillStyle = 'rgba(255,255,255,.75)'; g.fillRect(-X * 2, -Y * 2, X * 4, Y * 4); } explota(g, xv, SUELO - 90, 300, (t - 2.35) / 0.7, C, 6); grietas(g, xv, SUELO + 6, u01(t, 2.3, 2.5), 400, C[0], 4);
       },
-    }],
-
-    // Rey: silencio, un solo tajo que parte la pantalla.
-    K: [{
-      kanji: '斬', nombre: { es: 'Corte del reino', en: 'Realm Cleaver' },
-      dur: 2.7, golpe: 1.3,
-      sonidos: [[0.02, 'gong', 0.8], [0.2, 'riser2', 0.9], [0.3, 'thud', 0.6], [0.55, 'thud', 0.6], [1.0, 'tik', 0.8], [1.3, 'sword3', 1], [1.3, 'boom', 1], [1.32, 'impact5', 1], [1.62, 'crack', 0.9], [1.7, 'glass59', 0.9], [1.76, 'explosion', 0.7]],
+    },
+    banda: {
+      kanji: '拳', nombre: { es: 'Cien puñetazos', en: 'Hundred Fists' }, dur: 3.2, golpe: 2.05,
+      sonidos: [[0.25, 'scratch', 0.9], [0.5, 'whoosh1', 0.8], ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => [0.72 + i * 0.1, i % 3 ? 'hit5' : 'animepunch', 0.62 + i * 0.03, 1 + 0.03 * i]), [2.05, 'hit1'], [2.05, 'boom', 0.8], [2.13, 'glass59'], [2.5, 'cheer', 0.4]],
       pinta(e, t) {
-        const { g, A, V } = e, xv = 190, ang = -0.62;
-        const camina = (f) => pose('K', { torso: 0.05, brazo: -0.15, pN: [0.32 * sin(f), 0.12 + 0.2 * max(0, cos(f))], pF: [-0.32 * sin(f), 0.12 + 0.2 * max(0, -cos(f))], capa: 0.3 }, 0.9), alza = pose('K', { torso: -0.16, brazo: -1.95, cabeza: 0.06, pN: [0.25, 0.1], pF: [-0.3, 0.2], capa: 0.7 }, -1.72), corta = pose('K', { torso: 0.55, brazo: 0.05, cabeza: -0.35, pN: [0.7, 0.3], pF: [-0.8, 0.85], capa: 1.1 }, 0.62), fin = pose('K', { torso: 0.04, brazo: 0, pN: [0.12, 0.05], pF: [-0.15, 0.1], capa: 0.15 }, 1.5);
-        const xa = pista(t, [[0, -420], [0.6, -290, 'lin'], [1.22, -290], [1.3, -120, 'entra'], [1.6, -96, 'sale']]);
-        const oa = { x: xa, y: SUELO, e: ESC * 1.04 }, ov = { x: xv + (t > 0.7 && t < 1.3 ? (hash(floor(t * 30)) - 0.5) * 5 : 0), y: SUELO, e: tv(e), flip: true };
-        anima(e, A, (x) => (x < 0.55 ? camina(x * 9) : pistaPose(x, [[0.55, camina(0.55 * 9)], [0.95, alza, 'ambos'], [1.22, mz(alza, corta, -0.1), 'ambos'], [1.3, corta, 'lin'], [1.42, mz(alza, corta, 1.05), 'sale'], [2.05, corta], [2.45, fin, 'ambos']])), t, 1, t > 1.2 && t < 1.5 ? FX.hz2 : FX.hz);
-        anima(e, V, (x) => { const p = Object.assign({}, sufre(e, 1.3)(x)), m = u01(x, 0.6, 1.2) * (x < 1.3 ? 1 : 0); p.torso = (p.torso || 0) - 0.1 * m + 0.012 * m * sin(x * 60); p.cabeza = (p.cabeza || 0) - 0.16 * m; return p; }, t);
-        g.save(); camara(e, pista(t, [[0, -40], [1.2, -90], [1.34, 40, 'sale']]), pista(t, [[0, 0], [0.55, 0], [1.2, -215], [1.34, 0, 'sale']]), pista(t, [[0, 1.04], [0.55, 1.04], [1.2, 0.9], [1.34, 1.08, 'sale'], [3, 1.1, 'lin']]), temblor(t, 1.3, 46, 0.7));
-        fondo(e, t, { vel: t > 1.3 ? 1800 : 0, oscuro: t < 1.3 ? 0.78 * u01(t, 0.1, 0.9) : 0.78 * (1 - u01(t, 1.7, 2.2)) });
-        const s0 = (A.pose(A.p, A.k), A.punta(oa)), h0 = A.mano(oa);
-        if (t > 0.76 && t < 1.32) {                                                // columna de luz sobre la espada
-          const k = E.sale(u01(t, 0.76, 1.06)), w = 70 * k + 6 * sin(t * 30); for (const [m, a] of [[2.4, 0.16], [1.3, 0.3], [0.5, 0.9]]) { g.fillStyle = m > 1 ? e.CA.luz : '#fff'; g.globalAlpha = a * k; g.beginPath(); g.moveTo(h0[0] - w * m * 0.35, h0[1]); g.lineTo(s0[0] - w * m, -e.Y * 1.4 - 420); g.lineTo(s0[0] + w * m, -e.Y * 1.4 - 420); g.lineTo(h0[0] + w * m * 0.35, h0[1]); g.fill(); } g.globalAlpha = 1;
-          for (let i = 0; i < 22; i++) { const f = (t * (0.7 + hash(i)) + hash(i + 3)) % 1; g.fillStyle = i % 2 ? e.CA.luz : '#fff'; const r = 5 * k * (1 - f); g.beginPath(); g.arc(xa + (hash(i + 8) - 0.5) * 620, SUELO - f * 620, r, 0, 7); g.fill(); }
-        }
-        sombra(e, xa);
-        const d = t > 1.6 ? 150 * E.sale(u01(t, 1.6, 2.2)) : t > 1.44 ? 9 : 0;
-        if (t < 1.44) { sombra(e, xv); V.pinta(g, ov); } else if (t < 2.25) V.parte(g, ov, 415, 560, -ang, d / tv(e), 1 - u01(t, 1.95, 2.25), 0.75 * (1 - u01(t, 1.5, 1.9)) + 0.6 * u01(t, 1.85, 2.2));
-        A.pinta(g, oa);
-        if (t > 1.26) estela(g, xa + 70, -20, 470, -1.9, lerp(-1.9, 0.62, E.saleF(u01(t, 1.26, 1.34))), 170, e.CA.luz, 1 - u01(t, 1.36, 1.72));
-        esquirlas(g, xv, -20, t - 1.7, 36, 760, CRISTAL[e.bV], 21, null, 24); onda(g, xv, 0, 480, (t - 1.7) / 0.6, '#fff', 22);
-        polvo(g, xa, SUELO, (t - 1.32) / 0.9, 18, 420, 'rgba(255,255,255,.45)', 6);
-        impacto(e, t, 1.3, 0.16, xv - 10, -10, (c) => { V.pinta(g, Object.assign({}, ov, { tinte: c })); A.pinta(g, Object.assign({}, oa, { tinte: c })); });
-        g.restore();
-        // la pantalla entera se parte en diagonal y vuelve a unirse
-        const q = u01(t, 1.46, 1.66) * (1 - E.ambos(u01(t, 1.72, 2.0)));
-        if (q > 0 && !e.reducido) e.parte(ang, 46 * E.saleF(q));
-        if (t > 1.44 && t < 2.0) { const L = e.X * 1.6, c = cos(ang), s = sin(ang), k = 1 - u01(t, 1.6, 2.0), w = 9 * k; FX.poli(g, [-c * L + s * w, -s * L - c * w, c * L + s * w, s * L - c * w, c * L - s * w, s * L + c * w, -c * L - s * w, -s * L + c * w]); g.fillStyle = '#fff'; g.fill(); }
+        const { g, A, C, X, Y } = e, xa = pista(t, [[0.4, -330], [0.66, -210, 'sale'], [1.75, -190], [1.95, -270], [2.05, -40, 'entra'], [2.6, -60]]), xv = 180, raf = t > 0.66 && t < 1.78, tem = raf ? (hash(floor(t * 30)) - 0.5) * 0.18 : 0, piel = A.b === 'w' ? '#ffd9b8' : '#d99a6c';
+        camara(e, pista(t, [[0, -160], [0.66, 60, 'sale'], [1.78, 90], [2.05, 150, 'entra'], [2.6, 20, 'sale']]), 0, pista(t, [[0, 1.2], [0.66, 1.08, 'sale'], [1.78, 1.18, 'lin'], [2.05, 1.3, 'entra'], [2.6, 1.02, 'sale']]), raf ? [(hash(floor(t * 30)) - 0.5) * 14, (hash(floor(t * 30) + 9) - 0.5) * 14] : FX.temblor(t, 2.05, 60, 0.6)); fondo(e, t, { vel: 5200, oscuro: 0.1 }); g.save(); trama(g, X * 0.7, -Y * 0.6, min(X, 420), 'rgba(10,7,19,.35)', 34); trama(g, -X * 0.8, Y * 0.35, min(X, 360), 'rgba(10,7,19,.3)', 30); g.restore();
+        sombra(e, xa); if (t < 2.13) sombra(e, xv); victima(e, t, xv, t > 1.78 && t < 2.05 ? -10 : 0, 2.05, 0.08, t > 0.7 ? { cara: 'g', rot: tem, dx: tem * 90 } : {}, { rot: tem * 0.4 }); if (t < 0.66) ESTILO.banda.carga(g, xa, SUELO - 190, 190, t, u01(t, 0, 0.2), C); pj(e, A, xa, 0, { cara: t > 0.3 ? 'a' : 'r', rot: raf ? 0.05 * sin(t * 55) : 0, luz: 0.8 });
+        if (raf) { const n = floor(t * 30); for (let i = 0; i < 12; i++) { const s = n * 13 + i, u = hash(s), x = lerp(xa + 60, xv + 20, 0.25 + 0.75 * u), y = SUELO - 60 - 330 * hash(s + 3), r = 30 + 24 * hash(s + 5); g.globalAlpha = 0.45 + 0.55 * u; puno(g, x, y, r, (hash(s + 7) - 0.5) * 0.5, piel, '#14101f'); } g.globalAlpha = 1; for (let i = 0; i < 3; i++) estrella(g, xv - 30 + (hash(n + i) - 0.5) * 170, SUELO - 180 + (hash(n + i + 5) - 0.5) * 300, 70 + 40 * hash(n + i + 8), 9, i ? '#fff' : C[1], hash(n + i), 0.4, i + n); for (let i = 0; i < 4; i++) { const a = 0.72 + i * 0.26; if (t < a) continue; g.save(); g.translate(xa - 40 + i * 120, -190 - (i % 2) * 90); g.scale(e.espejo ? -1 : 1, 1); texto(g, 'オラ', 0, 0, 74, i % 2 ? 0.14 : -0.12, C[1], '#0a0713', 1.5 - 0.5 * E.saleF(u01(t, a, a + 0.14))); g.restore(); } }
+        if (t > 1.8 && t < 2.2) { const k = E.entra(u01(t, 1.85, 2.05)), z = E.pasa(u01(t, 1.8, 1.95)); if (t < 2.05) puno(g, lerp(xa + 70, xv - 70, k), SUELO - 170, 120 * z, -0.12, piel, '#14101f'); }
+        impacto(e, t, 2.05, 0.15, xv, 60, (c) => { pj(e, e.V, xv, 0, { cara: 'g' }, { tinte: c, rot: 0.3 }); pj(e, A, xa, 0, { cara: 'a' }, { tinte: c }); }); ESTILO.banda.golpe(g, xv, SUELO - 180, 320, (t - 2.12) / 0.6, C, 4);
       },
-    }],
+    },
   };
 
   class Duelo {
+    // v: 'S' = remate especial del reparto; si no, el ataque propio de la pieza.
     constructor(o) {
       Object.assign(this, { tA: o.tA, bA: o.bA, tV: o.tV, bV: o.bV, idioma: o.idioma || 'es', reducido: !!o.reducido });
-      this.CA = Figura.BANDO[o.bA]; this.CV = Figura.BANDO[o.bV]; this.espejo = o.bA === 'b';
-      this.intro = o.corto ? 0 : 0.74; this.variante = (o.v || 0) % COREO[o.tA].length; this.skin = window.Skins && Skins.REMATE[o.skin] ? o.skin : null; this.co = this.skin ? Skins.REMATE[this.skin] : COREO[o.tA][this.variante]; this.dur = this.intro + this.co.dur + 0.12;
-      this.mide(o.W, o.H, o.dpr);
-      const S = [];
-      if (this.intro) S.push([0, 'whoosh2', 0.9, 1.2], [0.14, 'hit5', 0.7, 0.9], [this.intro - 0.06, 'simple9', 0.8]);
-      for (const [t, n, v, r] of this.co.sonidos) S.push([t + this.intro, n, v == null ? 1 : v, r || 1]);
-      // Voces: el atacante grita al lanzarse y la víctima, al recibir el golpe final.
-      const lt = this.co.letra ? this.co.letra[0] : this.co.golpe + 0.15, caballo = (t, dx) => (t === 'N' ? [[dx, 'relincho', 0.8]] : []);
-      if (o.voces) { const n = (b, t, h) => 'v' + b + t + (h ? 'h' : 'a'), g = max(0.12, this.co.golpe - 0.34); S.push([this.intro + g, n(o.bA, o.tA), 1], [this.intro + this.co.golpe + 0.07, n(o.bV, o.tV, 1), 1]); if (lt - this.co.golpe > 0.45) S.push([this.intro + lt - 0.2, n(o.bA, o.tA), 0.9, 1.08]); S.push(...caballo(o.tV, this.intro + this.co.golpe + 0.3)); if (this.intro) S.push(...caballo(o.tA, 0.1)); }
-      this.sacude = o.vibra ? [[this.intro + this.co.golpe, 45], [this.intro + lt, [30, 40, 70]]] : []; this.iv = 0;
-      this.sonidos = S.sort((a, b) => a[0] - b[0]); this.is = 0; this.golpe = this.intro + this.co.golpe;
+      const f = o.fA || Reparto.puesta[o.bA], fv = o.fV || Reparto.puesta[o.bV]; this.espejo = o.bA === 'b';
+      // el caballo está dibujado de perfil hacia la izquierda: se coloca mirando al rival desde el primer cuadro y ya no cambia
+      const act = (fa, b, t, ataca) => ({ f: fa, b, t, v: Reparto.vista(fa, b, t), flip: t === 'N' && ataca }); this.A = act(f, o.bA, o.tA, true); this.V = act(fv, o.bV, o.tV, false);
+      this.CA = Reparto.bando(o.bA, f); this.CV = Reparto.bando(o.bV, fv); this.C = Reparto.fuego(o.bA, f); this.K = ESTILO[f]; this.especial = o.v === 'S'; this.co = this.especial ? ESPECIAL[f] : COREO[o.tA];
+      this.intro = o.corto ? 0 : 0.74; this.dur = this.intro + this.co.dur + 0.12; this.mide(o.W, o.H, o.dpr);
+      const S = []; if (this.intro) S.push([0, 'whoosh2', 0.9, 1.2], [0.14, 'hit5', 0.7, 0.9], [this.intro - 0.06, 'simple9', 0.8]);
+      for (const [t, n, v, r] of this.co.sonidos) S.push([t + this.intro, this.K.son[n] || n, v == null ? 1 : v, r || 1]);
+      // Voces: gritan los que tienen garganta humana; las bestias rugen y los mechas no hablan.
+      const grita = { yokai: 1, vivas: 1.25, banda: 1.05 }, voz = (a, t, h, v) => { if (o.voces && grita[a.f]) S.push([t, a.t === 'N' ? 'relincho' : 'v' + a.b + a.t + (h ? 'h' : 'a'), v, grita[a.f]]); }; voz(this.A, this.intro + max(0.12, this.co.golpe - 0.34), 0, 1); voz(this.V, this.intro + this.co.golpe + 0.07, 1, 1);
+      this.sacude = o.vibra ? [[this.intro + this.co.golpe, [45, 40, 70]]] : []; this.iv = 0; this.sonidos = S.sort((a, b) => a[0] - b[0]); this.is = 0; this.golpe = this.intro + this.co.golpe;
     }
-    mide(W, H, dpr) {
-      this.W = W; this.H = H; this.dpr = dpr; this.S = min(W / (W < H ? 850 : 1080), H / 730); this.X = W / 2 / this.S; this.Y = H / 2 / this.S;
-      const res = min(0.92, max(0.3, ESC * this.S * dpr * 1.2));
-      if (!this.A || abs(this.A.r - res) > 0.05) {
-        this.A = new Actor(this.tA, this.bA, res); this.V = new Actor(this.tV, this.bV, res);
-        const r2 = min(1.15, 1.32 * this.S * dpr);
-        const retrato = (t, b) => { const a = new Actor(t, b, min(0.95, r2)); a.pose(GUARDIA[t], 'g'); return a; };
-        this.RA = this.intro ? retrato(this.tA, this.bA) : null; this.RV = this.intro ? retrato(this.tV, this.bV) : null;
-      }
-    }
-    // Copia el cuadro y desplaza sus dos mitades a lo largo del corte.
-    parte(ang, d) {
-      const g = this.g, k = (this.copia = this.copia || document.createElement('canvas')); k.width = g.canvas.width; k.height = g.canvas.height; k.getContext('2d').drawImage(g.canvas, 0, 0);
-      const L = this.X * 3, m = this.espejo ? -1 : 1, co = cos(ang), si = sin(ang);
-      for (const s of [-1, 1]) { g.save(); FX.poli(g, [-co * L, -si * L, co * L, si * L, co * L - si * s * L, si * L + co * s * L, -co * L - si * s * L, -si * L + co * s * L]); g.clip(); g.setTransform(1, 0, 0, 1, m * co * d * s * this.S * this.dpr, si * d * s * this.S * this.dpr); g.drawImage(k, 0, 0); g.restore(); }
-    }
+    mide(W, H, dpr) { this.W = W; this.H = H; this.dpr = dpr; this.S = min(W / (W < H ? 850 : 1080), H / 730); this.X = W / 2 / this.S; this.Y = H / 2 / this.S; const r = min(1.5, ESC * this.S * dpr * 1.12); if (this.res !== r) { this.res = r; this.resCerca = min(2, 1.7 * this.S * dpr); this.A.foto = this.V.foto = null; } }
+    // Dibuja de antemano lo que va a salir, para que el primer golpe no dé un tirón.
+    calienta() { const c = document.createElement('canvas'); c.width = c.height = 8; const g = c.getContext('2d'); for (const a of [this.A, this.V]) { for (const cara of ['r', 'a', 'g']) Reparto.pinta(g, a.f, a.b, a.t, { cara, cierra: true }, { x: 0, y: 0, e: 1, res: this.res }); if (this.intro) for (const cara of ['r', 'a']) Reparto.pinta(g, a.f, a.b, a.t, { cara }, { x: 0, y: 0, e: 1, res: this.resCerca }); } Estilos.foto(this.V, this.res); }
     suena(t) { while (this.iv < this.sacude.length && this.sacude[this.iv][0] <= t) { try { navigator.vibrate(this.sacude[this.iv][1]); } catch (e) { /* sin vibración */ } this.iv++; }
       while (this.is < this.sonidos.length && this.sonidos[this.is][0] <= t + 0.1) { const [t0, n, v, r] = this.sonidos[this.is++]; Sonido.toca(n, { v, r, retraso: max(0, t0 - t), golpe: true }); } }
     pinta(g, t) {
-      this.g = g; const { S, dpr, X, Y } = this;
-      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalAlpha = 1;
-      g.save(); g.translate(this.W / 2, this.H / 2); g.scale(S, S);
-      const m = this.espejo ? -1 : 1;
-      g.save(); g.scale(m, 1);
+      this.g = g; const { S, dpr, X, Y } = this, m = this.espejo ? -1 : 1;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalAlpha = 1; g.save(); g.translate(this.W / 2, this.H / 2); g.scale(S, S); g.save(); g.scale(m, 1);
       if (t < this.intro) presenta(this, t, this.intro); else this.co.pinta(this, min(this.co.dur, t - this.intro));
-      g.restore();
+      g.restore(); g.globalAlpha = 1;
       if (t < this.intro) rotulos(this, t, this.intro);
-      const lt = this.co.letra, k = (t - (lt ? this.intro + lt[0] : this.golpe + 0.15)) / 0.85, tam = min(330, X * 0.62);
-      letra(g, this.co.kanji, m * (lt ? lt[1] : -0.51) * X, -min(Y, 560) * 0.46, tam, k, '#fff', this.CA.fondo[0], -0.1 * m);
-      // bandas de cine y salida
+      const k = (t - this.golpe - 0.2) / 0.95; letra(g, this.co.kanji, -0.5 * m * X, -min(Y, 560) * 0.46, min(330, X * 0.62), k, '#fff', this.CA.fondo[0], -0.1 * m);
+      if (k > 0.04 && k < 1) { const q = E.saleF(u01(k, 0.04, 0.2)), f = min(40, X * 0.085); g.save(); g.globalAlpha = q * (k > 0.8 ? (1 - k) * 5 : 1); g.font = `900 ${f}px "Zen Kaku Gothic New",sans-serif`; g.textBaseline = 'middle'; g.textAlign = 'center'; const s = this.co.nombre[this.idioma], y = min(Y - 84, 330); g.lineJoin = 'round'; g.lineWidth = f * 0.32; g.strokeStyle = this.CA.fondo[0]; g.strokeText(s, (1 - q) * -60 * m, y); g.fillStyle = '#fff'; g.fillText(s, (1 - q) * -60 * m, y); g.restore(); }
       const b = 46 * E.saleF(u01(t, this.intro, this.intro + 0.2)) + max(0, Y - 640); g.fillStyle = '#05030c'; g.fillRect(-X, -Y, X * 2, b); g.fillRect(-X, Y - b, X * 2, b);
       const f = u01(t, this.dur - 0.22, this.dur); if (f) { g.fillStyle = `rgba(5,3,12,${f})`; g.fillRect(-X, -Y, X * 2, Y * 2); }
       g.restore();
     }
   }
-  window.Duelo = Duelo; window.DueloKit = { GUARDIA, HERIDO, carrera, galope, pose, fondo, sombra, camara, CRISTAL, NOMBRE, CARA, SUELO, ESC, COREO, tv, anima, sufre, impacto, mz };
+  const KANJI = Object.values(COREO).concat(Object.values(ESPECIAL)).map((c) => c.kanji).join('') + 'ゴドンバキカオラ¡PUMZSBNKLF!JACTR100t.';
+  window.Duelo = Duelo; window.DueloKit = { fondo, sombra, camara, CRISTAL, NOMBRE, CARA, SUELO, ESC, COREO, ESPECIAL, impacto, KANJI }; void lerp;
 })();

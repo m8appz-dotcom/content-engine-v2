@@ -5,15 +5,14 @@
     moneda: 'usd',                                                                     // precios en centavos
     tienda: '',                                                                        // dirección de tu servidor, para comprar desde el artifact
     clave: '',                                                                         // clave pública de las licencias (npm run clave)
+    base: { yokai: { nombre: { es: 'Máscaras Yokai', en: 'Yokai Masks' }, lema: { es: 'Salen de noche. Vuelven con un rey.', en: 'They come out at night. They return with a king.' } } },
     skins: {
-      sakura: { precio: 299, nombre: { es: 'Ronin del Cerezo', en: 'Cherry Ronin' }, lema: { es: 'Seda en flor. Cortan una sola vez.', en: 'Silk in bloom. They only cut once.' } },
-      magma: { precio: 299, nombre: { es: 'Señores del Magma', en: 'Magma Lords' }, lema: { es: 'Bajo la armadura respira un dragón.', en: 'A dragon breathes beneath the armor.' } },
-      hielo: { precio: 299, nombre: { es: 'Corte Glacial', en: 'Glacial Court' }, lema: { es: 'El frío llega antes que el golpe.', en: 'The cold arrives before the blow.' } },
-      neon: { precio: 299, nombre: { es: 'Protocolo Neón', en: 'Neon Protocol' }, lema: { es: 'Fijan el blanco. Lo borran.', en: 'Target locked. Target erased.' } },
-      cosmos: { precio: 299, nombre: { es: 'Hijos del Vacío', en: 'Children of the Void' }, lema: { es: 'Llevan una galaxia en la capa.', en: 'They wear a galaxy as a cloak.' } },
-      olimpo: { precio: 299, nombre: { es: 'Juicio del Olimpo', en: 'Olympus Judgment' }, lema: { es: 'Mármol, oro y la ira del cielo.', en: 'Marble, gold and the wrath of the sky.' } },
+      vivas: { precio: 299, nombre: { es: 'Piezas Vivas', en: 'Living Pieces' }, lema: { es: 'Tienen brazos, bigote y muy mal genio.', en: 'They have arms, moustaches and a very bad temper.' } },
+      bestias: { precio: 299, nombre: { es: 'Clan de Bestias', en: 'Beast Clan' }, lema: { es: 'Nadie enseñó modales a esta corona.', en: 'Nobody ever taught this crown any manners.' } },
+      mechas: { precio: 299, nombre: { es: 'Mechas', en: 'Mechas' }, lema: { es: 'Fijan el blanco. Lo borran del mapa.', en: 'Target locked. Target erased.' } },
+      banda: { precio: 299, nombre: { es: 'Banda Callejera', en: 'Street Gang' }, lema: { es: 'La esquina es suya. El tablero, también.', en: 'They own the corner. Now they own the board.' } },
     },
-    todas: { precio: 1199, nombre: { es: 'Colección completa', en: 'Full collection' } },
+    todas: { precio: 899, nombre: { es: 'Colección completa', en: 'Full collection' } },
   };
   API.lista = Object.keys(API.skins);
   API.articulo = (id) => (id === 'todas' ? API.todas : Object.prototype.hasOwnProperty.call(API.skins, id) ? API.skins[id] : null);

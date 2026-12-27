@@ -12,7 +12,7 @@ const pide = (puerto, ruta, h) => new Promise((ok) => http.get({ port: puerto, p
 
   // El servidor entrega todos los guiones del juego, también los de subcarpetas.
   const raiz = require('path').join(__dirname, '..'), guiones = (d) => require('fs').readdirSync(raiz + '/' + d, { withFileTypes: true }).flatMap((f) => f.isDirectory() ? guiones(d + '/' + f.name) : [d + '/' + f.name]);
-  for (const f of ['index.html', 'estilo.css', ...guiones('js'), ...guiones('personajes')]) assert.strictEqual((await pide(puerto, '/' + f)).s, 200, 'el servidor no entrega ' + f);
+  for (const f of ['index.html', 'estilo.css', ...guiones('js'), ...['yokai', 'vivas', 'bestias', 'mechas', 'banda'].flatMap((f) => guiones('personajes/' + f))]) assert.strictEqual((await pide(puerto, '/' + f)).s, 200, 'el servidor no entrega ' + f);
   assert.strictEqual((await pide(puerto, '/')).s, 200); for (const r of ['/server/servidor.js', '/package.json', '/js/../package.json', '/%2e%2e/%2e%2e/package.json', '/js/%2e%2e%2fpackage.json']) assert.strictEqual((await pide(puerto, r)).s, 404, r);
   const x = await pide(puerto, '/js/red.js', { range: 'bytes=10-19' }); assert.strictEqual(x.s, 206); assert.strictEqual(x.b, 10); bien('solo se sirven los archivos del juego, con rangos');
 

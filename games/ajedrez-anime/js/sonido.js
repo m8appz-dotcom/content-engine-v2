@@ -74,7 +74,8 @@
         if (p.v <= 0.001 && !p.meta && !p.a.paused) p.a.pause();
         if (Math.abs(meta - p.v) > 0.001 || (p.bucle && !p.a.paused)) quieto = false;
         // bucle con salto cruzado al principio de la pista
-        if (p.bucle && p.meta && p.a.duration && p.a.currentTime > p.a.duration - 0.35) { p.a.currentTime = p.inicio || 0; p.a.play().catch(() => {}); }
+        const L = window.BUCLES[p.n]; if (p.bucle && p.meta && L && p.a.currentTime >= L + 0.1) p.a.currentTime -= L;
+        else if (p.bucle && p.meta && !L && p.a.duration && p.a.currentTime > p.a.duration - 0.35) { p.a.currentTime = p.inicio || 0; p.a.play().catch(() => {}); }
       }
       if (quieto) { clearInterval(reloj); reloj = 0; }
     }, 50);
@@ -106,8 +107,8 @@
     for (const [t, n, v, r, golpe] of fx) { const b = bufs[n], m = M[n]; if (!m || !b || !b.duration) continue; const s = o.createBufferSource(), g = o.createGain(); s.buffer = b; s.playbackRate.value = r; g.gain.value = v * m.g; s.connect(g); g.connect(sal); const en = golpe ? t - m.p / r : t; s.start(Math.max(0, en), en < 0 ? -en * r : 0); }
     const duelos = musicas.filter((x) => x.n.startsWith('duelo')), B = {}; await Promise.all([...new Set(musicas.map((x) => x.n))].map(async (n) => { const r = await fetch(BASE + n + '.mp3'); if (r.ok) B[n] = await ctx.decodeAudioData(await r.arrayBuffer()); }));
     for (const x of musicas) {
-      if (!B[x.n]) continue; const s = o.createBufferSource(), g = o.createGain(), fin = x.t + x.dur, q = x.cola || 0.3; s.buffer = B[x.n]; s.loop = !x.n.startsWith('duelo'); s.connect(g); g.connect(o.destination); const v = x.v * 0.42, G = g.gain; G.setValueAtTime(v, x.t);
-      if (x.n === 'mus_tablero') for (const d of duelos) { G.setValueAtTime(v, Math.max(x.t, d.t - 0.12)); G.linearRampToValueAtTime(v * 0.06, d.t); G.setValueAtTime(v * 0.06, d.t + d.dur - 0.1); G.linearRampToValueAtTime(v, d.t + d.dur + 0.35); }
+      if (!B[x.n]) continue; const s = o.createBufferSource(), g = o.createGain(), fin = x.t + x.dur, q = x.cola || 0.3; s.buffer = B[x.n]; s.loop = !x.n.startsWith('duelo'); if (window.BUCLES[x.n]) { s.loopStart = 0.2; s.loopEnd = 0.2 + window.BUCLES[x.n]; } s.connect(g); g.connect(o.destination); const v = x.v * 0.42, G = g.gain; G.setValueAtTime(v, x.t);
+      if (window.BUCLES[x.n]) for (const d of duelos) { G.setValueAtTime(v, Math.max(x.t, d.t - 0.12)); G.linearRampToValueAtTime(v * 0.06, d.t); G.setValueAtTime(v * 0.06, d.t + d.dur - 0.1); G.linearRampToValueAtTime(v, d.t + d.dur + 0.35); }
       G.setValueAtTime(v, Math.max(x.t, fin - q)); G.linearRampToValueAtTime(0.0001, fin);
       s.start(x.t, x.desde); s.stop(Math.min(dur, fin));
     }
