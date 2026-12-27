@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Chess M8</title>
-<meta name="claude:search" content="Chess M8 is a 2D chess game with anime characters drawn in code. Two armies face each other and every capture opens a fast anime duel; checkmate ends in a victory parade. Play against the computer at four levels, against Claude, with two players on one screen, or online with a table code. It has eight board themes, five settings, twelve lessons, hints, game review with marked mistakes and achievements. Finished games can be turned into a vertical or horizontal video to share.">
+<meta name="claude:search" content="Chess M8 is a 2D chess game with anime characters drawn in code. Two armies face each other and every capture opens a fast anime duel; checkmate ends in a victory parade. Play against six computer rivals with their own style, against Claude, with two players on one screen, or online with a table code. Games can use four single-use powers or fog of war. There is a daily puzzle, a 60-second puzzle rush, an eight-floor roguelike tower and monthly seasons with ranks, daily missions and unlockable cosmetics. It has eleven board themes, five settings, twelve lessons, hints, game review with marked mistakes and achievements. Finished games can be turned into a vertical or horizontal video to share.">
 <meta name="juego:enlace" content="">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#12112e">
@@ -23,6 +23,7 @@
   <div class="menu">
     <div class="sigue"><button id="bContinuar" hidden data-t="continuar"></button><button id="bMesa" hidden></button></div>
     <div class="modos" id="modos" role="group"><button id="bIA" data-m="ia" data-t="tIa"></button><button id="bClaude" data-m="claude" hidden>Claude</button><button id="bLocal" data-m="local" data-t="tLocal"></button><button id="bLinea" data-m="linea" data-t="linea"></button></div>
+    <nav class="diario"><button id="bTemp"></button><button id="bRetos" data-i="retos"></button><button id="bAventura" data-i="aventura"></button></nav>
     <button id="bJugar" class="losa rojo" data-t="jugar"></button>
     <nav class="util"><button id="bTienda" data-i="tienda"></button><button id="bPersonajes" data-i="personajes"></button><button id="bLogros" data-i="logros"></button><button id="bAyuda" data-i="ayuda"></button><button id="bCompartir" data-i="difundir"></button><button id="bAjustes" data-i="ajustes"></button></nav>
   </div>
@@ -35,6 +36,7 @@
   <header class="ficha" id="fArriba"><canvas class="cara" width="96" height="96" aria-hidden="true"></canvas><div class="quien"><b class="nombre"></b><canvas class="presas" aria-hidden="true"></canvas></div><span class="reloj" hidden></span></header>
   <p id="estado" class="estado"></p>
   <ol id="jugadas" tabindex="0"></ol>
+  <div id="poderes" role="group" hidden></div>
   <footer class="ficha" id="fAbajo"><canvas class="cara" width="96" height="96" aria-hidden="true"></canvas><div class="quien"><b class="nombre"></b><canvas class="presas" aria-hidden="true"></canvas></div><span class="reloj" hidden></span></footer>
   <section id="repaso" hidden>
     <canvas id="rGraf" aria-hidden="true"></canvas>
@@ -52,6 +54,7 @@
 
 <div id="esperaMesa" hidden>
   <p data-t="codigoGrande"></p><strong id="codigoMesa"></strong>
+  <button id="bInvita" class="losa rojo" data-t="invita" hidden></button>
   <button id="bCopiar" class="losa rojo" data-t="copiar"></button>
   <claude-share hidden><button type="button" class="losa" data-t="compartir"></button></claude-share>
   <p class="nota" id="notaMesa" data-t="soloInvitados"></p>
@@ -98,7 +101,8 @@
 
 <dialog id="dIA"><form method="dialog"><h2 data-t="ia"></h2>
   <fieldset><legend data-t="bando"></legend><div class="opciones" id="oBando"></div></fieldset>
-  <fieldset><legend data-t="nivel"></legend><div class="opciones" id="oNivel"></div></fieldset>
+  <fieldset><legend data-t="rivalQ"></legend><div class="opciones" id="oNivel"></div><p class="nota" id="rNota" role="status"></p></fieldset>
+  <fieldset><legend data-t="modoJuego"></legend><div class="opciones" id="oVar"></div><p class="nota" id="oVarN"></p></fieldset>
   <fieldset><legend data-t="reloj"></legend><div class="opciones" id="oReloj"></div></fieldset>
   <div class="fila"><button value="si" class="losa rojo" data-t="jugar"></button><button value="no" class="losa baja" data-t="cancelar"></button></div></form></dialog>
 
@@ -110,6 +114,7 @@
   <div class="fila"><button value="si" class="losa rojo" data-t="jugar"></button><button value="no" class="losa baja" data-t="cancelar"></button></div></form></dialog>
 
 <dialog id="dLocal"><form method="dialog"><h2 data-t="local"></h2>
+  <fieldset><legend data-t="modoJuego"></legend><div class="opciones" id="oVarD"></div><p class="nota" id="oVarDN"></p></fieldset>
   <fieldset><legend data-t="reloj"></legend><div class="opciones" id="oReloj2"></div></fieldset>
   <label class="marca"><input type="checkbox" id="oGira"><span data-t="girar"></span></label>
   <div class="fila"><button value="si" class="losa rojo" data-t="jugar"></button><button value="no" class="losa baja" data-t="cancelar"></button></div></form></dialog>
@@ -123,8 +128,9 @@
 <dialog id="dLinea"><div class="cuerpo"><h2 data-t="linea"></h2>
   <p id="lSinRed" class="nota" data-t="sinRed" hidden></p>
   <div id="lCon">
-    <label class="campo"><span data-t="tuNombre"></span><input id="lNombre" maxlength="20" autocomplete="nickname"></label>
+    <label class="campo"><span data-t="tuNombre"></span><input id="lNombre" maxlength="20" autocomplete="nickname"></label><p class="nota" data-t="apodoNota"></p>
     <fieldset><legend data-t="bando"></legend><div class="opciones" id="oBando2"></div></fieldset>
+    <fieldset><legend data-t="modoJuego"></legend><div class="opciones" id="oVarL"></div><p class="nota" id="oVarLN"></p></fieldset>
     <fieldset><legend data-t="reloj"></legend><div class="opciones" id="oRelojL"></div></fieldset>
     <label class="marca"><input type="checkbox" id="lVisible" checked><span data-t="visible"></span></label>
     <button id="lCrear" type="button" class="losa rojo ancha" data-t="crear"></button>
@@ -172,6 +178,20 @@
   <h3 data-t="logros"></h3><ul id="oLista"></ul>
   <h3 data-t="ultimas"></h3><ul id="oPartidas"></ul>
   <div class="fila"><button class="losa rojo" data-t="cerrar"></button></div></form></dialog>
+<dialog id="dTemp"><form method="dialog"><h2 data-t="temporada"></h2>
+  <div id="tpRango"></div><p class="nota" id="tpFin"></p>
+  <h3 data-t="teMisiones"></h3><ul id="tpMis"></ul>
+  <h3 id="tpRacha"></h3><p class="nota" id="tpNota"></p>
+  <h3 data-t="tePremios"></h3><ul id="tpPremios"></ul>
+  <div class="fila"><button class="losa rojo" data-t="cerrar"></button></div></form></dialog>
+<dialog id="dRetos"><div class="cuerpo"><h2 data-t="retos"></h2>
+  <section class="reto"><h3 data-t="reDia"></h3><p id="rdDia"></p><button id="rdDiaB" type="button" class="losa rojo ancha"></button></section>
+  <section class="reto"><h3 data-t="re60"></h3><p id="rd60"></p><button id="rd60B" type="button" class="losa rojo ancha" data-t="reEmpieza"></button></section>
+  <form method="dialog" class="fila"><button class="losa baja" data-t="cerrar"></button></form></div></dialog>
+<dialog id="dFinReto"><form method="dialog"><h2 id="rfTitulo"></h2><strong id="rfCifra"></strong><p id="rfTexto"></p><button id="rfReta" type="button" class="losa oro ancha"></button><div class="fila"><button id="rfOtra" value="otra" class="losa rojo" data-t="reOtra"></button><button value="menu" class="losa baja" data-t="reMenu"></button></div></form></dialog>
+<dialog id="dAventura"><form method="dialog" onsubmit="return false"><h2 data-t="avTitulo"></h2><div id="avCuerpo"></div>
+  <button id="avDeja" type="button" class="enlace" data-t="avDeja"></button>
+  <div class="fila"><button id="avVa" type="button" class="losa rojo"></button><button id="avCierra" type="button" class="losa baja" data-t="menu"></button></div></form></dialog>
 <dialog id="dReac"><form method="dialog"><h2 data-t="reaccionar"></h2><div id="reacciones"></div><div class="fila"><button value="no" class="losa baja" data-t="cancelar"></button></div></form></dialog>
 <dialog id="dTexto"><form method="dialog"><h2 data-t="copiaPgn"></h2><p class="nota" data-t="copiaMano"></p><textarea id="xTexto" readonly rows="9"></textarea><div class="fila"><button class="losa rojo" data-t="cerrar"></button></div></form></dialog>
 <dialog id="dCorona"><div class="cuerpo"><h2 data-t="corona"></h2><div id="coronas"></div></div></dialog>
@@ -202,10 +222,16 @@
 <script src="js/red.js"></script>
 <script src="js/logros.js"></script>
 <script src="js/lecciones.js"></script>
+<script src="js/temporada.js"></script>
+<script src="js/retos.js"></script>
+<script src="js/aventura.js"></script>
+<script src="js/festejos.js"></script>
 <script src="js/repaso.js"></script>
 <script src="js/claude.js"></script>
 <script src="js/textos.js"></script>
+<script src="js/textos2.js"></script>
 <script src="js/tienda.js"></script>
+<script src="js/modos.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

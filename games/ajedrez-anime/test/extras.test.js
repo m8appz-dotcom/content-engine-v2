@@ -1,7 +1,7 @@
 // Pruebas de lecciones, repaso, análisis, logros y textos.
 'use strict';
 const assert = require('assert'), Aj = require('../js/ajedrez.js'), L = require('../js/lecciones.js'), R = require('../js/repaso.js'), G = require('../js/logros.js'); let n = 0; const bien = (t) => { n++; console.log('ok', n, '-', t); };
-globalThis.window = {}; require('../js/textos.js'); const T = window.TEXTOS;
+globalThis.window = {}; require('../js/textos.js'); require('../js/textos2.js'); const T = window.TEXTOS;
 const monta = (s) => { const j = new Aj.Juego(); for (const u of s.split(' ').filter(Boolean)) { const m = j.deUci(u); assert(m, u); j.haz(m); } return j; };
 for (const l of L.L) {
   const j = new Aj.Juego(l.fen), M = j.legales(), b = M.filter((m) => L.vale(l, j, m)); assert(b.length, l.fen); assert(b.some((m) => j.uci(m).startsWith(l.pista)), 'pista ' + l.pista); assert(l.es.length === 2 && l.en.length === 2);
@@ -16,7 +16,7 @@ assert.strictEqual(R.califica(0, -300, true, 'a', 'b'), '??'); assert.strictEqua
   G.partida(e, { modo: 'claude', color: 'b', gana: 'b', jugadas: 80, tipo: 'abandono' }); G.partida(e, { modo: 'linea', color: 'b', gana: 'b', jugadas: 80, tipo: 'tiempo' }); assert.deepStrictEqual(G.revisa(e, D, 7).sort(), ['claude', 'linea', 'racha']); G.partida(e, { modo: 'ia', color: 'w', gana: 'b', nivel: 0, jugadas: 9 }); assert.strictEqual(e.racha, 0); assert.strictEqual(e.mejor, 3);
   G.partida(e, { modo: 'linea', color: null, gana: 'b', jugadas: 9 }); assert.strictEqual(G.total(e), 4); assert.deepStrictEqual(G.limpia({ ia: 'x', racha: 2, otra: 1 }).ia, [0, 0, 0]); assert.strictEqual(G.limpia({ racha: 2 }).racha, 2); bien('estadísticas, rachas y logros'); }
 { assert.deepStrictEqual(Object.keys(T.es).sort(), Object.keys(T.en).sort()); for (const [id] of G.LISTA) for (const i of ['es', 'en']) assert(T[i]['l_' + id] && T[i]['ld_' + id], id); bien('los dos idiomas tienen los mismos textos'); }
-{ const Te = require('../js/temas.js'), L8 = Array.isArray(Te.TEMAS) ? Te.TEMAS : Object.values(Te.TEMAS); assert.strictEqual(L8.length, 8); for (const x of L8) assert(Te.contraste(x.claro, x.oscuro) >= 3.4, JSON.stringify(x).slice(0, 80)); for (const id of Te.NOMBRES) for (const i of ['es', 'en']) assert(T[i]['t_' + id], id); for (const i of ['es', 'en']) assert(T[i].fMate.includes('Check M8') && T[i].sMate.includes('CHECK M8')); bien('los ocho temas tienen contraste y nombre, y el mate dice Check M8'); }
+{ const Te = require('../js/temas.js'), L8 = Array.isArray(Te.TEMAS) ? Te.TEMAS : Object.values(Te.TEMAS); assert.strictEqual(L8.length, 11); for (const x of L8) assert(Te.contraste(x.claro, x.oscuro) >= 3.4, JSON.stringify(x).slice(0, 80)); for (const id of Te.NOMBRES) for (const i of ['es', 'en']) assert(T[i]['t_' + id], id); for (const i of ['es', 'en']) assert(T[i].fMate.includes('Check M8') && T[i].sMate.includes('CHECK M8')); bien('los ocho temas tienen contraste y nombre, y el mate dice Check M8'); }
 (async () => {
   // Una carga de personaje que falla avisa a todos los que esperaban y se puede repetir.
   const S = []; globalThis.document = { getElementById: () => null, createElement: () => ({ remove() {} }), head: { appendChild: (x) => S.push(x) } }; require('../js/ruta.js'); require('../js/trazos.js');

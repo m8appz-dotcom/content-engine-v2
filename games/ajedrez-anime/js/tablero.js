@@ -17,7 +17,7 @@
       this.anim = []; this.fondo = null; this.medallas = false; this.nombres = null; this.res = 0.1; this.reducido = false; this.arrastre = null; this.humo = []; this.restos = []; this.turno = null; this.animo = { w: 0, b: 0 }; this.antes = 0;
       this.margen = { a: 60, b: 60, i: 0, d: 0 };
       this.vistaT = 'auto'; this.arriba = false; this.escena = 'reino'; this.fase = 0; this.flecha = null; this.cambio = null; this.tema = 'marmol'; this.vidaT = { w: 0, b: 0 };
-      this.zoom = { k: 1, x: 0, y: 0 }; this.nitida = null; this.quietoZ = 0; this.viaje = null;   // zoom: pantalla = base · k + (x, y)
+      this.zoom = { k: 1, x: 0, y: 0 }; this.nitida = null; this.quietoZ = 0; this.viaje = null; this.niebla = null;   // zoom: pantalla = base · k + (x, y)
     }
 
     // ---- Geometría ----
@@ -84,6 +84,8 @@
       for (let c = 0; c < 128; c++) if (!(c & 136) && juego.b[c]) this.piezas.push({ c, t: LET[abs(juego.b[c])], b: juego.b[c] > 0 ? 'w' : 'b', f: hash(c) });
       this.anim = []; this.humo = []; this.restos = [];
     }
+    // Pieza rival escondida en la niebla.
+    oculta(p, c) { const N = this.niebla; return !!N && (p ? p.b !== N.b && !N.v[p.c] : !N.v[c]); }
     en(c) { return this.piezas.find((p) => p.c === c && !p.muerta); }
 
     // Mueve con animación: toma impulso, corre (o salta) y aterriza. Devuelve los segundos hasta que pisa la casilla.
@@ -99,7 +101,7 @@
     }
     // Aterrizaje: se aplasta, rebota y levanta polvo; los de alrededor lo notan.
     pisa(p, t, k) {
-      const [u, v] = this.uv(p.c); p.anim = null; this.anim = this.anim.filter((a) => a.p !== p); if (this.reducido) return;
+      const [u, v] = this.uv(p.c); p.anim = null; this.anim = this.anim.filter((a) => a.p !== p); if (this.reducido || this.oculta(p)) return;
       k = (k || 1) * PESO[p.t]; p.cae = { t, k }; p.halo = t; this.polvo(u + 0.5, v + this.pie, t, 0.5 + 0.6 * k);
       if (k > 0.9) for (const o of this.piezas) { if (o === p || o.muerta || o.anim) continue; const [x, y] = this.uv(o.c), d = Math.hypot(x - u, y - v); if (d < 2.4) o.brinco = { t: t + d * 0.05, k: k * (1 - d / 2.7) }; }
     }
@@ -180,15 +182,16 @@
       if (this.cursor >= 0) this.marca(g, this.cursor, null, '#ffd34d');
       for (const m of this.destinos) {
         const [u, v] = this.uv(m.a);
-        if (m.cap) { this.marca(g, m.a, 'rgba(216,44,56,.42)', '#ff8f7d'); }
+        if (m.poder) { this.marca(g, m.a, `rgba(255,196,60,${0.4 + 0.14 * sin(t * 5)})`, '#ffe08a'); } else if (m.cap) { this.marca(g, m.a, 'rgba(216,44,56,.42)', '#ff8f7d'); }
         else { const [x, y, s] = this.pos(u + 0.5, v + 0.5); g.beginPath(); g.ellipse(x, y, e * s * 0.17, e * s * (this.arriba ? 0.17 : 0.115), 0, 0, 7); g.fillStyle = 'rgba(18,150,130,.9)'; g.fill(); g.lineWidth = 2; g.strokeStyle = 'rgba(235,255,250,.9)'; g.stroke(); }
       }
+      if (this.niebla) this.pintaNiebla(g, t);
       // piezas de atrás hacia delante
       for (const a of this.anim.slice()) if (t >= a.t0 + a.pre + a.dur && !a.queda) { if (a.p.anim === a) this.pisa(a.p, t, a.p.t === 'N' ? 1.15 : 0.85); else this.anim = this.anim.filter((x) => x !== a); }
       const dt = min(0.05, max(0.001, t - this.antes)); this.antes = t; this.balancea(dt);
       // solo se mueve el ejército al que le toca: el otro se queda quieto, y así se ve de quién es el turno
       for (const b of 'wb') { const v = this.turno === b && !this.reducido ? 1 : 0; this.animo[b] += (v - this.animo[b]) * min(1, dt * 5); if (abs(v - this.animo[b]) < 0.004) this.animo[b] = v; this.vidaT[b] += dt * this.animo[b]; }
-      const L = this.piezas.filter((p) => !p.muerta).map((p) => this.gesto(p, t)).sort((a, b) => a.v - b.v || a.u - b.u);
+      const L = this.piezas.filter((p) => !p.muerta && !this.oculta(p)).map((p) => this.gesto(p, t)).sort((a, b) => a.v - b.v || a.u - b.u);
       this.nubecillas(g, t, true);
       for (const q of L) {
         const { p } = q, F = Reparto.puesta[p.b], C = Reparto.fuego(p.b), [x, y, s] = this.pos(q.u + 0.5, q.v + this.pie), r = e * s, aire = lim(q.alto, 0, 1), ya = y - q.alto * r + r * 0.05, k = this.k * s * (q.gr || 1), negra = p.b === 'b';
@@ -209,6 +212,19 @@
       this.pintaRestos(g, t); this.pintaFlecha(g, t);
       for (const q of L) if ((q.elegida || this.sobre === q.p.c) && this.nombres) this.rotulo(g, q);
       Reparto.trabaja(this.ocupado ? 0 : 6);
+    }
+
+    // Niebla: las casillas que no se ven quedan bajo un velo con nubes que derivan despacio.
+    pintaNiebla(g, t) {
+      const e = this.celda, V = this.niebla.v, T = this.reducido ? 0 : t; for (let v = 0; v < 8; v++) for (let u = 0; u < 8; u++) { if (V[this.de(u, v)]) continue; this.cuad(g, u, v, u + 1, v + 1); g.fillStyle = 'rgba(20,18,48,.74)'; g.fill(); }
+      g.fillStyle = 'rgba(190,196,236,.13)'; for (let v = 0; v < 8; v++) for (let u = 0; u < 8; u++) { if (V[this.de(u, v)]) continue; const n = hash(u * 7 + v * 31), [x, y, s] = this.pos(u + 0.5 + 0.16 * sin(T * 0.5 + n * 9), v + 0.5 + 0.1 * cos(T * 0.4 + n * 7)), r = e * s; g.beginPath(); g.ellipse(x, y, r * (0.42 + 0.1 * n), r * 0.24, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(x + r * 0.2 * (n - 0.5), y - r * 0.12, r * 0.26, r * 0.17, 0, 0, 7); g.fill(); }
+    }
+    // Un poder sobre el tablero: portal, rayo, refuerzo o ascenso.
+    poder(m, b, t) {
+      const f = Ajedrez.FL(m), a = Ajedrez.A(m), de = Ajedrez.DE(m); let p = this.en(f === 4 ? de : a);
+      if (f === 5) { if (p) p.muerta = true; const [u, v] = this.uv(a); this.restos.push({ u: u + 0.5, v: v + 0.6, rayo: true, t0: t, s: a }); this.estalla(a, b === 'w' ? 'b' : 'w', t); return; }
+      if (f === 4) { this.brilla(de, t); if (p) p.c = a; } else if (f === 6) { p = { c: a, t: 'N', b, f: hash(a) }; this.piezas.push(p); } else if (p) p.t = 'N';
+      if (p) { this.pisa(p, t, 0.9); if (!this.oculta(p)) this.brilla(a, t); }
     }
 
     // Nombre de la pieza sobre su cabeza.
@@ -290,6 +306,7 @@
       this.restos = this.restos.filter((h) => t < h.t0 + 1);
       for (const h of this.restos) {
         const [x, y, s] = this.pos(h.u, h.v), r = this.celda * s, q = t - h.t0;
+        if (h.rayo) { if (q < 0.45) { g.globalAlpha = 1 - q / 0.45; g.lineJoin = 'round'; for (const [col, w] of [['#7a4dff', 0.3], ['#ffe08a', 0.16], ['#fff', 0.06]]) { g.beginPath(); for (let i = 0; i <= 7; i++) g.lineTo(x + (i === 7 ? 0 : (hash(h.s + i) - 0.5) * r * 0.9), y - r * 5 * (1 - i / 7)); g.strokeStyle = col; g.lineWidth = r * w; g.stroke(); } g.globalAlpha = 1; } continue; }
         if (h.luz) { FX.onda(g, x, y, r * 1.2, q / 0.6, '#fff', r * 0.12, 0.45); FX.estrella(g, x, y - r * 0.7, r * 1.1 * Math.max(0, 1 - q), 4, '#fff', q * 2, 0.12, 1); continue; }
         g.save(); g.translate(x, y - r * 0.45); g.scale(r / 330, r / 330); FX.esquirlas(g, 0, 0, q, this.reducido ? 8 : 20, 620, DueloKit.CRISTAL[h.b], h.s, null, 26); g.restore();
         FX.onda(g, x, y, r * 0.9, q / 0.45, 'rgba(255,255,255,.9)', r * 0.08, 0.4);

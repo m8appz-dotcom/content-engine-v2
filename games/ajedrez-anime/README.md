@@ -31,6 +31,17 @@ Solo se mueve en reposo el ejército que tiene el turno.
 
 Controles: tocar o arrastrar; con teclado, flechas e Intro. Un toque salta el duelo. Con el dedo: deslizar a un lado (fuera de tus piezas) cambia de mapa, pellizcar o tocar dos veces acerca el tablero y arrastrar lo desplaza. En Ajustes se acortan o quitan los duelos y se reducen el movimiento y los destellos; también se eligen el tema del tablero (ocho texturas), la vista (en móvil, desde arriba), el escenario, los gritos y la vibración, que iOS no admite.
 
+
+## Modos, retos y temporada
+
+- **Rivales** (`js/modos.js`): seis, cada uno con su fuerza, su estilo y sus frases (`CHARLA` en `js/textos2.js`).
+- **Poderes**: portal, rayo, refuerzo y ascenso, uno de cada por partida. Son jugadas del motor (`hazPoder` en `js/ajedrez.js`), escritas con un dígito al final (`b1d41`), así que deshacer, repasar, el vídeo y la red funcionan igual. Gastan el turno y nunca dan jaque.
+- **Niebla**: reglas normales, pero solo se ve lo que alcanzan tus piezas (`ve`). El límite es solo visual: quien sepa programar podría mirar la posición en su navegador.
+- **Retos** (`js/retos.js`): un reto del día igual para todo el mundo y tandas de 60 segundos. `?reto=semilla.puntos` desafía a alguien con los mismos retos.
+- **Aventura** (`js/aventura.js`): ocho pisos con mejoras a elegir entre tres.
+- **Temporada** (`js/temporada.js`): puntos que nunca bajan, rangos, tres misiones al día y racha con un día de margen. Empieza de nuevo cada mes; los premios se quedan. Todo se guarda en el dispositivo.
+- **Invitación**: `?mesa=CÓDIGO` entra directo a una mesa en línea.
+
 ## Publicar el modo en línea
 
 `server/servidor.js` sirve el juego y releva las partidas por WebSocket en `/ws`. Cualquier alojamiento que mantenga un proceso de Node abierto sirve; el puerto se toma de `PORT`. Para usar un servidor de partidas en otro dominio, abre el juego con `?servidor=wss://ejemplo.com/ws`.
