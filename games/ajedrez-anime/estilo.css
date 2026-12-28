@@ -296,3 +296,4 @@ dialog .fila:last-child>.baja::before{display:none}
 #tpPase{border-top:2px solid #e5ddc9;padding-top:16px}#tpPase .rotulo{font:400 32px/1.1 var(--rotulo);color:var(--azul)}#tpPase p{margin:0}
 .premios{list-style:none;margin:0;padding:0;display:grid;gap:8px}.premios li{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:56px}.premios canvas{width:52px;height:52px}.premios li:not(.si) canvas{opacity:.72}.premios small{font-weight:700;color:var(--gris);text-align:right;max-width:96px}.premios .losa{padding:6px 18px;font-size:14px}.premios .losa[aria-pressed=true]{color:#fff}.premios .losa[aria-pressed=true]::before{background:var(--azul)}
 #tpPase a.losa{text-align:center;text-decoration:none}
+#tpPremios small{font-weight:700;color:var(--gris);text-align:right;max-width:84px}#tpPremios b{min-width:0;overflow-wrap:anywhere}
