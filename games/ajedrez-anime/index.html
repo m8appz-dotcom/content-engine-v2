@@ -21,8 +21,8 @@
 <main id="inicio" hidden>
   <h1><span>CHESS</span> <span>M8</span></h1>
   <div class="menu">
-    <div class="sigue"><button id="bContinuar" hidden data-t="continuar"></button><button id="bMesa" hidden></button></div>
-    <div class="modos" id="modos" role="group"><button id="bIA" data-m="ia" data-t="tIa"></button><button id="bClaude" data-m="claude" hidden>Claude</button><button id="bLocal" data-m="local" data-t="tLocal"></button><button id="bLinea" data-m="linea" data-t="linea"></button></div>
+    <div class="sigue"><button id="bContinuar" hidden data-t="continuar"></button><button id="bMesa" hidden></button><button id="bEquipo" hidden></button></div>
+    <div class="modos" id="modos" role="group"><button id="bIA" data-m="ia" data-t="tIa"></button><button id="bClaude" data-m="claude" hidden>Claude</button><button id="bLocal" data-m="local" data-t="tLocal"></button><button id="bDobles" data-m="dobles" data-t="tDobles"></button><button id="bLinea" data-m="linea" data-t="linea"></button></div>
     <nav class="diario"><button id="bTemp"></button><button id="bRetos" data-i="retos"></button><button id="bAventura" data-i="aventura"></button><button id="bClub" data-i="club" hidden></button></nav>
     <button id="bJugar" class="losa rojo" data-t="jugar"></button>
     <nav class="util"><button id="bTienda" data-i="tienda"></button><button id="bPersonajes" data-i="personajes"></button><button id="bLogros" data-i="logros"></button><button id="bAyuda" data-i="ayuda"></button><button id="bCompartir" data-i="difundir"></button><button id="bAjustes" data-i="ajustes"></button></nav>
@@ -37,6 +37,8 @@
   <p id="estado" class="estado"></p>
   <ol id="jugadas" tabindex="0"></ol>
   <div id="poderes" role="group" hidden></div>
+  <canvas id="mini" role="img" hidden></canvas>
+  <div id="bolsa" role="group" hidden></div>
   <footer class="ficha" id="fAbajo"><canvas class="cara" width="96" height="96" aria-hidden="true"></canvas><div class="quien"><b class="nombre"></b><canvas class="presas" aria-hidden="true"></canvas></div><span class="reloj" hidden></span></footer>
   <section id="repaso" hidden>
     <canvas id="rGraf" aria-hidden="true"></canvas>
@@ -128,6 +130,7 @@
 <dialog id="dLinea"><div class="cuerpo"><h2 data-t="linea"></h2>
   <p id="lSinRed" class="nota" data-t="sinRed" hidden></p>
   <div id="lCon">
+    <button id="lTorneo" type="button" class="losa oro ancha" data-t="toAbre"></button>
     <div id="lYo"></div><p class="nota" data-t="apodoNota"></p>
     <fieldset><legend data-t="bando"></legend><div class="opciones" id="oBando2"></div></fieldset>
     <fieldset><legend data-t="modoJuego"></legend><div class="opciones" id="oVarL"></div><p class="nota" id="oVarLN"></p></fieldset>
@@ -140,6 +143,12 @@
   </div>
   <p id="lError" class="error" role="alert"></p>
   <div class="fila"><button id="lCerrar" type="button" class="losa baja" data-t="cerrar"></button></div></div></dialog>
+
+<dialog id="dDobles"><div class="cuerpo"><h2 data-t="dbTitulo"></h2><div id="dbCuerpo" class="caja"></div><p id="dbError" class="error" role="alert"></p>
+  <form method="dialog" class="fila"><button class="losa baja" data-t="cerrar"></button></form></div></dialog>
+<dialog id="dTorneo"><div class="cuerpo"><h2 data-t="toTitulo"></h2><div id="toCuerpo" class="caja"></div><p id="toError" class="error" role="alert"></p>
+  <form method="dialog" class="fila"><button class="losa baja" data-t="cerrar"></button></form></div></dialog>
+<dialog id="dFrases"><form method="dialog"><h2 data-t="dbDi"></h2><div class="frases"></div><div class="fila"><button value="no" class="losa baja" data-t="cancelar"></button></div></form></dialog>
 
 <dialog id="dVideo"><div class="cuerpo"><h2 data-t="difundir"></h2>
   <section id="sHay"><h3 data-t="sVideo"></h3><p class="nota" id="sCual"></p>
@@ -225,6 +234,9 @@
 <script src="js/portada.js"></script>
 <script src="js/video.js"></script>
 <script src="js/red.js"></script>
+<script src="js/reunion.js"></script>
+<script src="js/dobles.js"></script>
+<script src="js/torneo.js"></script>
 <script src="js/logros.js"></script>
 <script src="js/lecciones.js"></script>
 <script src="js/temporada.js"></script>
@@ -236,11 +248,13 @@
 <script src="js/textos.js"></script>
 <script src="js/textos2.js"></script>
 <script src="js/textos3.js"></script>
+<script src="js/textos4.js"></script>
 <script src="js/apodos.js"></script>
 <script src="js/progreso.js"></script>
 <script src="js/tienda.js"></script>
 <script src="js/modos.js"></script>
 <script src="js/club.js"></script>
+<script src="js/equipo.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

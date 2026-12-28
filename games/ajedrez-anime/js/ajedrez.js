@@ -23,13 +23,14 @@
   PIERDE[casilla('e1')] = 3; PIERDE[casilla('h1')] = 1; PIERDE[casilla('a1')] = 2;
   PIERDE[casilla('e8')] = 12; PIERDE[casilla('h8')] = 4; PIERDE[casilla('a8')] = 8;
 
-  const DE = (m) => m & 127, A = (m) => (m >> 7) & 127, CAP = (m) => (m >> 14) & 7, PRO = (m) => (m >> 17) & 7, FL = (m) => (m >> 20) & 7;
-  // FL: 1 avance doble, 2 al paso, 3 enroque; 4 a 7 son poderes (portal, rayo, refuerzo y ascenso), que gastan el turno.
+  const DE = (m) => m & 127, A = (m) => (m >> 7) & 127, CAP = (m) => (m >> 14) & 7, PRO = (m) => (m >> 17) & 7, FL = (m) => (m >> 20) & 15;
+  // FL: 1 avance doble, 2 al paso, 3 enroque; 4 a 7 son poderes (portal, rayo, refuerzo y ascenso), que gastan el turno; 8 suelta una pieza de la reserva (2 contra 2).
   const jugada = (de, a, cap, pro, fl) => de | (a << 7) | (cap << 14) | (pro << 17) | (fl << 20);
 
   class Juego {
     // mazo: poderes de cada bando, { w: '1234', b: '' }; cada uno se usa una vez por partida.
-    constructor(fen, mazo) { this.mazo = mazo || null; this.carga(fen || INICIAL); }
+    // bolsa: reserva de cada bando en el 2 contra 2, { w: [0, peones, caballos, alfiles, torres, damas], b: [...] }.
+    constructor(fen, mazo, bolsa) { this.mazo = mazo || null; this.bolsa = bolsa ? { w: bolsa.w.slice(), b: bolsa.b.slice() } : null; this.carga(fen || INICIAL); }
 
     carga(fen) {
       const [t, turno, enr, ep, medio, num] = fen.trim().split(/\s+/);
@@ -194,7 +195,7 @@
       if (!u) return 0;
       const [m, enr, ep, medio, h1, h2, cap, antes] = u, b = this.b;
       this.t = -this.t;
-      if (antes) { for (const [c, v] of antes) b[c] = v; this.enr = enr; this.ep = ep; this.medio = medio; this.h1 = h1; this.h2 = h2; if (this.t < 0) this.num--; return m; }
+      if (antes) { for (const [c, v] of antes) b[c] = v; this.enr = enr; this.ep = ep; this.medio = medio; this.h1 = h1; this.h2 = h2; if (this.t < 0) this.num--; if (FL(m) === 8) this.bolsa[this.t > 0 ? 'w' : 'b'][PRO(m)]++; return m; }
       const t = this.t, de = DE(m), a = A(m), fl = FL(m);
       b[de] = PRO(m) ? t : b[a]; b[a] = cap;
       if (fl === 2) b[a + 16 * t] = -t;
@@ -207,12 +208,12 @@
 
     // ---- Poderes: cambian el tablero en lugar de mover. Nunca pueden dar jaque ni dejar al rey propio atacado. ----
     hazPoder(m) {
-      const b = this.b, t = this.t, de = DE(m), a = A(m), f = FL(m), N = f === 4 ? [[de, 0], [a, b[de]]] : f === 5 ? [[a, 0]] : [[a, 2 * t]], antes = N.map(([c]) => [c, b[c]]);
+      const b = this.b, t = this.t, de = DE(m), a = A(m), f = FL(m), N = f === 4 ? [[de, 0], [a, b[de]]] : f === 5 ? [[a, 0]] : f === 8 ? [[a, PRO(m) * t]] : [[a, 2 * t]], antes = N.map(([c]) => [c, b[c]]);
       this.pila.push([m, this.enr, this.ep, this.medio, this.h1, this.h2, 0, antes]); let h1 = this.h1 ^ ZC1[this.enr] ^ ZT1, h2 = this.h2 ^ ZC2[this.enr] ^ ZT2;
       if (this.ep >= 0) { h1 ^= ZE1[this.ep]; h2 ^= ZE2[this.ep]; }
       for (const [c, v] of N) { if (b[c]) { h1 ^= Z1[b[c] + 6][c]; h2 ^= Z2[b[c] + 6][c]; } if (v) { h1 ^= Z1[v + 6][c]; h2 ^= Z2[v + 6][c]; } b[c] = v; }
-      if (f === 4) this.enr &= ~PIERDE[de]; this.ep = -1; this.h1 = h1 ^ ZC1[this.enr]; this.h2 = h2 ^ ZC2[this.enr]; this.medio = 0; if (t < 0) this.num++; this.t = -t;
-      if (this.jaque(t) || this.jaque(-t)) { this.deshaz(); return false; } return true;
+      if (f === 4) this.enr &= ~PIERDE[de]; this.ep = -1; this.h1 = h1 ^ ZC1[this.enr]; this.h2 = h2 ^ ZC2[this.enr]; this.medio = 0; if (t < 0) this.num++; this.t = -t; if (f === 8) this.bolsa[t > 0 ? 'w' : 'b'][PRO(m)]--;
+      if (this.jaque(t) || (f !== 8 && this.jaque(-t))) { this.deshaz(); return false; } return true;
     }
     // Poderes que le quedan a un bando ('' si no juega con ellos).
     quedan(s) {
@@ -233,8 +234,20 @@
       }
       return L.filter((m) => this.haz(m) && (this.deshaz(), true));
     }
+    // Piezas de la reserva que se pueden soltar (los peones, nunca en la primera ni en la última fila).
+    sueltas(tipo) {
+      const L = [], b = this.b, B = this.bolsa && this.bolsa[this.t > 0 ? 'w' : 'b']; if (!B) return L;
+      for (let k = 1; k < 6; k++) if (B[k] > 0 && (!tipo || tipo === k)) for (let c = 0; c < 120; c++) { if (c & 136) { c += 7; continue; } if (!b[c] && (k > 1 || (c > 15 && c < 112))) L.push(jugada(c, c, 0, k, 8)); }
+      return L.filter((m) => this.haz(m) && (this.deshaz(), true));
+    }
+    // Mate del 2 contra 2: ni moviendo ni tapando con una pieza que pudiera llegar del compañero. Así depende solo de este tablero.
+    mateDoble() {
+      const b = this.b, t = this.t; if (!this.jaque() || this.legales().length) return false;
+      for (let c = 0; c < 120; c++) { if (c & 136) { c += 7; continue; } if (b[c]) continue; b[c] = 2 * t; const mal = this.jaque(); b[c] = 0; if (!mal) return false; }
+      return true;
+    }
     // Sin jugadas ni poderes que lo salven.
-    atrapado() { return !this.legales().length && !this.poderes().length; }
+    atrapado() { if (this.bolsa) return this.mateDoble(); return !this.legales().length && !this.poderes().length; }
     // Casillas que ve un bando con la niebla: las suyas, las de alrededor y las que alcanzan sus piezas.
     ve(s) {
       const V = new Uint8Array(128), b = this.b, pon = (q) => { if (!(q & 136)) V[q] = 1; };
@@ -271,7 +284,7 @@
     }
 
     estado() {
-      const L = this.legales(), j = this.jaque();
+      const L = this.legales(), j = this.jaque(); if (this.bolsa) return this.mateDoble() ? { fin: true, tipo: 'mate', gana: -this.t, jaque: j } : { fin: false, jaque: j, legales: L };
       if (!L.length && !this.poderes().length) return { fin: true, tipo: j ? 'mate' : 'ahogado', gana: j ? -this.t : 0, jaque: j };
       if (this.sinMaterial() && !this.quedan(1) && !this.quedan(-1)) return { fin: true, tipo: 'material', gana: 0, jaque: j };
       if (this.medio >= 100) return { fin: true, tipo: 'cincuenta', gana: 0, jaque: j };
@@ -283,8 +296,9 @@
     san(m, es) {
       const de = DE(m), a = A(m), p = Math.abs(this.b[de]), N = es ? '  CATDR' : '  NBRQK';
       let s;
-      if (FL(m) > 3) return '✦' + (FL(m) === 4 ? N[p] : FL(m) === 5 ? '×' : N[2]) + nombre(a);
-      if (FL(m) === 3) s = a > de ? 'O-O' : 'O-O-O';
+      if (FL(m) === 8) s = (PRO(m) === 1 ? '' : N[PRO(m)]) + '@' + nombre(a);
+      else if (FL(m) > 3) return '✦' + (FL(m) === 4 ? N[p] : FL(m) === 5 ? '×' : N[2]) + nombre(a);
+      else if (FL(m) === 3) s = a > de ? 'O-O' : 'O-O-O';
       else if (p === 1) s = (CAP(m) ? nombre(de)[0] + 'x' : '') + nombre(a) + (PRO(m) ? '=' + N[PRO(m)] : '');
       else {
         const rival = this.legales().filter((x) => x !== m && A(x) === a && Math.abs(this.b[DE(x)]) === p);
@@ -302,8 +316,8 @@
       return s + (sin ? '#' : j ? '+' : '');
     }
 
-    uci(m) { if (FL(m) > 3) return nombre(DE(m)) + nombre(A(m)) + (FL(m) - 3); return nombre(DE(m)) + nombre(A(m)) + (PRO(m) ? LETRA[PRO(m)].toLowerCase() : ''); }
-    deUci(u) { if (u[4] >= '1' && u[4] <= '4') return this.poderes(u[4]).find((m) => this.uci(m) === u) || 0; return this.legales().find((m) => this.uci(m) === u) || 0; }
+    uci(m) { if (FL(m) === 8) return LETRA[PRO(m)] + '@' + nombre(A(m)); if (FL(m) > 3) return nombre(DE(m)) + nombre(A(m)) + (FL(m) - 3); return nombre(DE(m)) + nombre(A(m)) + (PRO(m) ? LETRA[PRO(m)].toLowerCase() : ''); }
+    deUci(u) { if (u[1] === '@') return this.sueltas(LETRA.indexOf(u[0])).find((m) => this.uci(m) === u) || 0; if (u[4] >= '1' && u[4] <= '4') return this.poderes(u[4]).find((m) => this.uci(m) === u) || 0; return this.legales().find((m) => this.uci(m) === u) || 0; }
 
     perft(n) {
       if (!n) return 1;
@@ -482,6 +496,20 @@
     for (const x of P.map((q) => [azar(), q]).sort((a, b) => a[0] - b[0])) { const w = vale(x[1]); if (w > v) { v = w; mejor = x[1]; } if (B.alto) break; } return mejor;
   }
 
+  // Máquina del 2 contra 2: compara su mejor jugada con soltar una pieza. Una pieza en la mano ya vale casi lo mismo que puesta.
+  // quiere: tipo de pieza que ha pedido el compañero, para inclinarse por capturarla.
+  function decideDoble(j, nivel, azar, quiere) {
+    const B = new Buscador(j), M = j.legales(), S = j.sueltas(), t = j.t; if (!M.length && !S.length) return 0;
+    B.tope = Date.now() + 600; B.alto = false; const p = nivel > 0 ? 1 : 0, ruido = [120, 45, 18][nivel] || 18, vale = (m) => { j.haz(m); const v = -B.negamax(p, -1e8, 1e8, 1, false); j.deshaz(); return B.alto ? null : v; };
+    let mejor = 0, mv = -1e9; const prueba = (m, x) => { const v = vale(m); if (v == null) return; const w = v + x + (azar() - 0.5) * 2 * ruido; if (w > mv) { mv = w; mejor = m; } };
+    for (const m of B.ordena(M, 0, 0)) { prueba(m, CAP(m) && CAP(m) === quiere ? 90 : 0); if (B.alto) break; }
+    // de las sueltas solo se miran las que dan jaque o caen cerca de un rey
+    const suyo = j.rey[t > 0 ? 1 : 0], mio = j.rey[t > 0 ? 0 : 1], lejos = (a, c) => Math.max(Math.abs((a & 7) - (c & 7)), Math.abs((a >> 4) - (c >> 4))); B.tope = Date.now() + 500; B.alto = false;
+    const C = S.map((m) => { j.haz(m); const q = j.jaque(); j.deshaz(); const d = lejos(A(m), suyo), e = lejos(A(m), mio); return { m, x: -0.85 * VAL[PRO(m)] + (q ? 45 : 0) + max0(4 - d) * 14 + (e < 2 ? 14 : 0) + azar() }; }).sort((a, b) => b.x + 0.85 * VAL[PRO(b.m)] - a.x - 0.85 * VAL[PRO(a.m)]).slice(0, 48);
+    for (const c of C) { prueba(c.m, c.x); if (B.alto) break; } return mejor || M[0] || S[0];
+  }
+  const max0 = (x) => (x > 0 ? x : 0);
+
   // Análisis de una posición: mejor jugada y valoración en centipeones para las blancas.
   function analiza(j, ms) {
     const L = j.legales(); if (!L.length) return { m: 0, v: j.jaque() ? -MATE * j.t : 0 };
@@ -490,18 +518,18 @@
     return { m, v: v * j.t };
   }
 
-  const API = { Juego, Buscador, analiza, decide, MATE, DE, A, CAP, PRO, FL, casilla, nombre, INICIAL, LETRA, evalua };
+  const API = { Juego, Buscador, analiza, decide, decideDoble, MATE, DE, A, CAP, PRO, FL, casilla, nombre, INICIAL, LETRA, evalua };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else raiz.Ajedrez = API;
 
   // Modo worker: recibe la partida y contesta con la jugada elegida.
   if (typeof importScripts === 'function' && typeof document === 'undefined') {
     raiz.onmessage = (e) => {
-      const { id, fen, mazo, jugadas, nivel, estilo, semilla: s, ms } = e.data, j = new Juego(fen, mazo);
+      const { id, fen, mazo, jugadas, nivel, estilo, semilla: s, ms, bolsa, quiere } = e.data, j = new Juego(fen, mazo, bolsa);
       for (const u of jugadas) j.haz(j.deUci(u));
       if (ms) { const r = analiza(j, ms); raiz.postMessage({ id, uci: r.m ? j.uci(r.m) : '', v: r.v }); return; }
       let x = (s | 0) || 1;
       const azar = () => { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; return (x >>> 0) / 4294967296; };
-      const m = decide(j, nivel, azar, estilo);
+      const m = bolsa ? decideDoble(j, nivel, azar, quiere) : decide(j, nivel, azar, estilo);
       raiz.postMessage({ id, uci: m ? j.uci(m) : '' });
     };
   }

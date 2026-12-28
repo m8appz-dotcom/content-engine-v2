@@ -30,7 +30,7 @@
     function finPartida(P, f) {
       if (P.ucis.length < 10) return; const Q = Temporada.PUNTOS, gano = !!P.color && f.gana === P.color; suceso('juega'); if (P.va === 'n') suceso('niebla'); if (gano) suceso('gana'); suma(Q.partida + (gano ? Q.victoria + (P.nivel || 0) * 5 : 0));
     }
-    function jugada(m, P) { if (CAP(m)) suceso('capturas'); if (P.juego.jaque()) suceso('jaques'); if (PRO(m)) suceso('corona'); if (FL(m) > 3) suceso('poderes'); }
+    function jugada(m, P) { if (CAP(m)) suceso('capturas'); if (P.juego.jaque()) suceso('jaques'); if (PRO(m) && FL(m) !== 8) suceso('corona'); if (FL(m) > 3 && FL(m) < 8) suceso('poderes'); }
     function pintaMenu() {
       Temporada.abre(te, hoy()); const r = Temporada.rango(te.pts), b = $('bTemp'), h = te.mis.filter((m) => m.v >= m.n).length; b.replaceChildren(medalla(r, 88), el('span', '', nombreR(r)), el('small', '', `${h}/3`)); b.title = b.ariaLabel = `${T('temporada')}: ${nombreR(r)}. ${T('teMisiones')}: ${h}/3`;
       const d = M.retos.dia && M.retos.dia.d === Temporada.dia(hoy()); $('bRetos').classList.toggle('pendiente', !d);

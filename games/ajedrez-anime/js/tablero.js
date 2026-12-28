@@ -223,7 +223,7 @@
     poder(m, b, t) {
       const f = Ajedrez.FL(m), a = Ajedrez.A(m), de = Ajedrez.DE(m); let p = this.en(f === 4 ? de : a);
       if (f === 5) { if (p) p.muerta = true; const [u, v] = this.uv(a); this.restos.push({ u: u + 0.5, v: v + 0.6, rayo: true, t0: t, s: a }); this.estalla(a, b === 'w' ? 'b' : 'w', t); return; }
-      if (f === 4) { this.brilla(de, t); if (p) p.c = a; } else if (f === 6) { p = { c: a, t: 'N', b, f: hash(a) }; this.piezas.push(p); } else if (p) p.t = 'N';
+      if (f === 4) { this.brilla(de, t); if (p) p.c = a; } else if (f === 6 || f === 8) { p = { c: a, t: f === 8 ? Ajedrez.LETRA[Ajedrez.PRO(m)] : 'N', b, f: hash(a) }; this.piezas.push(p); } else if (p) p.t = 'N';
       if (p) { this.pisa(p, t, 0.9); if (!this.oculta(p)) this.brilla(a, t); }
     }
 

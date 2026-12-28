@@ -9,11 +9,11 @@
   const cap = () => (sala = sala || (async () => { try { return window.claude && claude.use ? await claude.use('room') : null; } catch (e) { return null; } })());
 
   // Todas las mesas comparten la sala común de la página (las salas con nombre no siempre se ofrecen).
-  // Cada una ocupa un campo de la presencia: `l` para el vestíbulo, `m` para la mesa, con `r` = su nombre.
+  // Cada una ocupa un campo de la presencia: `l` para el vestíbulo, `t` para el torneo, `m` para la mesa, con `r` = su nombre.
   const ranura = {};
   async function porSala(nombre, estado) {
     const room = await cap(); if (!room) return null;
-    const campo = nombre === 'vestibulo' ? 'l' : 'm', mio = Object.assign({}, estado); let fn = null, ult = [], vivo = true, muerta = false, visto = '', dicho = ''; const bajas = [];
+    const campo = nombre === 'vestibulo' ? 'l' : /^torneo-/.test(nombre) ? 't' : 'm', mio = Object.assign({}, estado); let fn = null, ult = [], vivo = true, muerta = false, visto = '', dicho = ''; const bajas = [];
     const falla = () => { muerta = true; if (vivo && T.alEnlace) T.alEnlace(false); };
     const manda = (v) => { try { const q = room.presence({ [campo]: v }); if (q && q.catch) q.catch(() => {}); } catch (e) { /* sin enlace: la plataforma reenvía al volver */ } };
     const T = {
@@ -71,7 +71,7 @@
   const LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   const azar = (n) => { const a = new Uint8Array(n); crypto.getRandomValues(a); return [...a].map((x) => LETRAS[x % LETRAS.length]).join(''); };
   const limpio = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, n);
-  const minutos = (v) => ([3, 5, 10, 15].includes(v) ? v : 0);
+  const minutos = (v) => ([2, 3, 5, 10, 15].includes(v) ? v : 0);
   const variante = (v) => (v === 'p' || v === 'n' ? v : '');
   const codigo = (s) => { s = String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return s.length === 4 && [...s].every((c) => LETRAS.includes(c)) ? s : null; };
 
@@ -173,6 +173,6 @@
     cierra() { this.vivo = false; if (this.T) this.T.cierra(); }
   }
 
-  const Red = { Mesa, Vestibulo, abre, empaca, desempaca, codigo, limpio, nuevoCodigo: () => azar(4), posible: () => !!(window.claude && window.claude.use) || !!urlServidor() };
+  const Red = { Mesa, Vestibulo, abre, empaca, desempaca, codigo, limpio, nuevoCodigo: () => azar(4), llave: () => azar(10), posible: () => !!(window.claude && window.claude.use) || !!urlServidor() };
   if (typeof module !== 'undefined' && module.exports) module.exports = Red; else window.Red = Red;
 })();
