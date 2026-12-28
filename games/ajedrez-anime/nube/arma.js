@@ -10,9 +10,10 @@ const pagina = lee('index.html').replace('<meta name="juego:enlace" content="">'
 
 fs.rmSync(S, { recursive: true, force: true });
 for (const p of [...hay('js', '.js'), ...hay('js/lib', '.js'), 'estilo.css', ...reparto, ...audio]) { fs.mkdirSync(path.dirname(path.join(S, p)), { recursive: true }); fs.copyFileSync(path.join(R, p), path.join(S, p)); }
+// (self y no window: ajedrez.js corre también en segundo plano, donde no hay window.)
 // Mientras Cloudflare reparte una versión nueva puede llegar la página de una y el código de otra. Cada archivo lleva su versión; si no coinciden todas, la página se recarga sola.
 const propios = [...pagina.matchAll(/<script src="(js\/\w+\.js)">/g)].map((m) => m[1]), V = require('crypto').createHash('sha256').update(pagina + lee('estilo.css') + propios.map(lee).join('')).digest('hex').slice(0, 10);
-for (const p of propios) fs.writeFileSync(path.join(S, p), `(window.VERSIONES=window.VERSIONES||[]).push('${V}');\n` + lee(p));
+for (const p of propios) fs.writeFileSync(path.join(S, p), `(self.VERSIONES=self.VERSIONES||[]).push('${V}');\n` + lee(p));
 const vigila = `<script>(function(){var L=window.VERSIONES||[],k='chess-m8-recarga',n=0;try{n=+sessionStorage.getItem(k)||0;if(L.length===${propios.length}&&L.every(function(v){return v==='${V}'})){sessionStorage.removeItem(k);return}if(n<8){sessionStorage.setItem(k,n+1);setTimeout(function(){location.reload()},1500+n*1500)}}catch(e){}})()</script>`;
 fs.writeFileSync(path.join(S, 'index.html'), pagina.replace('</body>', () => vigila + '\n</body>'));
 fs.writeFileSync(path.join(S, '_headers'), '/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: SAMEORIGIN\n/audio/*\n  Cache-Control: public, max-age=86400\n/personajes/*\n  Cache-Control: public, max-age=3600\n');

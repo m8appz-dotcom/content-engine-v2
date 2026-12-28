@@ -11,29 +11,35 @@
 
     // ---- Conexión ----
     async function api(que, p) {
-      try { const r = await fetch('api/club', { method: 'POST', headers: Object.assign({ 'content-type': 'application/json' }, D.clave ? { authorization: 'Bearer ' + D.clave } : {}), body: JSON.stringify(Object.assign({ que }, p)), signal: AbortSignal.timeout(12000) }), j = await r.json(); j.st = r.status; if (r.status === 401 && D.clave && que !== 'recupera') { olvida(); j.fuera = true; } return j; } catch (e) { return { st: 0 }; }
+      try { const r = await fetch('api/club', { method: 'POST', headers: Object.assign({ 'content-type': 'application/json' }, D.clave ? { authorization: 'Bearer ' + D.clave } : {}), body: JSON.stringify(Object.assign({ que }, p)), keepalive: que === 'guarda', signal: AbortSignal.timeout(12000) }), j = await r.json(); j.st = r.status; if (r.status === 401 && D.clave && que !== 'recupera') { olvida(); j.fuera = true; } return j; } catch (e) { return { st: 0 }; }
     }
     function olvida() { for (const k of Object.keys(D)) delete D[k]; E = null; verCod = false; graba(); }
     const doc = () => Progreso.saca(M, Tienda.codigos()), nuevaOp = () => 'o' + Array.from(crypto.getRandomValues(new Uint8Array(8)), (x) => x.toString(36)).join('').slice(0, 18);
     async function junta(d) { const f = Progreso.funde(doc(), d); Progreso.pon(M, f, Temporada, Logros); let abre = false; for (const c of f.cod) if (!Tienda.codigos().includes(c) && await Tienda.canjea(c)) abre = true; K.guarda(); K.alVolver(abre); }
+    // Huella de lo último guardado: así también viajan lecciones, logros o compras que no dan puntos.
+    const huella = () => { const t = JSON.stringify(doc()); let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return t.length + '.' + (h >>> 0); }, conPuntos = () => M.temp.total > D.tot || !!D.o, falta = () => conPuntos() || huella() !== D.h;
     // Envía lo ganado. Cada envío lleva un número: si se pierde la respuesta, se repite el mismo y no suma dos veces.
     let enCurso = null, ultimo = -99, cita = 0;
     const envia = () => enCurso || (enCurso = (async () => {
       for (let i = 0; i < 4 && dentro(); i++) {
-        if (!D.o) { D.o = nuevaOp(); D.g = max(0, M.temp.total - D.tot); graba(); } const r = await api('guarda', { v: D.v, o: D.o, g: D.g, datos: doc(), marco: M.temp.marco }); if (r.st === 409) { await junta(r.datos); D.v = r.v; graba(); continue; } if (r.st !== 200) return r;
-        D.v = r.v; D.tot += D.g; D.o = ''; D.g = 0; graba(); ultimo = K.seg(); if (M.temp.total <= D.tot) return r;
+        if (!D.o) { D.o = nuevaOp(); D.g = max(0, M.temp.total - D.tot); D.ho = huella(); graba(); } const r = await api('guarda', { v: D.v, o: D.o, g: D.g, datos: doc(), marco: M.temp.marco }); if (r.st === 409) { await junta(r.datos); D.v = r.v; graba(); continue; } if (r.st !== 200) return r;
+        D.v = r.v; D.tot += D.g; D.h = D.ho; D.o = ''; D.g = 0; graba(); ultimo = K.seg(); if (!falta()) return r;
       } return { st: 0 };
     })().finally(() => { enCurso = null; }));
-    function toca() { if (!hay() || !dentro() || cita || (M.temp.total <= D.tot && !D.o)) return; cita = setTimeout(() => { cita = 0; envia(); }, max(5, 45 - (K.seg() - ultimo)) * 1000); }
+    // Con puntos, como mucho cada 45 s; sin ellos, cada 5 minutos o al dejar la página, para no gastar cupo.
+    let fin = 0; function toca() {
+      if (!hay() || !dentro()) return; const f = max(5, (conPuntos() ? 45 : 300) - (K.seg() - max(ultimo, 0))); if (cita && fin <= K.seg() + f) return; clearTimeout(cita); fin = K.seg() + f; cita = setTimeout(() => { cita = 0; if (dentro() && falta()) envia(); }, f * 1000);
+    }
+    document.addEventListener('visibilitychange', () => { if (document.hidden && hay() && dentro() && K.seg() - ultimo > 45 && falta()) envia(); });
     async function trae() {
       if (enCurso) await enCurso; const r = await api('estado'); if (r.st !== 200) return r; if (r.v !== D.v) { await junta(r.datos); D.v = r.v; graba(); } aj.apodo = r.yo.a; aj.cara = r.yo.c; K.guarda(); E = r; metas(); return r;
     }
-    async function inicia() { if (!hay()) return; $('bClub').hidden = false; K.mide(); if (dentro() && !$('dClub').open) { await trae(); if (M.temp.total > D.tot || D.o) toca(); } }
+    async function inicia() { if (!hay()) return; $('bClub').hidden = false; K.mide(); if (dentro() && !$('dClub').open) { await trae(); toca(); } }
     async function entra() {
-      const r = await api('nuevo', { apodo: aj.apodo, cara: aj.cara, marco: M.temp.marco, datos: doc() }); if (r.st !== 200) return r; Object.assign(D, { clave: r.clave, v: r.v, tot: M.temp.total, o: '', g: 0, meta: null }); graba(); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); return trae();
+      const r = await api('nuevo', { apodo: aj.apodo, cara: aj.cara, marco: M.temp.marco, datos: doc() }); if (r.st !== 200) return r; Object.assign(D, { clave: r.clave, v: r.v, tot: M.temp.total, o: '', g: 0, h: huella(), meta: null }); graba(); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); return trae();
     }
     async function recupera(c) {
-      c = c.toUpperCase().replace(/O/g, '0').replace(/[IL]/g, '1').replace(/[^0-9A-Z]/g, ''); if (c.length !== 20) return { st: 401 }; D.clave = c; const r = await api('estado'); if (r.st !== 200) { olvida(); return r; } Object.assign(D, { v: -1, tot: M.temp.total, o: '', g: 0, meta: null }); graba(); return trae();
+      c = c.toUpperCase().replace(/O/g, '0').replace(/[IL]/g, '1').replace(/[^0-9A-Z]/g, ''); if (c.length !== 20) return { st: 401 }; D.clave = c; const r = await api('estado'); if (r.st !== 200) { olvida(); return r; } Object.assign(D, { v: -1, tot: M.temp.total, o: '', g: 0, h: '', meta: null }); graba(); return trae();
     }
     // Cada meta que cumple el clan da un premio a todos, una vez por semana. No cuenta para la liga.
     function metas() {
@@ -111,7 +117,7 @@
       $('clCuerpo').replaceChildren(...(!f ? hojaFuera() : !E ? [el('p', 'fuerte', T('clCarga'))] : hoja === 'liga' ? hojaLiga() : hoja === 'clan' ? hojaClan() : hojaYo()));
     }
     async function abre(c) {
-      if (c) { invita = c; hoja = 'clan'; } verCod = false; mirado = null; pinta(); if (!$('dClub').open) K.abreD('dClub'); if (!dentro()) return; if (M.temp.total > D.tot || D.o) await envia(); const r = await trae(); if (r.st !== 200) { if (r.fuera) pinta(); return falla(r); } if (invita) await sigueInvita(); else pinta(); if (invita && E.clan) $('clError').textContent = T('clYaClan');
+      if (c) { invita = c; hoja = 'clan'; } verCod = false; mirado = null; pinta(); if (!$('dClub').open) K.abreD('dClub'); if (!dentro()) return; if (falta()) await envia(); const r = await trae(); if (r.st !== 200) { if (r.fuera) pinta(); return falla(r); } if (invita) await sigueInvita(); else pinta(); if (invita && E.clan) $('clError').textContent = T('clYaClan');
     }
     $('bClub').onclick = () => abre();
     return { inicia, toca, abre, nombre, pintaYo, envia, trae, get dentro() { return dentro(); }, get E() { return E; }, D };

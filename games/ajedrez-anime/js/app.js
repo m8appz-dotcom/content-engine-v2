@@ -10,7 +10,7 @@
   const M = (() => { try { return JSON.parse(localStorage.getItem(CLAVE)) || {}; } catch (e) { return {}; } })();
   const aj = Object.assign({ idioma: /^es/i.test(navigator.language || 'es') ? 'es' : 'en', duelos: calma ? 1 : 2, mus: 60, fx: 90, mudo: false, medallas: false, calma, gira: true, nivel: 1, bando: 'w', reloj: 0, visible: true, modelo: 'claude-opus-5-6', voces: true, vibra: true, vista: 'auto', escena: 'auto', tema: 'marmol', formato: 'v', largo: 'corto', relojL: 0, reac: true, rival: 'ia', skin: '', riv: 'N', va: '', vaD: '', vaL: '' }, M.ajustes || {});
   if (!Catalogo.lista.includes(aj.skin)) aj.skin = ''; delete aj.emblemas; aj.modelo = Claude.modelo(aj.modelo).id; M.est = Logros.limpia(M.est); for (const k of ['logros', 'vR']) if (!M[k] || typeof M[k] !== 'object') M[k] = {}; if (!Array.isArray(M.partidas)) M.partidas = [];
-  const guarda = () => { M.ajustes = aj; try { localStorage.setItem(CLAVE, JSON.stringify(M)); } catch (e) { /* sin almacenamiento */ } };
+  let trasGuardar = () => {}; const guarda = () => { M.ajustes = aj; try { localStorage.setItem(CLAVE, JSON.stringify(M)); } catch (e) { /* sin almacenamiento */ } trasGuardar(); };
   const T = (k, ...a) => (TEXTOS[aj.idioma][k] || TEXTOS.es[k] || k).replace(/\{(\d)\}/g, (_, i) => a[i]);
 
   // ---- Estado ----
@@ -58,6 +58,7 @@
     noticia: (t, s) => { cola.push([t, s]); brinda(); }, ajustaGuia: () => ajustaGuia(), web: () => ENLACE0() || Catalogo.tienda, textoAMano: (s) => { $('xTexto').value = s; abreD('dTexto'); $('xTexto').select(); }, alCambiar: () => { delete caras.w; delete caras.b; tab.ponTema(aj.tema, seg()); pintaTemas(); if (P) pintaHud(); }, alSumar: () => { if (Cl) Cl.toca(); } });
   // Al juntar el progreso de otro móvil: refresca premios, menú y, si llegaron compras, las skins.
   const Cl = Club({ $, T, aj, M, guarda, mide: () => mide(), clic: () => clic(), abreD: (i) => abreD(i), pregunta: (...a) => pregunta(...a), noticia: (t, s) => { cola.push([t, s]); brinda(); }, icono, emblema, comparte: (...a) => Mo.comparte(...a), colorR: Mo.colorR, seg, alVolver: (skins) => { delete caras.w; delete caras.b; if (skins && pantalla === 'inicio') pon(mia(), null); Mo.pintaMenu(); celebra(); } });
+  trasGuardar = () => Cl.toca();
   const ENLACE0 = () => (window.claude ? '' : ENLACE());
 
   // ---- Textos ----
@@ -754,7 +755,7 @@
   $('kCopia').onclick = async () => { const c = $('kCodigo'); try { await navigator.clipboard.writeText(c.value); } catch (e) { c.focus(); c.select(); try { document.execCommand('copy'); } catch (x) { /* queda seleccionado */ } } $('kCopia').textContent = T('copiado'); setTimeout(() => { $('kCopia').textContent = T('kCopia'); }, 1600); };
   // Al volver de Stripe (?recibo=) o al entrar por un enlace (?tienda=), y repaso de pagos que quedaron a medias.
   async function vuelveDeCompra() {
-    const q = new URLSearchParams(location.search), id = q.get('recibo'), s = q.get('tienda'), me = Red.codigo(q.get('mesa')), re = /^(\d{1,6})\.(\d{1,2})$/.exec(q.get('reto') || ''), cl = /^[0-9A-Z]{6}$/i.test(q.get('clan') || '') ? q.get('clan').toUpperCase() : ''; if (id || s || me || re || cl) try { history.replaceState(null, '', location.pathname); } catch (e) { /* marco cerrado */ }
+    const q = new URLSearchParams(location.search), id = q.get('recibo'), s = q.get('tienda'), me = Red.codigo(q.get('mesa')), re = /^(\d{1,6})\.(\d{1,2})$/.exec(q.get('reto') || ''), cl = /^[0-9A-Z]{6}$/i.test(q.get('clan') || '') ? q.get('clan').toUpperCase() : ''; if (id || s || me || re || cl) try { for (const k of ['recibo', 'tienda', 'mesa', 'reto', 'clan']) q.delete(k); history.replaceState(null, '', location.pathname + (q.size ? '?' + q : '')); } catch (e) { /* marco cerrado */ }
     if (cl) { Cl.abre(cl); return; }
     if (me) { await ABRE.linea(true); entraMesa({ codigo: me }); return; } if (re && +re[1]) { Mo.empieza('60', +re[1], +re[2]); return; }
     if (!Tienda.activa && !id) { if (s) await abreTienda(s); return; }
