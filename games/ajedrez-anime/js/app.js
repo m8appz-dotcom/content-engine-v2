@@ -384,7 +384,7 @@
   let ultSeg = -1;
   const finTiempo = (g) => (P.juego.b.some((v, c) => !(c & 136) && v && (v > 0) === (g === 'w') && abs(v) !== 6) ? { tipo: 'tiempo', gana: g } : { tipo: 'tiempoTablas' });
   function reloj(dt) {
-    if (P && P.modo === 'dobles') { if (Eq.tic(P)) pintaReloj(); return; } if (!P || !P.reloj || P.fin || ocupado || !P.ucis.length) return; if (P.modo === 'linea') { relojLinea(); return; } if (document.querySelector('dialog[open]')) return; const b = P.juego.t > 0 ? 'w' : 'b'; P.reloj[b] = max(0, P.reloj[b] - dt); const s = Math.ceil(P.reloj[b]);
+    if (P && P.modo === 'dobles') { if (Eq.tic(P)) pintaReloj(); return; } if (!P || !P.reloj || P.fin || ocupado || (!P.ucis.length && !(P.modo === 'linea' && P.marca))) return; if (P.modo === 'linea') { relojLinea(); return; } if (document.querySelector('dialog[open]')) return; const b = P.juego.t > 0 ? 'w' : 'b'; P.reloj[b] = max(0, P.reloj[b] - dt); const s = Math.ceil(P.reloj[b]);
     if (s !== ultSeg) { ultSeg = s; pintaReloj(); if (s <= 10 && s > 0) Sonido.toca('tik', { v: 0.6 }); }
     if (P.reloj[b] <= 0) acaba(finTiempo(otro(b)));
   }
