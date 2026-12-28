@@ -65,11 +65,11 @@ function crea(base, op) {
   }
   const ordenes = {
     async estado(j) { const h = diaDe(ahora()); if (j.visto !== h) await haz('UPDATE jugador SET visto=? WHERE id=?', h, j.id); const liga = await verLiga(j); return [200, { v: j.v, datos: JSON.parse(j.datos), yo: yo(j), liga, clan: await verClan(j) }]; },
-    // v: versión que conoce el móvil; o: número de la operación, para no sumar dos veces si se perdió la respuesta; g: puntos ganados desde la última vez.
+    // v: versión que conoce el móvil; o: número de la operación, para no sumar dos veces si se perdió la respuesta (se recuerdan las últimas 16, por si entretanto guardó otro móvil); g: puntos ganados desde la última vez.
     async guarda(j, p) {
-      if (typeof p.o !== 'string' || !/^\w{6,24}$/.test(p.o)) return [400, { error: 'datos' }]; if (j.ult === p.o) return [200, { v: j.v }]; const choque = async () => { const x = await uno('SELECT v, datos FROM jugador WHERE id=?', j.id); return x ? [409, { v: x.v, datos: JSON.parse(x.datos) }] : [401, { error: 'cuenta' }]; }; if (p.v !== j.v) return choque();
+      if (typeof p.o !== 'string' || !/^\w{6,24}$/.test(p.o)) return [400, { error: 'datos' }]; const hechas = j.ult ? j.ult.split(' ') : []; if (hechas.includes(p.o)) return [200, hechas[0] === p.o ? { v: j.v } : { v: j.v, datos: JSON.parse(j.datos) }]; const choque = async () => { const x = await uno('SELECT v, datos FROM jugador WHERE id=?', j.id); return x ? [409, { v: x.v, datos: JSON.parse(x.datos) }] : [401, { error: 'cuenta' }]; }; if (p.v !== j.v) return choque();
       const h = diaDe(ahora()), antes = j.dia === h ? j.hoy : 0, xp = Math.max(0, Math.min(entero(p.g), TOPE_DIA - antes)), d = JSON.stringify(Progreso.sana(p.datos));
-      if (!await haz('UPDATE jugador SET datos=?, marco=?, v=v+1, ult=?, dia=?, hoy=?, visto=? WHERE id=? AND v=?', d, marco(p.marco), p.o, h, antes + xp, h, j.id, j.v)) return choque(); if (xp) await sumaLiga(j, xp, semana(ahora())); return [200, { v: j.v + 1, xp }];
+      if (!await haz('UPDATE jugador SET datos=?, marco=?, v=v+1, ult=?, dia=?, hoy=?, visto=? WHERE id=? AND v=?', d, marco(p.marco), [p.o, ...hechas].slice(0, 16).join(' '), h, antes + xp, h, j.id, j.v)) return choque(); if (xp) await sumaLiga(j, xp, semana(ahora())); return [200, { v: j.v + 1, xp }];
     },
     async perfil(j, p) { if (!Apodos.vale(p.apodo) || !Apodos.valeCara(p.cara)) return [400, { error: 'datos' }]; await haz('UPDATE jugador SET apodo=?, cara=? WHERE id=?', p.apodo, p.cara, j.id); return [200, { yo: { pub: j.pub, a: p.apodo, c: p.cara } }]; },
     async borra(j) { await clanes.sale(j); await haz('DELETE FROM liga WHERE id=? AND sem>=?', j.id, semana(ahora()) - 4); await haz('DELETE FROM jugador WHERE id=?', j.id); return [200, { ok: true }]; },

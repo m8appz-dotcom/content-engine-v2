@@ -8,13 +8,16 @@
     const nom = (n) => Apodos.texto(n || '', aj.idioma) || T('jugador'), mmss = (s) => { s = Math.ceil(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }, reciente = (x) => (x && Date.now() - x.hora < 36e5 ? x : null);
     const cierraD = (id) => { if ($(id).open) $(id).close(); };
 
+    // Entradas en marcha: si se cierra la ventana o empieza otra partida, la que llegue tarde se descarta.
+    let enD = null, enT = null; const dejaEntrar = () => { enD = enT = null; };
+
     // ---- 2 contra 2 ----
     let D = null, pod = null, firma = '', visto = {}, pide = 0;
     const { pareja, equipo } = Dobles;
     const nombreS = (s) => { const k = D.S[s]; if (!k) return T('dbLibre'); if (k === '*') return T('dbMaquina', s + 1); const g = D.quien(k); if (g) D.nombres[k] = g.n; return nom(D.nombres[k]) + (D.maquina(s) && D.st ? ' · ' + T('dbCubre') : ''); };
     function sal() { pod = null; if (!D) return; const d = D; D = null; if (d.sala && d.st === 1) M.dobles = Object.assign({ hora: Date.now() }, d.copia()); else M.dobles = null; d.cierra(); K.guarda(); }
     async function abreDobles(o) {
-      sal(); $('dbError').textContent = o.codigo ? T('conectando') : ''; const d = new Dobles(Object.assign({ nombre: aj.apodo, sk: K.mia() || '', piensa: K.piensa, min: aj.dbMin, nivel: aj.dbNiv }, o)); d.nombres = {}; let ok = false; try { ok = await d.abre(); } catch (e) { console.error(e); } if (!ok) { $('dbError').textContent = T('sinMesa'); return false; }
+      sal(); $('dbError').textContent = o.codigo ? T('conectando') : ''; const d = new Dobles(Object.assign({ nombre: aj.apodo, sk: K.mia() || '', piensa: K.piensa, min: aj.dbMin, nivel: aj.dbNiv }, o)); d.nombres = {}; enD = d; let ok = false; try { ok = await d.abre(); } catch (e) { console.error(e); } if (enD !== d) { d.cierra(); return null; } enD = null; if (!ok) { $('dbError').textContent = T('sinMesa'); return false; }
       $('dbError').textContent = ''; D = d; firma = ''; visto = {}; d.alCambio = cambia; if (!o.codigo) d.empieza(); cambia(); return true;
     }
     function cambia() {
@@ -86,14 +89,14 @@
       tb(90, 34, '#8fa2ea'); tb(580, 34, '#e08a93'); const f = (x, y, b, t, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = b ? '#2a1354' : '#fff'; g.fill(); g.lineWidth = 6; g.strokeStyle = b ? '#fff' : '#2a1354'; g.stroke(); Emblemas.icono(g, t, x, y, r * 1.5, b ? '#fff' : '#2a1354'); };
       g.strokeStyle = '#ffd34d'; g.lineWidth = 9; g.lineCap = 'round'; g.setLineDash([2, 22]); g.beginPath(); g.moveTo(212, 100); g.quadraticCurveTo(420, -40, 628, 118); g.stroke(); g.setLineDash([]); f(160, 128, false, 'Q', 38); f(420, 44, true, 'N', 40); f(650, 150, true, 'N', 38); f(706, 78, false, 'K', 34); return c;
     }
-    async function abre(codigo) { if (codigo) { $('dbError').textContent = ''; portada(); K.abreD('dDobles').then(() => { if (D && D.st === 0) sal(); portada(); }); await abreDobles({ codigo }); return; } $('dbError').textContent = ''; portada(); await K.abreD('dDobles').then(() => { if (D && D.st === 0) sal(); }); }
+    async function abre(codigo) { if (codigo) { $('dbError').textContent = ''; portada(); K.abreD('dDobles').then(() => { enD = null; if (D && D.st === 0) sal(); portada(); }); await abreDobles({ codigo }); return; } $('dbError').textContent = ''; portada(); await K.abreD('dDobles').then(() => { enD = null; if (D && D.st === 0) sal(); }); }
 
     // ---- Torneo ----
     let To = null, fT = '', vistaR = 0;
     const MIO = { 1: '', 2: '', 3: '' };
     function salT() { if (!To) return; const t = To; To = null; M.torneo = null; t.cierra(); K.guarda(); }
     async function abreTorneo(o) {
-      salT(); $('toError').textContent = T('conectando'); const t = new Torneo(Object.assign({ nombre: aj.apodo, cara: aj.cara, min: aj.toMin }, o)); if (o.r) t.mio.r = o.r; t.nombres = {}; let ok = false; try { ok = await t.abre(); } catch (e) { console.error(e); } if (!ok) { $('toError').textContent = T('sinMesa'); M.torneo = null; K.guarda(); return false; } $('toError').textContent = ''; To = t; fT = ''; vistaR = o.r ? +o.r[0] : 0; t.alCambio = cambiaT; clearInterval(abreTorneo.reloj); abreTorneo.reloj = setInterval(() => { if (To && To.st === 2) pintaT(); }, 1000); cambiaT(); return true;
+      salT(); $('toError').textContent = T('conectando'); const t = new Torneo(Object.assign({ nombre: aj.apodo, cara: aj.cara, min: aj.toMin }, o)); if (o.r) t.mio.r = o.r; t.nombres = {}; enT = t; let ok = false; try { ok = await t.abre(); } catch (e) { console.error(e); } if (enT !== t) { t.cierra(); return null; } enT = null; if (!ok) { $('toError').textContent = T('sinMesa'); M.torneo = null; K.guarda(); return false; } $('toError').textContent = ''; To = t; fT = ''; vistaR = o.r ? +o.r[0] : 0; t.alCambio = cambiaT; clearInterval(abreTorneo.reloj); abreTorneo.reloj = setInterval(() => { if (To && To.st === 2) pintaT(); }, 1000); cambiaT(); return true;
     }
     const jugandoT = () => { const P = K.P(); return !!(P && P.torneo && P.mesa && !P.fin); };
     function cambiaT() {
@@ -106,7 +109,7 @@
     function resultado(P, f) { if (!To || To.ronda !== P.torneo) return; To.cuenta(P.torneo, f.gana || 'd'); }
     function botonFin() { const b = $('fRevancha'); b.disabled = false; b.textContent = T('toVolver'); }
     const muestraT = () => { if (!To) return; fT = ''; pintaT(); if (!$('dTorneo').open) K.abreD('dTorneo').then(cierreT); };
-    async function cierreT() { if (!To || jugandoT()) return; if (To.st === 0 || To.st === 3) { salT(); K.alCerrar(); } else K.alCerrar(); }
+    async function cierreT() { enT = null; if (!To || jugandoT()) return; if (To.st === 0 || To.st === 3) { salT(); K.alCerrar(); } else K.alCerrar(); }
     function filaT(f, i, mov) { const J = To.J[f.i], li = el('li', f.i === To.yo ? 'yo' : ''), c = Vinetas.medallon(J.c[0], J.c[1]) || K.emblema(J.c[1], '#13122e', 96); c.ariaHidden = 'true'; const b = el('b', '', nom(J.n)); if (To.st && To.fuera(J.k) > 20) b.append(el('small', '', T('toFuera'))); li.append(el('i', '', mov ? i + 1 : ''), c, b, el('span', '', mov ? T('toPts', f.p) : '')); return li; }
     function pintaT() {
       const c = $('toCuerpo'); if (!To) { portadaT(); return; } const st = To.st, m = To.mia, p = st === 2 ? To.pausa : 0, f = [st, To.Z.J, To.Z.R, To.manda, To.dicho, p, aj.idioma, jugandoT(), To.J.map((x) => (To.fuera(x.k) > 20 ? 1 : 0)).join('')].join('|'); if (f === fT) return; fT = f; if (!$('dTorneo').open && K.pantalla() !== 'inicio') return;
@@ -131,8 +134,8 @@
     async function abreT(codigo) { $('toError').textContent = ''; if (To) { muestraT(); return; } portadaT(); K.abreD('dTorneo').then(cierreT); if (codigo) await abreTorneo({ codigo }); }
 
     // Lo que quedó a medias, para el botón del menú.
-    function pendiente() { if (To) return { t: T('toVolver'), f: muestraT }; const t = reciente(M.torneo), d = reciente(M.dobles); if (t) return { t: T('toVolver'), f: async () => { portadaT(); K.abreD('dTorneo').then(cierreT); await abreTorneo(t); } }; if (d) return { t: T('dbVolver', d.codigo), f: async () => { M.dobles = null; if (!(await abreDobles(d))) { K.guarda(); K.noticia(T('dbVolver', d.codigo), T('sinMesa')); K.alCerrar(); } } }; return null; }
+    function pendiente() { if (To) return { t: T('toVolver'), f: muestraT }; const t = reciente(M.torneo), d = reciente(M.dobles); if (t) return { t: T('toVolver'), f: async () => { portadaT(); K.abreD('dTorneo').then(cierreT); await abreTorneo(t); } }; if (d) return { t: T('dbVolver', d.codigo), f: async () => { M.dobles = null; const r = await abreDobles(d); if (r === null) { if (!M.dobles) { M.dobles = d; K.guarda(); } } else if (!r) { K.guarda(); K.noticia(T('dbVolver', d.codigo), T('sinMesa')); K.alCerrar(); } } }; return null; }
     if (!Dobles.MIN.includes(aj.dbMin)) aj.dbMin = 3; if (![0, 1, 2].includes(aj.dbNiv)) aj.dbNiv = 1; if (!Torneo.MIN.includes(aj.toMin)) aj.toMin = 3;
-    return { abre, abreT, sal, sigue, tic, lee, estado, nombre, reserva, suelta, tocaPoder, pintaBolsa, pintaMini, frases, fin, otra, resultado, botonFin, muestraT, pendiente, jugandoT, abreDobles, abreTorneo, mueve: (u) => D && D.mueve(u), empiezaDe: (P) => D && P.dob === D, get D() { return D; }, get To() { return To; }, get pod() { return pod; }, enRed: () => !!(D && D.sala), vivo: () => !!D && D.st === 1 && D.enlace && D.yo >= 0 };
+    return { dejaEntrar, abre, abreT, sal, sigue, tic, lee, estado, nombre, reserva, suelta, tocaPoder, pintaBolsa, pintaMini, frases, fin, otra, resultado, botonFin, muestraT, pendiente, jugandoT, abreDobles, abreTorneo, mueve: (u) => D && D.mueve(u), empiezaDe: (P) => D && P.dob === D, get D() { return D; }, get To() { return To; }, get pod() { return pod; }, enRed: () => !!(D && D.sala), vivo: () => !!D && D.st === 1 && D.enlace && D.yo >= 0 };
   };
 })();

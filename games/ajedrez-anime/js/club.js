@@ -23,7 +23,7 @@
     const envia = () => enCurso || (enCurso = (async () => {
       for (let i = 0; i < 4 && dentro(); i++) {
         if (!D.o) { D.o = nuevaOp(); D.g = max(0, M.temp.total - D.tot); D.ho = huella(); graba(); } const r = await api('guarda', { v: D.v, o: D.o, g: D.g, datos: doc(), marco: M.temp.marco }); if (r.st === 409) { await junta(r.datos); D.v = r.v; graba(); continue; } if (r.st !== 200) return r;
-        D.v = r.v; D.tot += D.g; D.h = D.ho; D.o = ''; D.g = 0; graba(); ultimo = K.seg(); if (!falta()) return r;
+        if (r.datos) await junta(r.datos); D.v = r.v; D.tot += D.g; D.h = D.ho; D.o = ''; D.g = 0; graba(); ultimo = K.seg(); if (!falta()) return r;
       } return { st: 0 };
     })().finally(() => { enCurso = null; }));
     // Con puntos, como mucho cada 45 s; sin ellos, cada 5 minutos o al dejar la página, para no gastar cupo.

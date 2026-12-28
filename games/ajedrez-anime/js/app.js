@@ -239,7 +239,7 @@
   // La música de la mesa es la del reparto con el que juego.
   const suenaMesa = () => Sonido.musica('mus_' + Reparto.puesta[(P && P.color) || 'w'], { v: 0.62 });
   function nueva(o) {
-    callaClaude(); dejaRepaso(); Mo.sueltaPoder(); turnoId++; ocupado = false; const va = o.mesa ? o.mesa.va : o.va || '', mazo = o.mazo || (va === 'p' ? { w: '1234', b: '1234' } : null), j = new Ajedrez.Juego(o.fen, mazo, o.dob ? { w: [0, 0, 0, 0, 0, 0], b: [0, 0, 0, 0, 0, 0] } : null);
+    entrando = null; Eq.dejaEntrar(); callaClaude(); dejaRepaso(); Mo.sueltaPoder(); turnoId++; ocupado = false; const va = o.mesa ? o.mesa.va : o.va || '', mazo = o.mazo || (va === 'p' ? { w: '1234', b: '1234' } : null), j = new Ajedrez.Juego(o.fen, mazo, o.dob ? { w: [0, 0, 0, 0, 0, 0], b: [0, 0, 0, 0, 0, 0] } : null);
     P = Object.assign({ modo: 'local', juego: j, ucis: [], sans: [], caidas: [], color: null, nivel: 1, reloj: null, fin: null, mesa: null }, o, { juego: j, ucis: [], sans: [], caidas: [], va, mazo });
     P.reloj = o.reloj ? Object.assign({}, o.reloj) : o.min ? { w: o.min * 60, b: o.min * 60 } : null; Eq.suelta(); Eq.pintaBolsa();
     for (const u of o.ucis || []) { const m = Eq.lee(j, u); if (!m) break; anota(m); }
@@ -378,7 +378,7 @@
     cierraCine(true); $('fin').hidden = true; if (P.av != null) { alMenu(); Mo.abreAventura(); return; } nueva({ riv: P.riv, va: P.va, modo: P.modo, color: solo() ? otro(P.color) : null, nivel: P.nivel, modelo: P.modelo, min: P.min });
   }
   $('fRevancha').onclick = otraVez; $('fVer').onclick = () => repasa(); $('fMenu').onclick = () => alMenu();
-  function alMenu() { callaClaude(); dejaRepaso(); Mo.sueltaPoder(); Mo.dejaReto(); turnoId++; ocupado = false; if (P && P.modo === 'dobles') Eq.sal(); if (P) { salva(); if (P.mesa) { P.mesa.cierra(); if (P.fin) { M.mesa = null; guarda(); } } } cierraVest(); P = null; Eq.pintaBolsa(); Sonido.calla(); if (cine) cierraCine(true); ve('inicio'); }
+  function alMenu() { entrando = null; Eq.dejaEntrar(); callaClaude(); dejaRepaso(); Mo.sueltaPoder(); Mo.dejaReto(); turnoId++; ocupado = false; if (P && P.modo === 'dobles') Eq.sal(); if (P) { salva(); if (P.mesa) { P.mesa.cierra(); if (P.fin) { M.mesa = null; guarda(); } } } cierraVest(); P = null; Eq.pintaBolsa(); Sonido.calla(); if (cine) cierraCine(true); ve('inicio'); }
 
   // ---- Reloj ----
   let ultSeg = -1;
@@ -667,10 +667,11 @@
   $('lEntrar').onsubmit = (e) => { e.preventDefault(); const c = Red.codigo($('lCodigo').value); if (!c) { $('lError').textContent = T('codigoMal'); return; } entraMesa({ codigo: c }); };
   $('lTorneo').onclick = () => { $('dLinea').close(); Eq.abreT(); }; $('bEquipo').onclick = () => { const x = Eq.pendiente(); if (x) x.f(); };
   $('bMesa').onclick = () => { const m = M.mesa; if (m) entraMesa(m); };
-  let entrando = false;
+  // Mesa a la que se está entrando. Si se cierra la ventana o empieza otra partida, esa entrada ya no cuenta.
+  let entrando = null; $('dLinea').addEventListener('close', () => { entrando = null; });
   async function entraMesa(o) {
-    if (entrando) return; entrando = true; $('lError').textContent = T('conectando');
-    const m = new Red.Mesa(Object.assign({}, o, { nombre: aj.apodo })); m.sk = mia() || ''; m.mr = Mo.te.marco; let ok = false; try { ok = await m.abre(); } catch (e) { console.error(e); } entrando = false;
+    if (entrando) return; $('lError').textContent = T('conectando');
+    const m = new Red.Mesa(Object.assign({}, o, { nombre: aj.apodo })); m.sk = mia() || ''; m.mr = Mo.te.marco; entrando = m; let ok = false; try { ok = await m.abre(); } catch (e) { console.error(e); } if (entrando !== m) { m.cierra(); return; } entrando = null;
     if (!ok) { $('lError').textContent = T('sinMesa'); if (!$('dLinea').open) { $('dLinea').showModal(); } return; }
     $('lError').textContent = ''; if ($('dLinea').open) $('dLinea').close(); let cae = false; m.alCambio = () => { if (!m.enlace) cae = true; else if (cae) { cae = false; if (P) P.volvio = Date.now(); } alMesa(); }; m.eco = () => { if (P && P.mesa === m) salva(); };
     if (o.torneo) { m.s = o.s; if (!m.U.length) m.min = o.min || m.min; m.pon(); }

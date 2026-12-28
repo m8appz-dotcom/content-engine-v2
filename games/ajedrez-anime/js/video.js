@@ -26,8 +26,8 @@
       // cada pieza alterna su ataque con el remate especial de su reparto
       const usos = {}; J.forEach((x, i) => { if (!x.cap) return; const k = (i % 2) + x.pz; usos[k] = (usos[k] || 0) + 1; x.v = usos[k] % 2 ? 'P' : 'S'; x.nota = VAL[x.cap] * 1.4 + Math.abs(VAL[x.cap] - VAL[x.pz]) * 0.4 + (i / n) * 5 + (i === J.length - 1 ? 20 : 0); });
       // clip: solo la mejor jugada (el mate, si lo hubo) y las que llevan a ella
-      let desde = 0; if (o.largo === 'clip' && J.length) { let k = J.length - 1; if (o.tipo !== 'mate') J.forEach((x, i) => { if ((x.nota || 0) > (J[k].nota || 0)) k = i; }); J.length = k + 1; desde = max(0, k - 3); J.forEach((x, i) => { if (i < k - 1) x.cap = ''; }); }
-      let quedan = L.duelos, k = 0; for (const x of J.filter((q) => q.cap).sort((a, b) => b.nota - a.nota)) { const corto = k >= 4, d = 3.85 - (corto ? 0.74 : 0) + 0.6; if (quedan < d) break; quedan -= d; k++; x.duelo = true; x.corto = corto; }
+      let desde = 0; if (o.largo === 'clip' && J.length) { let k = J.length - 1; if (o.tipo !== 'mate') J.forEach((x, i) => { if ((x.nota || 0) > (J[k].nota || 0)) k = i; }); J.length = k + 1; desde = max(0, k - 3); J.forEach((x, i) => { if (i < k - 1) x.sinDuelo = true; }); }
+      let quedan = L.duelos, k = 0; for (const x of J.filter((q) => q.cap && !q.sinDuelo).sort((a, b) => b.nota - a.nota)) { const corto = k >= 4, d = 3.85 - (corto ? 0.74 : 0) + 0.6; if (quedan < d) break; quedan -= d; k++; x.duelo = true; x.corto = corto; }
       const fijo = 2.2 + 2.6 + (o.gana ? 9 : 2), resto = L.total - fijo - (L.duelos - quedan), nm = J.filter((x) => !x.duelo).length; let salta = 0, paso = resto / max(1, nm); if (paso < L.paso[0]) { let sobran = nm - floor(resto / L.paso[0]); while (sobran > 0 && salta < J.length - 1) { if (!J[salta].duelo) sobran--; else J[salta].duelo = false; salta++; } paso = L.paso[0]; }
       return { J, salta: max(salta, desde), paso: min(L.paso[1], paso), clip: o.largo === 'clip' };
     }
