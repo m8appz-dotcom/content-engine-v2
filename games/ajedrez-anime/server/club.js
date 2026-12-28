@@ -58,7 +58,7 @@ function crea(base, op) {
   };
 
   // ---- Cuenta ----
-  const marco = (m) => (Number.isInteger(m) && m >= -1 && m <= 6 ? m : -1), yo = (j) => ({ pub: j.pub, a: j.apodo, c: j.cara });
+  const marco = (m) => (Number.isInteger(m) && m >= -1 && m <= 9 ? m : -1), yo = (j) => ({ pub: j.pub, a: j.apodo, c: j.cara });
   async function nuevo(p) {
     if (!Apodos.vale(p.apodo) || !Apodos.valeCara(p.cara)) return [400, { error: 'datos' }]; const clave = azar(20), h = diaDe(ahora()), j = { id: await huella(clave), pub: azar(8), apodo: p.apodo, cara: p.cara };
     await haz('INSERT INTO jugador (id,pub,apodo,cara,marco,hecho,visto,datos) VALUES (?,?,?,?,?,?,?,?)', j.id, j.pub, j.apodo, j.cara, marco(p.marco), h, h, JSON.stringify(Progreso.sana(p.datos))); return [200, { clave, v: 1, yo: yo(j) }];

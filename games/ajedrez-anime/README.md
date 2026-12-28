@@ -71,6 +71,17 @@ Solo existe en la web o en tu servidor, no en el artifact ni en el archivo suelt
 - **Clanes**: 30 personas como máximo y solo con invitación. Quitar a alguien cambia el código.
 - **Limpieza**: las ligas viejas y las cuentas sin usar en 550 días se borran solas. No se guardan direcciones IP.
 
+## 2 contra 2 y torneos
+
+- **2 contra 2** (`js/dobles.js`): una mesa de cuatro con dos tableros. La pieza capturada pasa a la reserva del compañero, que puede soltarla en vez de mover. La máquina ocupa los sitios vacíos y cubre a quien se desconecta. Se entra con `?duo=CÓDIGO`.
+- **Torneo** (`js/torneo.js`): de 3 a 16 jugadores, 3 o 4 rondas en las que todos juegan, 3 puntos por ganar y 1 por empatar. Se entra con `?torneo=CÓDIGO`.
+- Las dos salas usan el mismo relevo que las partidas en línea (`js/reunion.js`): un jugador hace de anfitrión y, si se va, otro toma su puesto. No guardan nada en la base de datos.
+- Se habla con frases fijas; nadie escribe texto libre.
+
+## Pase de temporada
+
+`js/pase.js` tiene tres colecciones que se turnan por meses. Cada una trae dos tableros, un marco, una estela y un efecto del mate, que se abren con el rango más alto alcanzado. Es un pago único por colección, sin renovación, y solo cambia el aspecto. Se vende como las skins: precio y enlace de pago en `js/catalogo.js` (`skins: p_aurora`, etc. en los metadatos de Stripe). Sin precio o sin enlace sale como «Muy pronto».
+
 ## Tienda de skins
 
 La web cobra ya con **enlaces de pago** de Stripe (cuenta «M8 Apps»), sin guardar ninguna clave secreta de la cuenta:

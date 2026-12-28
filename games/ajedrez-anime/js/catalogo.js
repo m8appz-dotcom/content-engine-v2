@@ -21,9 +21,17 @@
       banda: { precio: 299, nombre: { es: 'Banda Callejera', en: 'Street Gang' }, lema: { es: 'La esquina es suya. El tablero, también.', en: 'They own the corner. Now they own the board.' } },
     },
     todas: { precio: 899, nombre: { es: 'Colección completa', en: 'Full collection' } },
+    // Pases de temporada: se turnan por meses (js/pase.js). Sin precio o sin enlace, el pase sale como «Muy pronto».
+    pases: {
+      p_aurora: { precio: 0, nombre: { es: 'Aurora', en: 'Aurora' }, lema: { es: 'Luz del norte y estrellas.', en: 'Northern lights and stars.' } },
+      p_abismo: { precio: 0, nombre: { es: 'Abismo', en: 'Abyss' }, lema: { es: 'Agua profunda, coral y burbujas.', en: 'Deep water, coral and bubbles.' } },
+      p_festival: { precio: 0, nombre: { es: 'Festival', en: 'Festival' }, lema: { es: 'Farolillos, papel y confeti.', en: 'Lanterns, paper and confetti.' } },
+    },
   };
   API.lista = Object.keys(API.skins);
-  API.articulo = (id) => (id === 'todas' ? API.todas : Object.prototype.hasOwnProperty.call(API.skins, id) ? API.skins[id] : null);
+  const propio = (o, id) => Object.prototype.hasOwnProperty.call(o, id);
+  API.vale = (id) => typeof id === 'string' && (propio(API.skins, id) || propio(API.pases, id));                 // lo que puede abrir un código
+  API.articulo = (id) => (id === 'todas' ? API.todas : propio(API.skins, id) ? API.skins[id] : propio(API.pases, id) ? API.pases[id] : null);
   API.contenido = (id) => (id === 'todas' ? API.lista.slice() : API.articulo(id) ? [id] : []);
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else raiz.Catalogo = API;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -21,7 +21,7 @@
     }
     function cuenta(N) {
       for (const x of N) {
-        if (x.que === 'mision') K.noticia(T('nvMision', x.p), textoM(x.id)); else if (x.que === 'todas') K.noticia(T('teMisiones'), T('nvTodas', x.p)); else if (x.que === 'rango') { K.noticia(T('nvRango'), nombreR(x.r)); if (x.nuevo) { te.marco = x.r; K.alCambiar(); } } else if (x.que === 'racha' && x.n % 5 === 0) K.noticia(T('temporada'), T('nvRacha', x.n));
+        if (x.que === 'mision') K.noticia(T('nvMision', x.p), textoM(x.id)); else if (x.que === 'todas') K.noticia(T('teMisiones'), T('nvTodas', x.p)); else if (x.que === 'rango') { K.noticia(T('nvRango'), nombreR(x.r)); if (x.nuevo) { if (!Pase.esMarco(te.marco)) te.marco = x.r; K.alCambiar(); } } else if (x.que === 'racha' && x.n % 5 === 0) K.noticia(T('temporada'), T('nvRacha', x.n));
       } K.guarda(); pintaMenu(); K.alSumar();
     }
     const suceso = (id, n) => cuenta(Temporada.pasa(te, id, n || 1, hoy())), suma = (p) => { Temporada.abre(te, hoy()); cuenta(Temporada.suma(te, p)); };
@@ -43,10 +43,26 @@
       $('tpMis').replaceChildren(...te.mis.map((m) => { const li = el('li', m.v >= m.n ? 'si' : ''); li.append(el('b', '', (m.v >= m.n ? '✓ ' : '') + textoM(m.id)), el('span', '', `${m.v}/${m.n}`), barra(m.v, m.n)); return li; }));
       $('tpRacha').textContent = T(te.racha === 1 ? 'teRacha1' : te.racha ? 'teRacha' : 'teRacha0', te.racha); $('tpNota').textContent = T('teRachaN', te.mejor);
       const fila = (r, txt, uso, pon) => { const li = el('li', te.tope >= r ? 'si' : ''), b = el('button', 'losa baja', te.tope < r ? T('teRango', nombreR(r)) : T(uso ? 'tePuesto' : 'tePoner')); b.disabled = te.tope < r; b.ariaPressed = String(!!uso); b.ariaLabel = `${txt}: ${b.textContent}`; b.onclick = () => { clic(); pon(uso); K.guarda(); K.alCambiar(); pintaTemp(); }; li.append(medalla(r, 60), el('b', '', txt), b); return li; };
-      const L = []; Temporada.RANGOS.forEach((_, r) => { if (r) L.push(fila(r, T('teMarco', nombreR(r)), te.marco === r, (u) => { te.marco = u ? -1 : r; })); for (const [q, tipo, id] of Temporada.PREMIOS) if (q === r) L.push(tipo === 'tema' ? fila(r, T('teTema', T('t_' + id)), aj.tema === id, (u) => { aj.tema = u ? 'marmol' : id; }) : fila(r, T('teEfecto', T('ef_' + id)), te.efecto === id, (u) => { te.efecto = u ? '' : id; })); }); $('tpPremios').replaceChildren(...L);
+      const L = []; Temporada.RANGOS.forEach((_, r) => { if (r) L.push(fila(r, T('teMarco', nombreR(r)), te.marco === r, (u) => { te.marco = u ? -1 : r; })); for (const [q, tipo, id] of Temporada.PREMIOS) if (q === r) L.push(tipo === 'tema' ? fila(r, T('teTema', T('t_' + id)), aj.tema === id, (u) => { aj.tema = u ? 'marmol' : id; }) : fila(r, T('teEfecto', T('ef_' + id)), te.efecto === id, (u) => { te.efecto = u ? '' : id; })); }); $('tpPremios').replaceChildren(...L); pintaPase();
     }
-    $('bTemp').onclick = () => { pintaTemp(); K.abreD('dTemp'); };
-    const temas = () => Temas.NOMBRES.filter((n) => Temporada.abierto(te, 'tema', n));
+    // ---- Pase de temporada ----
+    const nombreP = (p) => Catalogo.pases[p].nombre[aj.idioma], textoP = (tipo, id) => (tipo === 'tema' ? T('teTema', T('t_' + id)) : tipo === 'marco' ? T('paMarco', T('ma_' + id)) : tipo === 'efecto' ? T('teEfecto', T('ef_' + id)) : T('paEstela', T('es_' + id)));
+    const puesto = (tipo, id) => (tipo === 'tema' ? aj.tema : te[tipo]) === id;
+    function usa(tipo, id) { const u = puesto(tipo, id); if (tipo === 'tema') aj.tema = u ? 'marmol' : id; else te[tipo] = u ? (tipo === 'marco' ? -1 : '') : id; clic(); K.guarda(); K.alCambiar(); pintaTemp(); }
+    function listaP(p) {
+      const mio = Tienda.tiene(p), u = el('ul', 'premios'); for (const [r, tipo, id] of Pase.PREMIOS[p]) { const si = mio && te.tope >= r, li = el('li', si ? 'si' : ''), t = textoP(tipo, id); li.append(Pase.muestra(tipo, id), el('b', '', t)); if (si) { const b = el('button', 'losa baja', T(puesto(tipo, id) ? 'tePuesto' : 'tePoner')); b.ariaPressed = String(puesto(tipo, id)); b.ariaLabel = `${t}: ${b.textContent}`; b.onclick = () => usa(tipo, id); li.append(b); } else li.append(el('small', '', r ? T('teRango', nombreR(r)) : T('paYa'))); u.append(li); } return u;
+    }
+    let aviso = '';
+    function pintaPase() {
+      const p = Pase.deMes(te.mes), mio = Tienda.tiene(p), a = Catalogo.pases[p], fuera = !mio && a.precio > 0 && Tienda.enlace(p), L = [el('h3', '', T('paTitulo')), el('p', 'rotulo', nombreP(p)), el('p', '', a.lema[aj.idioma] + ' ' + T('paBreve')), listaP(p)];
+      if (!mio) { const b = el(fuera ? 'a' : 'button', 'losa rojo ancha', fuera || Tienda.vendePase(p) ? T('paCompra', Tienda.precio(p, aj.idioma)) : T('paPronto')); if (fuera) { b.href = fuera; b.target = '_blank'; b.rel = 'noopener noreferrer'; } else { b.disabled = !Tienda.vendePase(p); b.onclick = async () => { clic(); b.disabled = true; aviso = T('tAbriendo'); nota.textContent = aviso; if (!await Tienda.compra(p, aj.idioma)) { aviso = T('tFalla'); pintaPase(); } }; } L.push(b); }
+      const nota = el('p', 'nota', aviso || (mio ? T('paMio') + '. ' : '') + T('paNota')); nota.setAttribute('role', 'status'); L.push(nota); aviso = '';
+      const otros = Pase.LISTA.filter((x) => x !== p && Tienda.tiene(x)); if (otros.length) L.push(el('h3', '', T('paMios'))); for (const x of otros) L.push(el('p', 'rotulo', nombreP(x)), listaP(x)); $('tpPase').replaceChildren(...L);
+    }
+    const abreTemp = (x) => { aviso = x || ''; pintaTemp(); return K.abreD('dTemp'); }; $('bTemp').onclick = () => abreTemp();
+    const temas = () => Temas.NOMBRES.filter((n) => Temporada.abierto(te, 'tema', n) && Pase.abierto(te, 'tema', n, Tienda.tiene));
+    // Al leer los códigos de compra: quita lo que ya no esté abierto y enseña lo nuevo.
+    function alAbrir() { if (!temas().includes(aj.tema)) aj.tema = 'marmol'; if (!Pase.abierto(te, 'marco', te.marco, Tienda.tiene)) te.marco = min(te.tope, 6) || -1; for (const k of ['efecto', 'estela']) if (te[k] && !Pase.abierto(te, k, te[k], Tienda.tiene)) te[k] = ''; K.alCambiar(); }
 
     // ---- Lo que dice el rival ----
     let ultima = 0; const nombreRiv = (r) => T('rv_' + r);
@@ -138,7 +154,7 @@
     }
 
     const V = { '': 'vC', p: 'vP', n: 'vN' }, variante = (v) => T(V[v] || 'vC');
-    return { RIVALES, te, suceso, suma, finPartida, jugada, pintaMenu, temas, medalla, colorR, habla, nombreRiv, variante, pintaPoderes, sueltaPoder, tocaPoder, get pod() { return pod; }, get R() { return R; }, empieza, guia, vale, trasJugada, pista, dejaReto, abreAventura, finPiso, comparte };
+    return { RIVALES, te, suceso, suma, finPartida, jugada, pintaMenu, temas, abreTemp, alAbrir, medalla, colorR, habla, nombreRiv, variante, pintaPoderes, sueltaPoder, tocaPoder, get pod() { return pod; }, get R() { return R; }, empieza, guia, vale, trasJugada, pista, dejaReto, abreAventura, finPiso, comparte };
   };
   window.RIVALES = RIVALES; void abs;
 })();

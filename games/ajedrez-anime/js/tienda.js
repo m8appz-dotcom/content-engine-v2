@@ -3,7 +3,7 @@
   'use strict';
   const CLAVE = 'chess-m8-tienda', D = (() => { try { return JSON.parse(localStorage.getItem(CLAVE)) || {}; } catch (e) { return {}; } })(); if (!Array.isArray(D.codigos)) D.codigos = []; if (!Array.isArray(D.recibos)) D.recibos = [];
   const guarda = () => { try { localStorage.setItem(CLAVE, JSON.stringify(D)); } catch (e) { /* sin almacenamiento */ } }, mias = new Map();       // skin -> código que la abre
-  const artifact = !!window.claude, S = { activa: false, clave: Catalogo.clave }; let llave = null;
+  const artifact = !!window.claude, S = { activa: false, clave: Catalogo.clave, pases: [] }; let llave = null;
   const bytes = (t) => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
   // Skins que abre un código, o null si la firma no es de la tienda.
   async function lee(codigo) {
@@ -11,13 +11,13 @@
     try {
       if (!llave) llave = await crypto.subtle.importKey('spki', bytes(S.clave), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
       if (!await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, llave, bytes(m[2]), new TextEncoder().encode(m[1]))) return null;
-      const L = JSON.parse(new TextDecoder().decode(bytes(m[1]))).s.filter((x) => Catalogo.lista.includes(x)); return L.length ? { codigo: m[0], skins: L } : null;
+      const L = JSON.parse(new TextDecoder().decode(bytes(m[1]))).s.filter((x) => Catalogo.vale(x)); return L.length ? { codigo: m[0], skins: L } : null;
     } catch (e) { return null; }
   }
   async function canjea(codigo) { const r = await lee(codigo); if (!r) return null; for (const s of r.skins) mias.set(s, r.codigo); if (!D.codigos.includes(r.codigo)) { D.codigos.push(r.codigo); guarda(); } return r.skins; }
   const api = async (ruta, op) => { const r = await fetch('api/' + ruta, op); return Object.assign({ st: r.status }, await r.json()); };
   async function inicia() {
-    if (!artifact && /^http/.test(location.protocol)) try { const r = await api('tienda'); S.activa = !!r.activa; if (r.clave) S.clave = r.clave; } catch (e) { /* solo archivos: sin tienda */ }
+    if (!artifact && /^http/.test(location.protocol)) try { const r = await api('tienda'); S.activa = !!r.activa; S.pases = Array.isArray(r.pases) ? r.pases : []; if (r.clave) S.clave = r.clave; } catch (e) { /* solo archivos: sin tienda */ }
     for (const c of D.codigos.slice()) await canjea(c);
   }
   // Consulta un recibo; si está pagado, abre las skins. Los recibos pendientes se guardan y se repasan al volver.
@@ -32,6 +32,7 @@
   }
   window.Tienda = {
     inicia, canjea, recoge, compra, lee, tiene: (s) => mias.has(s), codigo: (s) => mias.get(s) || '', codigos: () => [...new Set(mias.values())], get pendientes() { return D.recibos.slice(); }, get activa() { return S.activa; }, artifact,
+    vendePase: (p) => S.activa && S.pases.includes(p),
     enlace: (s) => (!S.activa && /^https:\/\//.test(Catalogo.tienda) && !Catalogo.tienda.startsWith(location.origin) ? Catalogo.tienda.replace(/\/*$/, '/') + '?tienda=' + s : ''),
     probada: (s) => !!(D.pruebas || {})[s], prueba(s) { (D.pruebas = D.pruebas || {})[s] = 1; guarda(); },
     precio: (a, idioma) => { const n = Catalogo.articulo(a).precio / 100; try { return new Intl.NumberFormat(idioma, { style: 'currency', currency: Catalogo.moneda.toUpperCase(), currencyDisplay: 'narrowSymbol' }).format(n); } catch (e) { return n.toFixed(2) + ' ' + Catalogo.moneda.toUpperCase(); } },

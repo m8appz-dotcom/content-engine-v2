@@ -190,6 +190,7 @@
   }
   // En una partida la skin va con mi color; el rival en línea trae la suya y en la misma pantalla la llevan los dos.
   function vistePartida() {
+    const es = Mo.te.estela && Pase.abierto(Mo.te, 'estela', Mo.te.estela, Tienda.tiene) ? Mo.te.estela : ''; tab.estelas = { w: !P || P.color === 'b' ? '' : es, b: !P || P.color === 'w' ? '' : es };
     if (!P || guiado()) { pon(null, null); return; } const s = P.prueba || mia(); if (!P.color) { pon(s, s); return; }
     const q = P.modo === 'linea' && P.mesa && P.mesa.rival && P.mesa.rival.p.sk, r = Catalogo.lista.includes(q) ? q : null; pon(P.color === 'w' ? s : r, P.color === 'w' ? r : s);
   }
@@ -413,7 +414,7 @@
   const caras = {};
   function cara(b) {
     const riv = P && P.modo === 'ia' && P.riv && b !== P.color ? P.riv : 'K', mio = P && P.color === b, r = mio ? Mo.te.marco : P && P.mesa && P.mesa.rival && P.color && Number.isInteger(P.mesa.rival.p.mr) ? P.mesa.rival.p.mr : -1, k = riv + r; if (caras[b] && caras[b].k === k) return caras[b];
-    const c = Vinetas.medallon(b, riv); if (!c) return c; if (Temporada.RANGOS[r]) { const g = c.getContext('2d'); g.lineWidth = 9; g.strokeStyle = Mo.colorR(r); g.beginPath(); g.arc(48, 48, 43, 0, 7); g.stroke(); g.fillStyle = '#fff'; for (let i = 0; i <= r; i++) { const a = Math.PI / 2 + (i - r / 2) * 0.3; g.beginPath(); g.arc(48 + 43 * Math.cos(a), 48 + 43 * Math.sin(a), 3.4, 0, 7); g.fill(); } } c.k = k; return (caras[b] = c);
+    const c = Vinetas.medallon(b, riv); if (!c) return c; if (Temporada.RANGOS[r]) { const g = c.getContext('2d'); g.lineWidth = 9; g.strokeStyle = Mo.colorR(r); g.beginPath(); g.arc(48, 48, 43, 0, 7); g.stroke(); g.fillStyle = '#fff'; for (let i = 0; i <= r; i++) { const a = Math.PI / 2 + (i - r / 2) * 0.3; g.beginPath(); g.arc(48 + 43 * Math.cos(a), 48 + 43 * Math.sin(a), 3.4, 0, 7); g.fill(); } } else Pase.anillo(c.getContext('2d'), r); c.k = k; return (caras[b] = c);
   }
   const deMesa = (m, b) => { const n = m.nombreDe(b); return n ? Apodos.texto(n, aj.idioma) || T('jugador') : ''; };          // solo se enseñan apodos de la lista
   function nombreDe(b) {
@@ -636,7 +637,7 @@
   function pintaLupa(k) { k = k || tab.zoom.k; $('lupa').hidden = k <= 1; $('lupa').querySelector('span').textContent = '×' + k.toFixed(1); }
   $('lupa').onclick = () => { clic(); tab.enfoca(1, 0, 0, 0, 0, seg()); pintaLupa(1); };
   // Mapas: cada tablero con su paisaje.
-  const MAPAS = [['marmol', 'reino'], ['jade', 'cerezos'], ['hielo', 'nieve'], ['lava', 'volcan'], ['templo', 'ruinas'], ['madera', 'cerezos'], ['neon', 'reino'], ['manga', 'nieve'], ['dulce', 'cerezos'], ['cosmos', 'ruinas'], ['dragon', 'volcan']]; let fuera = 0;
+  const MAPAS = [['marmol', 'reino'], ['jade', 'cerezos'], ['hielo', 'nieve'], ['lava', 'volcan'], ['templo', 'ruinas'], ['madera', 'cerezos'], ['neon', 'reino'], ['manga', 'nieve'], ['dulce', 'cerezos'], ['cosmos', 'ruinas'], ['dragon', 'volcan'], ['aurora', 'nieve'], ['zodiaco', 'reino'], ['abismo', 'ruinas'], ['coral', 'volcan'], ['festival', 'cerezos'], ['origami', 'cerezos']]; let fuera = 0;
   const mapas = () => MAPAS.filter((m) => Mo.temas().includes(m[0]));
   function avisoMapa(t, i, s) { const c = $('mapa'); c.hidden = false; c.style.animation = 'none'; void c.offsetWidth; c.style.animation = ''; c.querySelector('b').textContent = t; c.querySelector('i').replaceChildren(...(i < 0 ? [] : mapas().map((_, n) => { const u = document.createElement('u'); if (n === i) u.className = 'es'; return u; }))); clearTimeout(fuera); fuera = setTimeout(() => { c.hidden = true; }, s * 1000); }
   function cambiaMapa(d) {
@@ -755,8 +756,8 @@
   }
   async function abreTienda(s) { await muestraS(Catalogo.skins[s] ? s : mia() || ts, vitrina.b, 'K'); ve('vitrina', true); }
   async function compra(a) { clic(); tNota = T('tAbriendo'); textoTienda(); $('tCompra').disabled = true; if (!await Tienda.compra(a, aj.idioma)) { tNota = T('tFalla'); textoTienda(); } }
-  function dialogoCodigo(estado) { const L = Catalogo.lista.filter(Tienda.tiene), C = [...new Set(L.map(Tienda.codigo))]; $('kEstado').textContent = estado || ''; $('kEstado').hidden = !estado; $('kMio').hidden = !C.length; $('kCodigo').value = C.join('\n\n'); $('kError').textContent = ''; $('kTexto').value = ''; if (!$('dCodigo').open) $('dCodigo').showModal(); cabePronto(); }
-  const abiertas = (L) => { aj.skin = L.includes(ts) ? ts : L[0]; tNota = ''; guarda(); };
+  function dialogoCodigo(estado) { const L = [...Catalogo.lista, ...Pase.LISTA].filter(Tienda.tiene), C = [...new Set(L.map(Tienda.codigo))]; $('kEstado').textContent = estado || ''; $('kEstado').hidden = !estado; $('kMio').hidden = !C.length; $('kCodigo').value = C.join('\n\n'); $('kError').textContent = ''; $('kTexto').value = ''; if (!$('dCodigo').open) $('dCodigo').showModal(); cabePronto(); }
+  const abiertas = (L) => { Mo.alAbrir(); L = L.filter((x) => Catalogo.skins[x]); if (L.length) aj.skin = L.includes(ts) ? ts : L[0]; tNota = ''; guarda(); };
   $('bTienda').onclick = () => abreTienda(); $('tCerrar').onclick = () => { clic(); ve('inicio'); }; for (const b of $('tBando').children) b.onclick = () => muestraS(ts, b.dataset.v, vitrina.t);
   $('tRemate').onclick = async () => { if (cine) return; clic(); const b = vitrina.b, L = 'PNBRQ'.replace(vitrina.t, ''); pon(b === 'w' ? ts : null, b === 'b' ? ts : null); await duelo(vitrina.t, b, L[floor(Math.random() * L.length)], otro(b), false, 'S', ts); if (enTienda) pon(ts, ts); };
   $('tCompra').onclick = () => { if (!Tienda.tiene(ts)) { compra(ts); return; } clic(); aj.skin = aj.skin === ts ? '' : ts; guarda(); textoTienda(); };
@@ -770,9 +771,9 @@
     const q = new URLSearchParams(location.search), id = q.get('recibo'), s = q.get('tienda'), me = Red.codigo(q.get('mesa')), duo = Red.codigo(q.get('duo')), cop = Red.codigo(q.get('torneo')), re = /^(\d{1,6})\.(\d{1,2})$/.exec(q.get('reto') || ''), cl = /^[0-9A-Z]{6}$/i.test(q.get('clan') || '') ? q.get('clan').toUpperCase() : ''; if (id || s || me || duo || cop || re || cl) try { for (const k of ['recibo', 'tienda', 'mesa', 'duo', 'torneo', 'reto', 'clan']) q.delete(k); history.replaceState(null, '', location.pathname + (q.size ? '?' + q : '')); } catch (e) { /* marco cerrado */ }
     if (cl) { Cl.abre(cl); return; } if (duo) { Eq.abre(duo); return; } if (cop) { Eq.abreT(cop); return; }
     if (me) { await ABRE.linea(true); entraMesa({ codigo: me }); return; } if (re && +re[1]) { Mo.empieza('60', +re[1], +re[2]); return; }
-    if (!Tienda.activa && !id) { if (s) await abreTienda(s); return; }
-    for (const r of [...new Set([...(id ? [id] : []), ...Tienda.pendientes])]) { let x = await Tienda.recoge(r); for (let i = 0; r === id && i < 8 && x.estado === 'abierto'; i++) { await new Promise((si) => setTimeout(si, 1500)); x = await Tienda.recoge(r); } if (x.estado === 'pagado') { ts = x.skins.length === 1 ? x.skins[0] : ts; abiertas(x.skins); await abreTienda(ts); dialogoCodigo(T('kPagado', x.skins.map(nombreS).join(', '))); return; } if (r === id) { await abreTienda(s); dialogoCodigo(T(x.estado === 'devuelto' ? 'kDevuelto' : x.estado === 'pendiente' || x.estado === 'abierto' ? 'kPendiente' : 'kRed')); return; } }
-    if (s) await abreTienda(s);
+    const pase = Catalogo.pases[s] ? s : ''; if (!Tienda.activa && !id) { if (pase) Mo.abreTemp(); else if (s) await abreTienda(s); return; }
+    for (const r of [...new Set([...(id ? [id] : []), ...Tienda.pendientes])]) { let x = await Tienda.recoge(r); for (let i = 0; r === id && i < 8 && x.estado === 'abierto'; i++) { await new Promise((si) => setTimeout(si, 1500)); x = await Tienda.recoge(r); } if (x.estado === 'pagado' && x.skins.every((y) => Catalogo.pases[y])) { Mo.alAbrir(); Mo.abreTemp(T('paGracias', x.skins.map(nombreS).join(', '))); return; } if (x.estado === 'pagado') { ts = x.skins.length === 1 ? x.skins[0] : ts; abiertas(x.skins); await abreTienda(ts); dialogoCodigo(T('kPagado', x.skins.map(nombreS).join(', '))); return; } if (r === id) { if (pase) Mo.abreTemp(); else await abreTienda(s); dialogoCodigo(T(x.estado === 'devuelto' ? 'kDevuelto' : x.estado === 'pendiente' || x.estado === 'abierto' ? 'kPendiente' : 'kRed')); return; } }
+    if (pase) Mo.abreTemp(); else if (s) await abreTienda(s);
   }
   { let q = null; const c = $('cVitrina'); c.addEventListener('pointerdown', (e) => { q = e.clientX; c.setPointerCapture(e.pointerId); }); c.addEventListener('pointerup', (e) => { if (q == null) return; const d = e.clientX - q; q = null; if (Math.abs(d) > 40) otraPieza(d < 0 ? 1 : -1); else { vitrina.actua(seg()); clic(); } }); c.addEventListener('pointercancel', () => { q = null; }); }
 
@@ -788,12 +789,12 @@
   let rel = 0; addEventListener('resize', () => { clearTimeout(rel); rel = setTimeout(mide, 60); });
 
   // ---- Arranque ----
-  if (!Mo.temas().includes(aj.tema)) aj.tema = 'marmol'; volumen(); Sonido.mudo(aj.mudo); traduce(); mide();
+  if (!Temas.NOMBRES.includes(aj.tema)) aj.tema = 'marmol'; volumen(); Sonido.mudo(aj.mudo); traduce(); mide();
   const hot = window.claude && window.claude.hot;
   async function inicia(d) {
     try { await carga(); } catch (e) { console.error(e); $('cargando').querySelector('b').textContent = 'No se pudieron cargar los personajes. Recarga la página.'; return; }
     const mias = Tienda.inicia(); await Promise.race([mias, espera(2)]);
-    if (d && d.partida && !M.partida) M.partida = d.partida; ve('inicio'); mias.then(() => { if (pantalla === 'inicio') pon(mia(), null); return vuelveDeCompra(); }).then(() => Cl.inicia()).catch((e) => console.error(e)); requestAnimationFrame(cuadro); if (d && d.partida && d.jugando) continua(d.partida); cargaResto();
+    if (d && d.partida && !M.partida) M.partida = d.partida; ve('inicio'); mias.then(() => { Mo.alAbrir(); if (pantalla === 'inicio') pon(mia(), null); return vuelveDeCompra(); }).then(() => Cl.inicia()).catch((e) => console.error(e)); requestAnimationFrame(cuadro); if (d && d.partida && d.jugando) continua(d.partida); cargaResto();
   }
   if (hot && hot.snapshot) try { hot.snapshot(() => ({ partida: M.partida || null, jugando: !!(P && /^(ia|claude|local)$/.test(P.modo) && !P.fin) })); } catch (e) { /* opcional */ }
   if (hot && hot.ready) hot.ready(inicia); else inicia(hot && hot.data);

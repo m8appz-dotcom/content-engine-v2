@@ -1,7 +1,7 @@
 // Tienda: cobra con Stripe Checkout y entrega una licencia firmada. Sin dependencias ni base de datos: Stripe es quien sabe qué está pagado.
 //   POST /api/comprar {articulo, idioma}  -> {url, id}   crea la sesión de pago con el precio de js/catalogo.js
 //   GET  /api/recibo?s=cs_...             -> {estado, codigo, skins}   si Stripe confirma el pago, firma el código
-//   GET  /api/tienda                      -> {activa, clave}
+//   GET  /api/tienda                      -> {activa, clave, pases}
 //   POST /api/aviso                       <- aviso firmado de Stripe (solo con enlaces de pago)
 // Dos formas de cobrar: con STRIPE_SECRET_KEY, o sin ella con los enlaces de pago de js/catalogo.js, STRIPE_AVISO (whsec_…) y un almacén de recibos.
 // Variables: STRIPE_SECRET_KEY, TIENDA_CLAVE (npm run clave) y SITIO_URL (https://tu-dominio). Opcionales: STRIPE_IMPUESTOS=1 y TRAS_PROXY=1.
@@ -24,13 +24,14 @@ function crea(env, op) {
   try { const u = new URL(env.SITIO_URL); if (u.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(u.hostname)) sitio = u.origin + u.pathname.replace(/\/*$/, '/'); } catch (e) { /* sin dirección no hay tienda */ }
   const aviso = env.STRIPE_AVISO || '', recibos = op.recibos, enlaces = op.enlaces || Catalogo.enlaces || {};
   const conEnlaces = !secreta && !!(aviso && recibos) && [...Catalogo.lista, 'todas'].every((x) => /^https:\/\/buy\.stripe\.com\//.test(enlaces[x] || ''));
+  const vende = (id) => { const a = Catalogo.articulo(id); return !!a && a.precio > 0 && (!conEnlaces || /^https:\/\/buy\.stripe\.com\//.test(enlaces[id] || '')); };
   const activa = !!((secreta || conEnlaces) && privada && sitio);
   async function stripe(metodo, ruta, campos) {
     const c = new URLSearchParams(campos), r = await pide(api + ruta + (metodo === 'GET' ? '?' + c : ''), { method: metodo, headers: Object.assign({ authorization: 'Bearer ' + secreta, 'stripe-version': VERSION }, metodo === 'POST' ? { 'content-type': 'application/x-www-form-urlencoded' } : {}), body: metodo === 'POST' ? c.toString() : undefined, signal: AbortSignal.timeout(15000) });
     const j = await r.json(); if (!r.ok) { const e = new Error('Stripe ' + r.status + ' ' + ((j.error && (j.error.code || j.error.type)) || '')); e.estado = r.status; throw e; } return j;
   }
   async function compra(p) {
-    const id = String(p.articulo || ''), a = Catalogo.articulo(id), es = p.idioma !== 'en'; if (!a) return [400, { error: 'articulo' }];
+    const id = String(p.articulo || ''), a = Catalogo.articulo(id), es = p.idioma !== 'en'; if (!vende(id)) return [400, { error: 'articulo' }];
     if (conEnlaces) { const f = 'r_' + crypto.randomBytes(16).toString('hex'); return [200, { url: `${enlaces[id]}?client_reference_id=${f}&locale=${es ? 'es' : 'en'}`, id: f }]; }
     const c = { mode: 'payment', success_url: sitio + '?recibo={CHECKOUT_SESSION_ID}', cancel_url: `${sitio}?tienda=${id}`, locale: es ? 'es' : 'en', client_reference_id: id, 'metadata[tienda]': MARCA, 'metadata[skins]': Catalogo.contenido(id).join(','), 'payment_intent_data[metadata][tienda]': MARCA, 'payment_intent_data[metadata][articulo]': id,
       'line_items[0][quantity]': '1', 'line_items[0][price_data][currency]': Catalogo.moneda, 'line_items[0][price_data][unit_amount]': String(a.precio), 'line_items[0][price_data][product_data][name]': 'Chess M8 · ' + a.nombre[es ? 'es' : 'en'] };
@@ -46,7 +47,7 @@ function crea(env, op) {
   async function avisa(texto, cabecera) {
     if (!firmado(texto, cabecera)) return [400, { error: 'firma' }]; const e = JSON.parse(texto), o = e.data && e.data.object || {}, pago = typeof o.payment_intent === 'string' ? o.payment_intent : '';
     if (/^checkout\.session\.(completed|async_payment_succeeded)$/.test(e.type) && o.metadata && o.metadata.tienda === MARCA && o.payment_status === 'paid' && !await recibos.lee(o.id)) {
-      const skins = String(o.metadata.skins || '').split(',').filter((x) => Catalogo.lista.includes(x)), ids = [o.id].concat(FICHA.test(o.client_reference_id || '') ? [o.client_reference_id] : []);
+      const skins = String(o.metadata.skins || '').split(',').filter((x) => Catalogo.vale(x)), ids = [o.id].concat(FICHA.test(o.client_reference_id || '') ? [o.client_reference_id] : []);
       if (skins.length) { const r = { skins, codigo: await firma(privada, skins, o.id), pago, ids }, L = Object.fromEntries(ids.map((x) => [x, r])); if (pago) L[pago] = { devuelto: false }; await recibos.pon(L); }
     }
     if (pago && ((e.type === 'charge.refunded' && o.refunded) || e.type === 'charge.dispute.created') && await recibos.lee(pago)) await recibos.pon({ [pago]: { devuelto: true } });
@@ -63,14 +64,14 @@ function crea(env, op) {
     if (s.status === 'expired') return [200, { estado: 'caducado' }];
     if (s.payment_status !== 'paid' && s.payment_status !== 'no_payment_required') return [200, { estado: s.status === 'complete' ? 'pendiente' : 'abierto' }];
     const k = s.payment_intent && s.payment_intent.latest_charge; if (k && (k.refunded || k.disputed)) return [200, { estado: 'devuelto' }];
-    const skins = String(s.metadata.skins || '').split(',').filter((x) => Catalogo.lista.includes(x)); return skins.length ? [200, { estado: 'pagado', skins, codigo: await firma(privada, skins, s.id) }] : [404, { error: 'recibo' }];
+    const skins = String(s.metadata.skins || '').split(',').filter((x) => Catalogo.vale(x)); return skins.length ? [200, { estado: 'pagado', skins, codigo: await firma(privada, skins, s.id) }] : [404, { error: 'recibo' }];
   }
   const cupo = new Map(); let minuto = 0;
   const pasa = (ip) => { const m = Math.floor(Date.now() / 60000); if (m !== minuto) { minuto = m; cupo.clear(); } const n = (cupo.get(ip) || 0) + 1; cupo.set(ip, n); return n <= 120; };
   // Una petición, sin depender del servidor que la reciba: p = { metodo, ruta, s, tipo, ip, cuerpo() }  ->  [estado, json]
   async function responde(p) {
     try {
-      if (p.ruta === '/api/tienda' && p.metodo === 'GET') return [200, { activa, clave: publica }];
+      if (p.ruta === '/api/tienda' && p.metodo === 'GET') return [200, { activa, clave: publica, pases: activa ? Object.keys(Catalogo.pases).filter(vende) : [] }];
       if (!activa) return [503, { error: 'cerrada' }];
       if (conEnlaces && p.ruta === '/api/aviso' && p.metodo === 'POST') return await avisa(await p.cuerpo(262144), p.firma);
       if (!pasa(p.ip)) return [429, { error: 'cupo' }];

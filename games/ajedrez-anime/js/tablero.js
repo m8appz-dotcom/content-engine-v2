@@ -235,7 +235,7 @@
     }
     // Estela de cada reparto al moverse: fuego fatuo, líneas de dibujos, polvo de zarpa, propulsores o trazo de tinta.
     rastro(g, p, F, t, o, C) {
-      const P = [1, 2, 3, 4].map((i) => this.estela(p, t - i * 0.032)).filter(Boolean); if (!P.length) return; const r = P[0][2]; g.save();
+      const mia = this.estelas && this.estelas[p.b], P = [1, 2, 3, 4].map((i) => this.estela(p, t - i * (mia ? 0.05 : 0.032))).filter(Boolean); if (!P.length) return; if (mia) { g.save(); Pase.estela(g, mia, P); g.restore(); return; } const r = P[0][2]; g.save();
       if (F === 'yokai') P.forEach(([x, y], i) => { g.globalAlpha = 0.6 - i * 0.12; Estilos.llama(g, x, y - r * 0.1, r * (0.2 - i * 0.03), t, C, i); });
       else if (F === 'mechas') P.forEach(([x, y], i) => { g.globalAlpha = 0.75 - i * 0.16; g.fillStyle = i ? C[0] : C[1]; g.beginPath(); g.ellipse(x, y + r * 0.02, r * (0.26 - i * 0.045), r * 0.1, 0, 0, 7); g.fill(); });
       else if (F === 'vivas') P.forEach(([x, y], i) => { g.globalAlpha = 0.8 - i * 0.18; g.lineWidth = r * 0.05; g.lineCap = 'round'; g.strokeStyle = '#fff'; g.beginPath(); for (const m of [-0.24, 0, 0.24]) { g.moveTo(x + m * r, y - r * 0.5); g.lineTo(x + m * r, y - r * 0.15); } g.stroke(); });

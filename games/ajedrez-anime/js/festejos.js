@@ -19,5 +19,5 @@
     },
   };
   // g ya viene en píxeles CSS. Con movimiento reducido no se llama.
-  window.Festejos = { NOMBRES: Object.keys(F), pinta(g, n, t, W, H) { if (F[n]) { g.save(); F[n](g, t, W, H); g.restore(); } } };
+  window.Festejos = { suma(L) { Object.assign(F, L); }, pinta(g, n, t, W, H) { if (F[n]) { g.save(); F[n](g, t, W, H); g.restore(); } } };
 })();

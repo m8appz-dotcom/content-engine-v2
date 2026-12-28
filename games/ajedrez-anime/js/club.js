@@ -48,7 +48,7 @@
     }
 
     // ---- Dibujos ----
-    function retrato(c, m) { const f = Vinetas.medallon(c[0], c[1]) || K.emblema(c[1], '#13122e', 96), g = f.getContext('2d'); if (Temporada.RANGOS[m]) { g.lineWidth = 9; g.strokeStyle = K.colorR(m); g.beginPath(); g.arc(48, 48, 43, 0, 7); g.stroke(); } f.ariaHidden = 'true'; return f; }
+    function retrato(c, m) { const f = Vinetas.medallon(c[0], c[1]) || K.emblema(c[1], '#13122e', 96), g = f.getContext('2d'); if (Temporada.RANGOS[m]) { g.lineWidth = 9; g.strokeStyle = K.colorR(m); g.beginPath(); g.arc(48, 48, 43, 0, 7); g.stroke(); } else Pase.anillo(g, m); f.ariaHidden = 'true'; return f; }
     // La subida: cinco cimas; la bandera marca dónde estás.
     function cimas(d) {
       const c = el('canvas', 'cimas'), g = c.getContext('2d'); c.width = 840; c.height = 210; c.ariaHidden = 'true'; g.lineJoin = 'round';
