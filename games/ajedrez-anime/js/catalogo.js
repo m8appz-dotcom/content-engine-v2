@@ -11,6 +11,9 @@
       mechas: 'https://buy.stripe.com/28E4gygIFewJ29H5K65Ne02',
       banda: 'https://buy.stripe.com/bJecN4785fAN9C9egC5Ne03',
       todas: 'https://buy.stripe.com/7sY00i785fANg0x4G25Ne04',
+      p_aurora: 'https://buy.stripe.com/3cIaEWdwt88l8y51tQ5Ne05',
+      p_abismo: 'https://buy.stripe.com/8x2cN4fEB3S5dSp8Wi5Ne06',
+      p_festival: 'https://buy.stripe.com/3cI28q78560d4hPegC5Ne07',
     },
     clave: 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEQQhDruDnAQCuNsP8IwtfFO2Wm1OHRC7IMLNUBu9Bj25EtE+ODqqvUVHDDb8jP2j/q5I9oKELUwIlEjWU4+g3kw==', // clave pública de las licencias (npm run clave)
     base: { yokai: { nombre: { es: 'Máscaras Yokai', en: 'Yokai Masks' }, lema: { es: 'Salen de noche. Vuelven con un rey.', en: 'They come out at night. They return with a king.' } } },
@@ -23,9 +26,9 @@
     todas: { precio: 899, nombre: { es: 'Colección completa', en: 'Full collection' } },
     // Pases de temporada: se turnan por meses (js/pase.js). Sin precio o sin enlace, el pase sale como «Muy pronto».
     pases: {
-      p_aurora: { precio: 0, nombre: { es: 'Aurora', en: 'Aurora' }, lema: { es: 'Luz del norte y estrellas.', en: 'Northern lights and stars.' } },
-      p_abismo: { precio: 0, nombre: { es: 'Abismo', en: 'Abyss' }, lema: { es: 'Agua profunda, coral y burbujas.', en: 'Deep water, coral and bubbles.' } },
-      p_festival: { precio: 0, nombre: { es: 'Festival', en: 'Festival' }, lema: { es: 'Farolillos, papel y confeti.', en: 'Lanterns, paper and confetti.' } },
+      p_aurora: { precio: 299, nombre: { es: 'Aurora', en: 'Aurora' }, lema: { es: 'Luz del norte y estrellas.', en: 'Northern lights and stars.' } },
+      p_abismo: { precio: 299, nombre: { es: 'Abismo', en: 'Abyss' }, lema: { es: 'Agua profunda, coral y burbujas.', en: 'Deep water, coral and bubbles.' } },
+      p_festival: { precio: 299, nombre: { es: 'Festival', en: 'Festival' }, lema: { es: 'Farolillos, papel y confeti.', en: 'Lanterns, paper and confetti.' } },
     },
   };
   API.lista = Object.keys(API.skins);
