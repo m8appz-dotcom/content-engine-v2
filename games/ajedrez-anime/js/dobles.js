@@ -66,6 +66,7 @@
       const S = s(p.S, /^(?:[A-Z2-9]{10}|\*|)(?:,(?:[A-Z2-9]{10}|\*|)){3}$/); if (!S) return; const Z = { md: n(p.md, 0, 1), g: n(p.g, 1, 9999), st: n(p.st, 0, 2), S, bt: s(p.bt, /^[01]{4}$/) || '0000', l0: l(p.l0), l1: l(p.l1), l2: l(p.l2), x: s(p.x, /^\d{1,5}(,\d{1,5}){3}$/), z: s(p.z, new RegExp(`^${FINES}$`)), tm: MIN.includes(p.tm) ? p.tm : 3, nv: n(p.nv, 0, 2) };
       const V = this.Z, log = Z.l0 + Z.l1 + Z.l2, igual = V && V.md === Z.md && V.g === Z.g && log.startsWith(this.t.log), cambia = !igual || log !== this.t.log || !V || V.st !== Z.st || V.x !== Z.x; this.Z = Z;
       if (!igual) { this.t = rehace(Z.md, log); this.adelanto = null; this.mio.a = ''; this.marca = [ahora(), ahora()]; } else for (let i = this.t.log.length; i + 2 < log.length; i += 3) { const q = lee(log.slice(i, i + 3)); if (!q || !this.t.haz(q[0], q[1])) break; this.marca[q[0]] = ahora(); if (Z.md) this.marca[1] = this.marca[0]; }
+      if (V && V.st !== 1 && Z.st === 1) this.marca = [ahora(), ahora()];                // la espera en la sala no cuenta
       this.olvidaSitio(); if (cambia && Z.x) this.x = Z.x.split(',').map(Number);
       if (this.adelanto && (this.adelanto.g !== Z.g || this.t.U[this.adelanto.t].length > this.adelanto.n)) { this.adelanto = null; this.mio.a = ''; this.pon(); }
     }
