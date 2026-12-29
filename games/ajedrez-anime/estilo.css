@@ -307,3 +307,7 @@ dialog .fila:last-child>.baja::before{display:none}
 #bolsa .cuarto small{display:none}
 @media(min-width:861px) and (min-aspect-ratio:1/1),(max-height:520px) and (min-aspect-ratio:1/1){#juego.medio #bolsa{display:grid;grid-template-columns:1fr 1fr;align-self:start}}
 @media(min-width:861px) and (min-height:521px) and (min-aspect-ratio:1/1){#bolsa .cuarto{min-height:76px;padding:6px}#bolsa .cuarto small{display:block;grid-column:1/-1;font-size:12.5px;font-weight:700;text-align:center;margin-top:3px;overflow-wrap:anywhere}}
+
+/* Buscar rival */
+#dBusca .codigo{text-align:center;font:400 44px/1 var(--rotulo)}.buCuantos{text-align:center;font-weight:700}.buSalidas{padding:0}.buSalidas>*{flex:1 1 150px}#lBuscaN{margin-top:-6px}
+@media(max-height:520px){#buCara{height:92px;object-fit:cover}#dBusca .codigo{font-size:32px}}

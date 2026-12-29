@@ -4,6 +4,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { crea, CABECERAS } from '../server/tienda.js';
 import relevo from '../server/relevo.js';
 import clubes from '../server/club.js';
+import Busca from '../server/busca.js';
 
 const { MAX, sanea, SALA, cabida } = relevo;
 let tienda = null, club = null;
@@ -48,20 +49,29 @@ export class Sala extends DurableObject {
   async fetch(q) {
     if (this.ctx.getWebSockets().length >= cabida(new URL(q.url).searchParams.get('sala'))) return new Response(null, { status: 503 });
     const [cliente, s] = Object.values(new WebSocketPair());
-    this.ctx.acceptWebSocket(s); s.serializeAttachment({ id: crypto.randomUUID().replace(/-/g, '').slice(0, 12), t: Date.now(), p: {} });
+    this.ctx.acceptWebSocket(s); s.serializeAttachment({ id: crypto.randomUUID().replace(/-/g, '').slice(0, 12), t: Date.now(), p: {}, b: new URL(q.url).searchParams.get('sala') === Busca.SALA_BUSCA });
     if (!(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(Date.now() + LATIDO);
     this.reparte(); return new Response(null, { status: 101, webSocket: cliente });
   }
   vivos(menos) { return this.ctx.getWebSockets().filter((s) => s !== menos && s.readyState === 1); }
+  // Buscar rival: empareja en cuanto hay dos que casan; a los demás solo les dice cuántos buscan.
+  buscan(menos) { return this.vivos(menos).map((s) => [s, s.deserializeAttachment()]).filter(([, a]) => a.d).sort((x, y) => x[1].t0 - y[1].t0); }
+  cuenta(menos, solo) { const L = this.buscan(menos), m = JSON.stringify({ n: L.length }); for (const [s] of solo && L.length > Busca.AVISA ? [[solo]] : L) try { s.send(m); } catch (e) { /* ya cerrado */ } }
+  busca(s, a, p) {
+    const d = Busca.lee(p); if (!d) return; const nuevo = !a.d; a.d = d; a.t = Date.now(); a.t0 = a.t0 || a.t; s.serializeAttachment(a);
+    const x = Busca.pareja(d, this.buscan(s).map(([o, y]) => [o, y.d])); if (!x) { if (nuevo) this.cuenta(null, s); return; }
+    const [m, n] = Busca.mesa(x[1], d), o = x[0].deserializeAttachment(); o.d = a.d = null; x[0].serializeAttachment(o); s.serializeAttachment(a);
+    try { x[0].send(JSON.stringify({ par: m })); } catch (e) { /* ya cerrado: el otro vuelve a buscar solo */ } s.send(JSON.stringify({ par: n })); this.cuenta();
+  }
   reparte(menos) {
-    if (this.reloj) return;
+    const uno = this.vivos()[0] || menos; if (uno && uno.deserializeAttachment().b) { this.cuenta(menos); return; } if (this.reloj) return;
     this.reloj = setTimeout(() => { this.reloj = null; const L = this.vivos(menos).map((s) => [s, s.deserializeAttachment()]), pares = L.map(([, a]) => ({ id: a.id, p: a.p })); for (const [s, a] of L) try { s.send(JSON.stringify({ yo: a.id, pares })); } catch (e) { /* ya cerrado */ } }, 25);
   }
   webSocketMessage(s, m) {
     const ahora = Date.now(), seg = Math.floor(ahora / 1000), c = this.cupos.get(s) || { seg, n: 0 }; if (c.seg !== seg) { c.seg = seg; c.n = 0; } this.cupos.set(s, c);
     if (typeof m !== 'string' || m.length > MAX.mensaje || ++c.n > MAX.porSegundo) { s.close(1008, 'limite'); return this.reparte(s); }
     let d; try { d = JSON.parse(m); } catch (e) { return; }
-    const p = sanea(d && d.p); if (p) { const a = s.deserializeAttachment(); a.p = p; a.t = ahora; s.serializeAttachment(a); this.reparte(); }
+    const p = sanea(d && d.p); if (p) { const a = s.deserializeAttachment(); if (a.b) { this.busca(s, a, p); return; } a.p = p; a.t = ahora; s.serializeAttachment(a); this.reparte(); }
   }
   webSocketClose(s) { try { s.close(); } catch (e) { /* ya cerrado */ } this.reparte(s); }
   webSocketError(s) { this.reparte(s); }

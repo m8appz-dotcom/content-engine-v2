@@ -88,6 +88,7 @@
       this.codigo = o.codigo; this.nombre = limpio(o.nombre, 20) || 'Jugador'; this.k = o.k || azar(10); this.e = o.e || Date.now();
       this.s = o.s == null ? null : o.s; this.c = o.c || 'w'; this.g = o.g || 1; this.U = o.U || []; this.f = o.f || ''; this.t = -1; this.q = 0;
       this.min = o.min || 0; this.va = variante(o.va); this.vj = ventaja(o.vj); this.ay = o.ay ? 1 : 0; this.acepta = null; this.x = o.x || ''; this.hx = o.hx || 0; this.em = ''; this.nem = 0;
+      this.az = !!o.az; this.rv = o.rv || '';                                       // rival encontrado con «Buscar rival» y su huella
       this.nueva = o.s == null || !this.U.length; this.pares = []; this.rival = null; this.enlace = true; this.alCambio = null; this.eco = null;
     }
     mio() { return Object.assign({ v: 1, n: this.nombre, k: this.k, s: this.s == null ? -2 : this.s, e: this.e, c: this.c, g: this.g, f: this.f, t: this.t, q: this.q, min: this.min, va: this.va, vj: this.vj, ay: this.ay, x: this.x, em: this.em, sk: this.sk || '', mr: this.mr == null ? -1 : this.mr }, empaca(this.U)); }
@@ -166,7 +167,7 @@
       return false;
     }
     cierra() { this.alCambio = null; if (this.T) this.T.cierra(); }
-    copia() { return { codigo: this.codigo, nombre: this.nombre, k: this.k, e: this.e, s: this.s, c: this.c, g: this.g, U: this.U, f: this.f, min: this.min, va: this.va, vj: this.vj, ay: this.ay, x: this.x, hx: this.hx }; }
+    copia() { return { codigo: this.codigo, nombre: this.nombre, k: this.k, e: this.e, s: this.s, c: this.c, g: this.g, U: this.U, f: this.f, min: this.min, va: this.va, vj: this.vj, ay: this.ay, x: this.x, hx: this.hx, az: this.az, rv: this.rv }; }
   }
 
   // ---- Vestíbulo: lista de mesas abiertas ----
@@ -177,6 +178,20 @@
     cierra() { this.vivo = false; if (this.T) this.T.cierra(); }
   }
 
-  const Red = { Mesa, Vestibulo, abre, empaca, desempaca, codigo, limpio, nuevoCodigo: () => azar(4), llave: () => azar(10), posible: () => !!(window.claude && window.claude.use) || !!urlServidor() };
+  // ---- Buscar rival: el servidor empareja y dice en qué mesa y en qué sitio ----
+  class Buscador {
+    // o: { min, yo, no, par(mesa), cuenta(n), falla() }
+    constructor(o) { this.o = o; this.vivo = true; this.intento = 0; this.abre(); }
+    abre() {
+      const base = urlServidor(); if (!base) { this.cierra(); this.o.falla(); return; } const ws = (this.ws = new WebSocket(base + '?sala=busca')), o = this.o;
+      ws.onopen = () => { this.intento = 0; ws.send(JSON.stringify({ p: { v: 1, min: o.min || 0, yo: o.yo, no: o.no || '' } })); };
+      ws.onmessage = (e) => { let d; try { d = JSON.parse(e.data); } catch (x) { return; } if (!this.vivo || !d) return; const q = d.par; if (q && codigo(q.m) && (q.s === 0 || q.s === 1)) { this.cierra(); o.par({ codigo: codigo(q.m), s: q.s, c: q.c === 'b' ? 'b' : 'w', min: minutos(q.min) || 5, az: true, rv: /^[0-9a-f]{10}$/.test(q.r) ? q.r : '' }); } else if (Number.isInteger(d.n)) o.cuenta(d.n); };
+      ws.onclose = () => { if (!this.vivo) return; if (++this.intento > 4) { this.cierra(); o.falla(); return; } setTimeout(() => { if (this.vivo) this.abre(); }, 600 * this.intento); };
+      clearInterval(this.pulso); this.pulso = setInterval(() => { if (ws.readyState === 1) ws.send('p'); }, 20000); if (this.pulso.unref) this.pulso.unref();
+    }
+    cierra() { this.vivo = false; clearInterval(this.pulso); if (this.ws) this.ws.close(); }
+  }
+
+  const Red = { Mesa, Vestibulo, Buscador, busca: () => !window.claude && !!urlServidor(), abre, empaca, desempaca, codigo, limpio, nuevoCodigo: () => azar(4), llave: () => azar(10), posible: () => !!(window.claude && window.claude.use) || !!urlServidor() };
   if (typeof module !== 'undefined' && module.exports) module.exports = Red; else window.Red = Red;
 })();

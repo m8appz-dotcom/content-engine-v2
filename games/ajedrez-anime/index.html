@@ -70,7 +70,7 @@
 <p id="saltar" hidden data-t="saltar"></p>
 
 <section id="fin" hidden>
-  <button id="fRevancha" class="losa rojo"></button><button id="fVideo" class="losa oro" data-t="difundir"></button><button id="fVer" class="losa" data-t="repasar"></button><button id="fMenu" class="losa" data-t="menu"></button>
+  <button id="fRevancha" class="losa rojo"></button><button id="fOtro" class="losa" data-t="buOtro" hidden></button><button id="fVideo" class="losa oro" data-t="difundir"></button><button id="fVer" class="losa" data-t="repasar"></button><button id="fMenu" class="losa" data-t="menu"></button>
 </section>
 
 <section id="vitrina" hidden>
@@ -133,6 +133,7 @@
   <p id="kError" class="error" role="alert"></p>
   <div class="fila"><button id="kCerrar" type="button" class="losa baja" data-t="cerrar"></button></div></div></dialog>
 <dialog id="dLinea"><div class="cuerpo"><h2 data-t="linea"></h2>
+  <button id="lBusca" type="button" class="losa rojo ancha"></button><p id="lBuscaN" class="nota"></p>
   <p id="lSinRed" class="nota" data-t="sinRed" hidden></p>
   <div id="lCon">
     <button id="lTorneo" type="button" class="losa oro ancha" data-t="toAbre"></button>
@@ -151,6 +152,8 @@
   <p id="lError" class="error" role="alert"></p>
   <div class="fila"><button id="lCerrar" type="button" class="losa baja" data-t="cerrar"></button></div></div></dialog>
 
+<dialog id="dBusca"><div class="cuerpo"><h2 data-t="buTitulo"></h2><p id="buAviso" class="error" role="alert"></p><div id="buCuerpo" class="caja"></div>
+  <form method="dialog" class="fila"><button class="losa baja" data-t="cerrar"></button></form></div></dialog>
 <dialog id="dDobles"><div class="cuerpo"><h2 data-t="dbTitulo"></h2><div id="dbCuerpo" class="caja"></div><p id="dbError" class="error" role="alert"></p>
   <form method="dialog" class="fila"><button class="losa baja" data-t="cerrar"></button></form></div></dialog>
 <dialog id="dTorneo"><div class="cuerpo"><h2 data-t="toTitulo"></h2><div id="toCuerpo" class="caja"></div><p id="toError" class="error" role="alert"></p>
@@ -215,7 +218,7 @@
 <dialog id="dAventura"><form method="dialog" onsubmit="return false"><h2 data-t="avTitulo"></h2><div id="avCuerpo"></div>
   <button id="avDeja" type="button" class="enlace" data-t="avDeja"></button>
   <div class="fila"><button id="avVa" type="button" class="losa rojo"></button><button id="avCierra" type="button" class="losa baja" data-t="menu"></button></div></form></dialog>
-<dialog id="dReac"><form method="dialog"><h2 data-t="reaccionar"></h2><div id="reacciones"></div><div class="fila"><button value="no" class="losa baja" data-t="cancelar"></button></div></form></dialog>
+<dialog id="dReac"><form method="dialog"><h2 data-t="reaccionar"></h2><div id="reacciones"></div><button id="rVeta" value="veta" class="enlace" data-t="buVeta" hidden></button><div class="fila"><button value="no" class="losa baja" data-t="cancelar"></button></div></form></dialog>
 <dialog id="dTexto"><form method="dialog"><h2 data-t="copiaPgn"></h2><p class="nota" data-t="copiaMano"></p><textarea id="xTexto" readonly rows="9"></textarea><div class="fila"><button class="losa rojo" data-t="cerrar"></button></div></form></dialog>
 <dialog id="dCorona"><div class="cuerpo"><h2 data-t="corona"></h2><div id="coronas"></div></div></dialog>
 <dialog id="dPregunta"><form method="dialog"><h2 id="pTitulo"></h2><p id="pNota"></p><div class="fila"><button id="pSi" value="si" class="losa rojo"></button><button id="pNo" value="no" class="losa baja"></button></div></form></dialog>
@@ -262,12 +265,14 @@
 <script src="js/textos4.js"></script>
 <script src="js/textos5.js"></script>
 <script src="js/textos6.js"></script>
+<script src="js/textos7.js"></script>
 <script src="js/apodos.js"></script>
 <script src="js/progreso.js"></script>
 <script src="js/tienda.js"></script>
 <script src="js/modos.js"></script>
 <script src="js/club.js"></script>
 <script src="js/equipo.js"></script>
+<script src="js/busca.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

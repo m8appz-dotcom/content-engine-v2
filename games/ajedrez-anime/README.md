@@ -77,6 +77,16 @@ Solo existe en la web o en tu servidor, no en el artifact ni en el archivo suelt
 - Funciona contra la máquina, contra Claude y en la misma pantalla. En línea, solo si quien crea la mesa la permite y el rival acepta al entrar. Nunca en torneos, retos, 2 contra 2 ni con niebla.
 - **Ventaja:** un bando empieza sin un peón, caballo, torre o dama, con la mitad o un quinto del reloj, o sin ayuda. En línea se guarda por asiento (`vj`), así que sigue a la persona en las revanchas, y el rival ve las condiciones antes de sentarse.
 
+## Buscar rival
+
+**En línea → Buscar rival** empareja con otra persona que esté buscando (3, 5, 10 minutos o cualquiera), en ajedrez clásico y sin ayudas. El enlace `?busca=5` abre la web ya buscando.
+
+- El servidor empareja (`server/busca.js`, común a Node y Cloudflare) y manda a los dos a la misma mesa; la ventana está en `js/busca.js`.
+- A los 20 segundos sin nadie se ofrece jugar contra la máquina, dicho así, o avisar a un amigo. A los 2 minutos la búsqueda se para sola.
+- Si el rival no llega a la mesa en 12 segundos, se vuelve a buscar.
+- **No volver a cruzarnos** (en Reacción) guarda en el aparato la huella del rival. La llave de cada aparato solo la ve el servidor, que no la guarda. Quien borre los datos del navegador estrena llave.
+- En el artifact el botón abre la web, porque desde allí no se puede conectar con otros servidores.
+
 ## 2 contra 2 y torneos
 
 - **2 contra 2** (`js/dobles.js`): una mesa de cuatro con dos tableros. La pieza capturada pasa a la reserva del compañero, que puede soltarla en vez de mover. La máquina ocupa los sitios vacíos y cubre a quien se desconecta. Se entra con `?duo=CÓDIGO`.

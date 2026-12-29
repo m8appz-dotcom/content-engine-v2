@@ -6,7 +6,7 @@ const http = require('http'), fs = require('fs'), path = require('path'), crypto
 const RAIZ = path.resolve(__dirname, '..'), PUERTO = +(process.argv[2] || process.env.PORT || 8080);
 const TIPO = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.mp3': 'audio/mpeg', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp' };
 const PUBLICO = /^(index\.html|estilo\.css|js\/(lib\/)?[\w-]+\.js|personajes\/\w+\/[\w-]+\.js|audio\/[\w-]+\.mp3)$/;       // solo se sirve el juego
-const { MAX, SALA, cabida, sanea } = require('./relevo.js'), { CABECERAS } = require('./tienda.js');
+const { MAX, SALA, cabida, sanea } = require('./relevo.js'), { CABECERAS } = require('./tienda.js'), Busca = require('./busca.js');
 
 if (!process.loadEnvFile) { console.error('Hace falta Node 22 o superior; este es ' + process.version + '.'); process.exit(1); }
 try { process.loadEnvFile(path.join(RAIZ, '.env')); } catch (e) { if (e.code !== 'ENOENT') throw e; /* sin .env: valen las variables del sistema */ }
@@ -42,8 +42,16 @@ function trama(op, datos) {
   const c = n < 126 ? Buffer.from([0x80 | op, n]) : n < 65536 ? Buffer.from([0x80 | op, 126, n >> 8, n & 255]) : (() => { const x = Buffer.alloc(10); x[0] = 0x80 | op; x[1] = 127; x.writeUInt32BE(n, 6); return x; })();
   return Buffer.concat([c, b]);
 }
+const manda = (c, x) => { if (c.s.writableLength < 1 << 20) c.s.write(trama(1, JSON.stringify(x))); };
+// Buscar rival: empareja en cuanto hay dos que casan; a los demás solo les dice cuántos buscan.
+const cuenta = (S, solo) => { const L = [...S.m.values()].filter((c) => c.d); for (const c of solo && L.length > Busca.AVISA ? [solo] : L) manda(c, { n: L.length }); };
+function busca(S, c, p) {
+  const d = Busca.lee(p); if (!d) return; const nuevo = !c.d; c.d = d; const x = Busca.pareja(d, [...S.m.values()].filter((o) => o !== c && o.d).map((o) => [o, o.d]));
+  if (!x) { if (nuevo) cuenta(S, c); return; }
+  const [a, b] = Busca.mesa(x[1], d); manda(x[0], { par: a }); manda(c, { par: b }); x[0].d = c.d = null; cuenta(S);
+}
 function reparte(S) {
-  if (S.reloj) return;
+  if (S.busca) { cuenta(S); return; } if (S.reloj) return;
   S.reloj = setTimeout(() => { S.reloj = null; const pares = [...S.m.values()].map((c) => ({ id: c.id, p: c.estado })); for (const c of S.m.values()) if (c.s.writableLength < 1 << 20) c.s.write(trama(1, JSON.stringify({ yo: c.id, pares }))); }, 25);
 }
 srv.on('upgrade', (q, s, cab) => {
@@ -53,7 +61,7 @@ srv.on('upgrade', (q, s, cab) => {
   if (u.pathname !== '/ws' || !SALA.test(nombre) || !llave || String(q.headers.upgrade).toLowerCase() !== 'websocket') return fuera('400 Bad Request');
   let S = salas.get(nombre);
   if (total >= MAX.clientes || (!S && salas.size >= MAX.salas) || (S && S.m.size >= cabida(nombre))) return fuera('503 Service Unavailable');
-  if (!S) salas.set(nombre, (S = { m: new Map(), reloj: null }));
+  if (!S) salas.set(nombre, (S = { m: new Map(), reloj: null, busca: nombre === Busca.SALA_BUSCA }));
   s.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + crypto.createHash('sha1').update(llave + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64') + '\r\n\r\n');
   s.setNoDelay(true); s.setTimeout(0);
   const c = { id: crypto.randomBytes(6).toString('hex'), s, estado: {}, vivo: true, cupo: MAX.porSegundo }; S.m.set(c.id, c); total++;
@@ -71,7 +79,7 @@ srv.on('upgrade', (q, s, cab) => {
       if (op === 8) { s.write(trama(8)); return adios(); } if (op === 9) { s.write(trama(10, d)); continue; } if (op === 10) { c.vivo = true; continue; } if (op !== 1) return adios();
       c.vivo = true; if (--c.cupo < 0) return adios();
       let m; try { m = JSON.parse(d.toString('utf8')); } catch (e) { continue; }
-      const p = sanea(m && m.p); if (p) { c.estado = p; reparte(S); }
+      const p = sanea(m && m.p); if (p && S.busca) busca(S, c, p); else if (p) { c.estado = p; reparte(S); }
     }
   };
   s.on('data', (d) => { buf = buf.length ? Buffer.concat([buf, d]) : d; lee(); }); reparte(S); if (buf.length) lee();

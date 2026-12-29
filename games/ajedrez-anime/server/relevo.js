@@ -1,7 +1,7 @@
 // Reglas del relevo en línea, comunes al servidor de Node y a Cloudflare.
 'use strict';
-const MAX = { mensaje: 6144, estado: 4096, porSala: 24, vestibulo: 200, salas: 2000, clientes: 5000, porSegundo: 30 };
-const SALA = /^[a-z0-9][a-z0-9_.-]{0,47}$/, cabida = (sala) => (sala === 'vestibulo' ? MAX.vestibulo : MAX.porSala);
+const MAX = { mensaje: 6144, estado: 4096, porSala: 24, vestibulo: 200, busca: 500, salas: 2000, clientes: 5000, porSegundo: 30 };
+const SALA = /^[a-z0-9][a-z0-9_.-]{0,47}$/, cabida = (sala) => (sala === 'vestibulo' ? MAX.vestibulo : sala === 'busca' ? MAX.busca : MAX.porSala);
 // Solo pasan valores simples con claves cortas; el cliente valida además cada jugada con el motor.
 function sanea(p) {
   const r = {}; if (!p || typeof p !== 'object' || Array.isArray(p)) return null;
