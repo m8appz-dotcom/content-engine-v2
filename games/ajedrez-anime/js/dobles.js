@@ -47,7 +47,7 @@
   // Cada cual pide: s sitio que quiere, a jugada "partida:número:jugada", em reacción "contador:frase", sk skin
   class Dobles extends Reunion {
     constructor(o) {
-      super(Object.assign({}, o, { sala: o.codigo ? 'pareja-' + o.codigo.toLowerCase() : '' })); this.piensa = o.piensa; this.min = MIN.includes(o.min) ? o.min : 3; this.nivel = o.nivel | 0; this.t = rehace(o.md, ''); this.x = [0, 0, 0, 0]; this.marca = [0, 0]; this.nem = 0; this.pide = [0, 0, 0, 0]; this.bots = [0, 0]; this.adelanto = null;
+      super(Object.assign({}, o, { sala: o.codigo ? 'pareja-' + o.codigo.toLowerCase() : '' })); this.piensa = o.piensa; this.min = MIN.includes(o.min) ? o.min : 3; this.nivel = o.nivel | 0; this.t = rehace(o.md, ''); this.x = [0, 0, 0, 0]; this.marca = [0, 0]; this.nem = 0; this.pide = [0, 0, 0, 0]; this.bots = [0, 0]; this.adelanto = null; this.habia = [];
       if (!this.Z) { if (this.crea || !this.sala) this.Z = { md: o.md ? 1 : 0, g: 1, st: 0, S: [this.k, '', '', ''].join(','), bt: '0000', l0: '', l1: '', l2: '', x: '', z: '', tm: this.min, nv: this.nivel }; } else { const Z = this.Z; this.Z = null; this.adopta(Z); }
       this.mio = { s: o.s == null ? -1 : o.s, a: '', em: '', sk: o.sk || '' };
     }
@@ -67,7 +67,7 @@
       const V = this.Z, log = Z.l0 + Z.l1 + Z.l2, igual = V && V.md === Z.md && V.g === Z.g && log.startsWith(this.t.log), cambia = !igual || log !== this.t.log || !V || V.st !== Z.st || V.x !== Z.x; this.Z = Z;
       if (!igual) { this.t = rehace(Z.md, log); this.adelanto = null; this.mio.a = ''; this.marca = [ahora(), ahora()]; } else for (let i = this.t.log.length; i + 2 < log.length; i += 3) { const q = lee(log.slice(i, i + 3)); if (!q || !this.t.haz(q[0], q[1])) break; this.marca[q[0]] = ahora(); if (Z.md) this.marca[1] = this.marca[0]; }
       if (V && V.st !== 1 && Z.st === 1) this.marca = [ahora(), ahora()];                // la espera en la sala no cuenta
-      this.olvidaSitio(); if (cambia && Z.x) this.x = Z.x.split(',').map(Number);
+      this.olvidaSitio(); if (cambia && Z.x) { const x = Z.x.split(',').map(Number); if (igual) for (const s of [0, 1, 2, 3]) if (this.t.turno(s >> 1) === s && x[s] !== this.x[s]) this.marca[s >> 1] = ahora(); this.x = x; }   // foto nueva del reloj en marcha: se cuenta desde ahora
       if (this.adelanto && (this.adelanto.g !== Z.g || this.t.U[this.adelanto.t].length > this.adelanto.n)) { this.adelanto = null; this.mio.a = ''; this.pon(); }
     }
     // Mi jugada: quien manda la hace ya; los demás la piden y siguen como si estuviera hecha.
@@ -89,8 +89,11 @@
       if (r.cae && this.pide[s] === r.cae) this.pide[s] = 0; if (r.mate) this.acaba(equipo(s), 'mate', s); else if (r.tablas) this.acaba(2, r.tablas, s); else this.guarda(); return true;
     }
     acaba(eq, tipo, s) { if (this.st !== 1) return; for (const t of [0, 1]) { const q = this.t.turno(t); if (!this.md) this.x[q] = this.resta(q) * 10; else if (tipo === 'tiempo') this.x[s] = 0; } this.Z.st = 2; this.Z.z = `${eq}:${tipo}:${s}`; this.guarda(); }
-    relevo() { this.marca = [ahora(), ahora()]; this.bots = [0, 0]; if (this.adelanto) { const a = this.adelanto; this.adelanto = null; this.mio.a = ''; if (this.st === 1) this.aplica(a.t, a.u); } }
+    // Apunta lo que queda a quienes tienen el reloj en marcha y vuelve a contar desde ahora. `hueco`: milisegundos sin nadie al mando, que no se cobran.
+    foto(hueco) { if (this.st === 1) this.x = this.x.map((v, s) => (this.t.turno(s >> 1) === s ? Math.min(v, this.resta(s) * 10 + (hueco || 0) / 100) : v)); this.marca = [ahora(), ahora()]; this.Z.x = this.x.map((v) => Math.max(0, Math.round(v))).join(','); }
+    relevo(hueco) { this.foto(hueco); this.bots = [0, 0]; if (this.adelanto) { const a = this.adelanto; this.adelanto = null; this.mio.a = ''; if (this.st === 1) this.aplica(a.t, a.u); } }
     atiende() {
+      const K = this.gente.map((x) => x.k), nuevo = K.some((k) => !this.habia.includes(k)); this.habia = K; if (nuevo && this.st === 1) { this.foto(); this.pon(); }                // quien entra o recarga recibe el reloj al día
       const Z = this.Z; if (!Z) return; const S = this.S; let cambia = false;
       if (Z.st !== 1) {                                                             // sala: cada cual en su sitio; se libera el de quien se fue
         S.forEach((k, i) => { if (k && k !== '*' && this.fuera(k) > 6) { S[i] = ''; cambia = true; } });

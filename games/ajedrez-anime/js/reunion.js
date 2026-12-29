@@ -29,7 +29,7 @@
       const j = this.jefe(); if (j && (!this.manda || this.gana(j.p, { h: this.h, e: this.e, k: this.k }))) { const antes = this.manda; this.manda = false; this.h = j.p.h; this.solo = 0; if (antes) { this.dejo = { h: 0 }; for (const k in this.Z) this.dejo[k] = null; } this.adopta(j.p); if (antes) this.pon(); } else if (this.manda) this.atiende();
       this.avisa();
     }
-    toma() { this.manda = true; this.h++; this.solo = 0; if (this.relevo) this.relevo(); this.pon(); this.avisa(); }
+    toma() { const hueco = this.solo ? ahora() - this.solo : 0; this.manda = true; this.h++; this.solo = 0; if (this.relevo) this.relevo(hueco); this.pon(); this.avisa(); }
     late() {
       if (!this.vivo) return; if (this.manda) { this.tic(); return; } if (this.jefe() || !this.enlace || !this.Z) { this.solo = 0; return; } const t = ahora(); if (!this.solo) { this.solo = t; return; }
       const puesto = Math.max(0, this.gente.findIndex((x) => x.yo)); if (t - this.solo > RELEVO + puesto * 1200) this.toma();                 // por turnos, para que no salgan dos a la vez
