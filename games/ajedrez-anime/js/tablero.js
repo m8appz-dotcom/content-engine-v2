@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const { sin, cos, PI, min, max, floor, round, abs } = Math;
-  const LET = ' PNBRQK';
+  const LET = ' PNBRQK', COLOR_AYUDA = { b: ['#2fcf6c', 'rgba(70,225,120,.3)'], n: ['#f1eefb', ''], l: ['#ffb42a', 'rgba(255,180,42,.28)'], m: ['#e02b38', 'rgba(224,43,56,.24)'] };
   const lerp = (a, b, t) => a + (b - a) * t;
   const sale = (t) => 1 - Math.pow(1 - t, 3), ambos = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
   const hash = (n) => { const s = sin(n * 127.1 + 311.7) * 43758.5453; return s - floor(s); };
@@ -13,7 +13,7 @@
   class Tablero {
     constructor(canvas) {
       this.c = canvas; this.g = canvas.getContext('2d');
-      this.piezas = []; this.gira = false; this.sel = -1; this.destinos = []; this.ultima = null; this.jaque = -1; this.cursor = -1; this.sobre = -1;
+      this.piezas = []; this.gira = false; this.sel = this.guia = -1; this.destinos = []; this.ultima = null; this.jaque = -1; this.cursor = -1; this.sobre = -1;
       this.anim = []; this.fondo = null; this.medallas = false; this.nombres = null; this.res = 0.1; this.reducido = false; this.arrastre = null; this.humo = []; this.restos = []; this.turno = null; this.animo = { w: 0, b: 0 }; this.antes = 0;
       this.margen = { a: 60, b: 60, i: 0, d: 0 };
       this.vistaT = 'auto'; this.arriba = false; this.escena = 'reino'; this.fase = 0; this.flecha = null; this.cambio = null; this.tema = 'marmol'; this.vidaT = { w: 0, b: 0 };
@@ -158,6 +158,24 @@
       const L = d - e * 0.05 + la, P = [[e * 0.12, -w], [L - c, -w], [L - c, -w * 2.6], [L, 0], [L - c, w * 2.6], [L - c, w], [e * 0.12, w]]; g.beginPath(); for (const [x, y] of P) g.lineTo(p[0] + ux * x - uy * y, p[1] + uy * x + ux * y); g.closePath(); g.lineJoin = 'round'; g.globalAlpha = 0.9; g.lineWidth = max(3, e * 0.09); g.strokeStyle = '#13122e'; g.stroke(); g.fillStyle = F[2] || '#3fe0bd'; g.fill(); g.globalAlpha = 1;
     }
 
+    // Medio tablero: la mitad que mueve queda enmarcada (dorada si es la mía) y la otra, en penumbra.
+    pintaMitad(g, t) {
+      const M = this.mitad, u = (M.m === 1) !== this.gira ? 4 : 0, o = 4 - u, e = this.celda; this.cuad(g, o, 0, o + 4, 8); g.fillStyle = 'rgba(14,12,38,.42)'; g.fill();
+      this.cuad(g, u + 0.05, 0.05, u + 3.95, 7.95); g.lineJoin = 'round'; g.lineWidth = max(3, e * 0.09); g.globalAlpha = this.reducido ? 1 : 0.8 + 0.2 * sin(t * 4); g.strokeStyle = M.mia ? '#ffd34d' : M.equipo ? '#5fd0ff' : '#c58bff'; g.stroke(); g.globalAlpha = 1;
+    }
+
+    // Ayuda: b buena (punto verde), n normal (punto claro), l la menos mala (ámbar), m mala (aspa roja). La forma también cambia, para quien no distingue los colores.
+    punto(g, m, u, v) {
+      const C = COLOR_AYUDA[m.cl], e = this.celda, [x, y, s] = this.pos(u + 0.5, v + 0.5), k = this.arriba ? 1 : 0.68; if (m.cl !== 'n') { this.cuad(g, u + 0.03, v + 0.03, u + 0.97, v + 0.97); g.fillStyle = C[1]; g.fill(); }
+      if (m.cap) { this.marca(g, m.a, null, C[0]); return; } this.aspa(g, m.cl, x, y, e * s, k);
+    }
+    aspa(g, cl, x, y, r, k) {
+      const C = COLOR_AYUDA[cl]; if (cl !== 'm') { const q = cl === 'n' ? 0.11 : 0.16; g.beginPath(); g.ellipse(x, y, r * q, r * q * k, 0, 0, 7); g.fillStyle = C[0]; g.fill(); g.lineWidth = max(1.5, r * 0.028); g.strokeStyle = cl === 'n' ? 'rgba(19,18,46,.75)' : '#fff'; g.stroke(); return; }
+      const d = r * 0.12; g.lineCap = 'round'; for (const [w, c] of [[r * 0.115, '#fff'], [r * 0.065, C[0]]]) { g.beginPath(); g.moveTo(x - d, y - d * k); g.lineTo(x + d, y + d * k); g.moveTo(x + d, y - d * k); g.lineTo(x - d, y + d * k); g.lineWidth = w; g.strokeStyle = c; g.stroke(); }
+    }
+    // Sobre una pieza que se puede comer, la señal va en la esquina para que se vea.
+    sello(g, m) { const [u, v] = this.uv(m.a), [x, y, s] = this.pos(u + 0.82, v + 0.82), r = this.celda * s; g.beginPath(); g.arc(x, y, r * 0.17, 0, 7); g.fillStyle = '#13122e'; g.fill(); this.aspa(g, m.cl, x, y, r * 0.72, 1); }
+
     marca(g, c, color, borde) { const [u, v] = this.uv(c); this.cuad(g, u + 0.03, v + 0.03, u + 0.97, v + 0.97); if (color) { g.fillStyle = color; g.fill(); } if (borde) { g.strokeStyle = borde; g.lineWidth = max(2, this.celda * 0.05); g.stroke(); } }
 
     pinta(ahora) {
@@ -174,14 +192,17 @@
       } else { g.globalAlpha = 1 - ambos(k); this.lamina(g, this.cambio.c); g.globalAlpha = 1; } }
       g.setTransform(this.dpr * Z.k, 0, 0, this.dpr * Z.k, Z.x * this.dpr, Z.y * this.dpr);
       g.save(); g.beginPath(); g.rect(0, 0, this.w, this.y0 - e * 0.42 * this.esc(0)); g.clip(); Escenas.ambiente(g, { w: this.w, hz: this.y0, lejos: this.gira ? 'w' : 'b', escena: this.escena, fase: this.fase, quieto: this.reducido }, t); g.restore();
+      if (this.mitad) this.pintaMitad(g, t);
       // marcas
       if (this.ultima) { this.marca(g, this.ultima[0], 'rgba(240,190,60,.34)'); this.marca(g, this.ultima[1], 'rgba(240,190,60,.52)'); }
       if (this.jaque >= 0) this.marca(g, this.jaque, `rgba(214,38,48,${0.5 + 0.22 * sin(t * 6)})`, '#ff5a4e');
+      if (this.guia >= 0) this.marca(g, this.guia, `rgba(90,230,130,${0.36 + 0.16 * sin(t * 4)})`, '#c4ffd2');
       if (this.sel >= 0) this.marca(g, this.sel, 'rgba(60,220,190,.45)', '#c9fff1');
       if (this.sobre >= 0) this.marca(g, this.sobre, null, 'rgba(255,255,255,.75)');
       if (this.cursor >= 0) this.marca(g, this.cursor, null, '#ffd34d');
       for (const m of this.destinos) {
         const [u, v] = this.uv(m.a);
+        if (m.cl) { this.punto(g, m, u, v); continue; }
         if (m.poder) { this.marca(g, m.a, `rgba(255,196,60,${0.4 + 0.14 * sin(t * 5)})`, '#ffe08a'); } else if (m.cap) { this.marca(g, m.a, 'rgba(216,44,56,.42)', '#ff8f7d'); }
         else { const [x, y, s] = this.pos(u + 0.5, v + 0.5); g.beginPath(); g.ellipse(x, y, e * s * 0.17, e * s * (this.arriba ? 0.17 : 0.115), 0, 0, 7); g.fillStyle = 'rgba(18,150,130,.9)'; g.fill(); g.lineWidth = 2; g.strokeStyle = 'rgba(235,255,250,.9)'; g.stroke(); }
       }
@@ -210,6 +231,7 @@
       if (this.medallas) for (const q of L) if (q.m) Emblemas.medalla(g, q.p.t, q.p.b, q.m[0], q.m[1], q.m[2]);
       this.nubecillas(g, t, false);
       this.pintaRestos(g, t); this.pintaFlecha(g, t);
+      for (const m of this.destinos) if (m.cl && m.cap) this.sello(g, m);
       for (const q of L) if ((q.elegida || this.sobre === q.p.c) && this.nombres) this.rotulo(g, q);
       Reparto.trabaja(this.ocupado ? 0 : 6);
     }

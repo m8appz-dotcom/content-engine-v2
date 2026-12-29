@@ -510,6 +510,13 @@
   }
   const max0 = (x) => (x > 0 ? x : 0);
 
+  // Máquina del medio tablero: elige entre las piezas de su mitad (0 columnas a-d, 1 e-h).
+  function decideMitad(j, nivel, azar, mitad) {
+    const L = j.legales().filter((m) => (DE(m) & 7) >> 2 === mitad), B = new Buscador(j), fin = Date.now() + 500, ruido = [120, 45, 12][nivel] || 12; let R = L.map((m) => [m, 0]);
+    for (let d = 0; d <= Math.min(nivel, 2) + 1; d++) { const Q = []; B.tope = d ? fin : fin + 400; B.alto = false; for (const [m] of R) { j.haz(m); const v = -B.negamax(d, -1e8, 1e8, 1, false); j.deshaz(); if (B.alto) break; Q.push([m, v]); } if (B.alto) break; R = Q.sort((a, b) => b[1] - a[1]); }
+    let mejor = 0, mv = -1e12; for (const [m, v] of R) { const w = v + (Math.abs(v) > MATE - 300 ? 0 : (azar() - 0.5) * 2 * ruido); if (w > mv) { mv = w; mejor = m; } } return mejor;
+  }
+
   // Análisis de una posición: mejor jugada y valoración en centipeones para las blancas.
   function analiza(j, ms) {
     const L = j.legales(); if (!L.length) return { m: 0, v: j.jaque() ? -MATE * j.t : 0 };
@@ -518,7 +525,18 @@
     return { m, v: v * j.t };
   }
 
-  const API = { Juego, Buscador, analiza, decide, decideDoble, MATE, DE, A, CAP, PRO, FL, casilla, nombre, INICIAL, LETRA, evalua };
+  // Valor de cada jugada legal para quien mueve, cada vez más hondo mientras quede tiempo.
+  function valora(j, ms) {
+    const L = j.legales(), B = new Buscador(j), fin = Date.now() + (ms || 160); let R = L.map((m) => [m, 0]);
+    for (let d = 0; d < 3; d++) {
+      const Q = []; B.tope = d ? fin : fin + 400; B.alto = false;
+      for (const [m] of R) { j.haz(m); const v = -B.negamax(d, -1e8, 1e8, 1, false); j.deshaz(); if (B.alto) return R; Q.push([m, v]); }
+      R = Q.sort((a, b) => b[1] - a[1]);
+    }
+    return R;
+  }
+
+  const API = { Juego, Buscador, analiza, valora, decide, decideDoble, decideMitad, MATE, DE, A, CAP, PRO, FL, casilla, nombre, INICIAL, LETRA, evalua };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else raiz.Ajedrez = API;
 
   // Modo worker: recibe la partida y contesta con la jugada elegida.
@@ -526,10 +544,11 @@
     raiz.onmessage = (e) => {
       const { id, fen, mazo, jugadas, nivel, estilo, semilla: s, ms, bolsa, quiere } = e.data, j = new Juego(fen, mazo, bolsa);
       for (const u of jugadas) j.haz(j.deUci(u));
+      if (e.data.todas) { raiz.postMessage({ id, v: valora(j, e.data.todas).map(([m, v]) => [j.uci(m), v]) }); return; }
       if (ms) { const r = analiza(j, ms); raiz.postMessage({ id, uci: r.m ? j.uci(r.m) : '', v: r.v }); return; }
       let x = (s | 0) || 1;
       const azar = () => { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; return (x >>> 0) / 4294967296; };
-      const m = bolsa ? decideDoble(j, nivel, azar, quiere) : decide(j, nivel, azar, estilo);
+      const m = e.data.mitad != null ? decideMitad(j, nivel, azar, e.data.mitad) : bolsa ? decideDoble(j, nivel, azar, quiere) : decide(j, nivel, azar, estilo);
       raiz.postMessage({ id, uci: m ? j.uci(m) : '' });
     };
   }

@@ -13,11 +13,15 @@
 
     // ---- 2 contra 2 ----
     let D = null, pod = null, firma = '', visto = {}, pide = 0;
-    const { pareja, equipo } = Dobles;
+    const { pareja, equipo, mitadDe } = Dobles;
+    // Medio tablero: columnas de cada mitad, a quién le toca y qué piezas puedo tocar.
+    const COLS = ['a–d', 'e–h'], mitadS = (s) => (s === 2 || s === 3 ? 1 : 0), meToca = () => !D.md || D.t.turno(0) === D.yo, deja = (c) => !D || !D.md || mitadDe(c) === D.t.mitad;
+    function franja() { const P = K.P(); if (!D || !D.md || !P || P.fin || D.st !== 1) return null; const s = D.t.turno(0); return { m: D.t.mitad, mia: s === D.yo, equipo: equipo(s) === equipo(D.yo) }; }
+    const frase = (i) => T((D && D.md ? 'mdFr' : 'dbFr') + i), sitioDe = (b) => (D.md ? D.t.proximo(b) : (D.yo & 2) + (b === 'b' ? 1 : 0));
     const nombreS = (s) => { const k = D.S[s]; if (!k) return T('dbLibre'); if (k === '*') return T('dbMaquina', s + 1); const g = D.quien(k); if (g) D.nombres[k] = g.n; return nom(D.nombres[k]) + (D.maquina(s) && D.st ? ' · ' + T('dbCubre') : ''); };
     function sal() { pod = null; if (!D) return; const d = D; D = null; if (d.sala && d.st === 1) M.dobles = Object.assign({ hora: Date.now() }, d.copia()); else M.dobles = null; d.cierra(); K.guarda(); }
     async function abreDobles(o) {
-      sal(); $('dbError').textContent = o.codigo ? T('conectando') : ''; const d = new Dobles(Object.assign({ nombre: aj.apodo, sk: K.mia() || '', piensa: K.piensa, min: aj.dbMin, nivel: aj.dbNiv }, o)); d.nombres = {}; enD = d; let ok = false; try { ok = await d.abre(); } catch (e) { console.error(e); } if (enD !== d) { d.cierra(); return null; } enD = null; if (!ok) { $('dbError').textContent = T('sinMesa'); return false; }
+      sal(); $('dbError').textContent = o.codigo ? T('conectando') : ''; const d = new Dobles(Object.assign({ nombre: aj.apodo, sk: K.mia() || '', piensa: K.piensa, min: aj.dbMin, nivel: aj.dbNiv, md: aj.dbMd }, o)); d.nombres = {}; enD = d; let ok = false; try { ok = await d.abre(); } catch (e) { console.error(e); } if (enD !== d) { d.cierra(); return null; } enD = null; if (!ok) { $('dbError').textContent = T('sinMesa'); return false; }
       $('dbError').textContent = ''; D = d; firma = ''; visto = {}; d.alCambio = cambia; if (!o.codigo) d.empieza(); cambia(); return true;
     }
     function cambia() {
@@ -25,21 +29,21 @@
       if (D.st === 0) { sala(); return; } if (me < 0) { sala(); return; }
       if (D.st === 1 && (!P || P.dob !== D || P.dobG !== D.Z.g)) { entra(); return; } if (P && P.dob === D) { oye(); sigue(); pintaMini(); pintaBolsa(); fin(); }
     }
-    function entra() { cierraD('dDobles'); K.cierraFin(); pod = null; const s = D.yo, t = s >> 1; K.nueva({ modo: 'dobles', dob: D, dobG: D.Z.g, color: s & 1 ? 'b' : 'w', ucis: D.t.U[t].slice(), reloj: { w: D.resta(t * 2), b: D.resta(t * 2 + 1) } }); const c = D.S[pareja(s)]; K.noticia(T('dbCon', nombreS(pareja(s))), T(c === '*' ? 'dbConM' : 'dbConN')); pintaMini(); pintaBolsa(); }
+    function entra() { cierraD('dDobles'); K.cierraFin(); pod = null; const s = D.yo, t = s >> 1; K.nueva({ modo: 'dobles', dob: D, dobG: D.Z.g, color: D.color(s), ucis: D.t.U[t].slice(), reloj: { w: D.resta(sitioDe('w')), b: D.resta(sitioDe('b')) } }); const c = D.S[pareja(s)]; K.noticia(T('dbCon', nombreS(pareja(s))), D.md ? T('mdTuMitad', COLS[mitadS(s)]) : T(c === '*' ? 'dbConM' : 'dbConN')); pintaMini(); pintaBolsa(); }
     // La reserva de mi tablero, descontando la pieza que acabo de soltar y aún no ha confirmado quien manda.
-    function cuadra(P) { const t = D.yo >> 1, B = D.t.j[t].bolsa; P.juego.bolsa = { w: B.w.slice(), b: B.b.slice() }; const a = D.adelanto; if (a && a.u[1] === '@') P.juego.bolsa[P.color][LETRA.indexOf(a.u[0])]--; }
+    function cuadra(P) { if (D.md) return; const t = D.yo >> 1, B = D.t.j[t].bolsa; P.juego.bolsa = { w: B.w.slice(), b: B.b.slice() }; const a = D.adelanto; if (a && a.u[1] === '@') P.juego.bolsa[P.color][LETRA.indexOf(a.u[0])]--; }
     // Una pieza soltada por otro vale aunque aquí aún no conste en su reserva: ya la comprobó quien manda.
     function lee(j, u) { if (u[1] === '@' && j.bolsa) { const B = j.bolsa[j.t > 0 ? 'w' : 'b'], k = LETRA.indexOf(u[0]); B[k] = Math.max(1, B[k]); } return j.deUci(u); }
     function sigue() {
       const P = K.P(); if (!D || !P || P.dob !== D || P.fin || K.ocupado() || D.yo < 0) return; const U = D.t.U[D.yo >> 1], n = P.ucis.length, resto = D.adelanto ? 1 : 0;
       if (n > U.length + resto || !P.ucis.every((u, i) => i >= U.length || u === U[i])) { K.reconstruye(U); cuadra(P); marca(); return; }
       if (U.length > n) { if (U.length > n + 3) { K.reconstruye(U); cuadra(P); marca(); return; } const m = lee(P.juego, U[n]); if (m) { K.juega(m, { remota: true }); return; } K.reconstruye(U); }
-      cuadra(P); const f = D.fin; if (f) { suelta(); K.acaba({ tipo: f.tipo, gana: f.eq === equipo(D.yo) ? P.color : P.color === 'w' ? 'b' : 'w', quien: f.s }); return; } marca(); if (pod) objetivos(); pintaBolsa();
+      cuadra(P); const f = D.fin; if (f) { suelta(); K.acaba(f.eq === 2 ? { tipo: f.tipo } : { tipo: f.tipo, gana: f.eq === equipo(D.yo) ? P.color : P.color === 'w' ? 'b' : 'w', quien: f.s }); return; } marca(); if (pod) objetivos(); pintaBolsa();
     }
-    function marca() { K.pintaHud(); }
-    const atasco = () => { const P = K.P(); return K.mueveYo() && !P.juego.legales().length && !P.juego.sueltas().length; };
-    function estado() { const P = K.P(), t = (P.juego.t > 0 ? 'w' : 'b') === P.color; if (P.fin) return T(P.fin.gana === P.color ? 'dbGanais' : 'dbPierden', T(P.fin.tipo === 'mate' ? 'dbMate' : 'dbTiempo')); if (D && !D.enlace) return T('sinEnlace'); return t ? T(atasco() ? 'dbAtasco' : 'tuTurno') : T('turnoRival', nombre(P.color === 'w' ? 'b' : 'w')); }
-    const nombre = (b) => { if (!D || D.yo < 0) return ''; const s = (D.yo & 2) + (b === 'b' ? 1 : 0); return s === D.yo ? nom(aj.apodo) : nombreS(s); };
+    function marca() { tab.mitad = franja(); K.pintaHud(); }
+    const atasco = () => { const P = K.P(); return !D.md && K.mueveYo() && !P.juego.legales().length && !P.juego.sueltas().length; };
+    function estado() { const P = K.P(), t = (P.juego.t > 0 ? 'w' : 'b') === P.color; if (P.fin && !P.fin.gana) return T(P.fin.tipo); if (P.fin) return T(P.fin.gana === P.color ? 'dbGanais' : 'dbPierden', T(P.fin.tipo === 'mate' ? 'dbMate' : 'dbTiempo')); if (D && !D.enlace) return T('sinEnlace'); if (D && D.md && t) { const s = D.t.turno(0), cubre = D.t.mitad !== D.t.tocaba; return s === D.yo ? T(cubre ? 'mdCubres' : 'mdTuTurno', COLS[mitadS(s)]) : T(cubre ? 'mdTeCubre' : 'turnoRival', nombreS(s)); } return t ? T(atasco() ? 'dbAtasco' : 'tuTurno') : T('turnoRival', nombre(P.color === 'w' ? 'b' : 'w')); }
+    const nombre = (b) => { if (!D || D.yo < 0) return ''; const s = sitioDe(b); return s === D.yo ? nom(aj.apodo) : nombreS(s); };
     const reserva = (b) => { const P = K.P(), B = P && P.juego.bolsa, L = []; if (B) for (let k = 5; k; k--) for (let i = 0; i < B[b][k]; i++) L.push(TIPOS[k]); return L; };
 
     // Mi reserva: tocar una pieza la prepara para soltarla; tocar un hueco se la pide al compañero.
@@ -50,8 +54,13 @@
     }
     function tocaPoder(x, y, c) { if (c == null) c = tab.casillaEn(x, y); const { k } = pod, P = K.P(), m = P.juego.sueltas(k).find((z) => A(z) === c); suelta(); K.globo(''); if (m) K.juega(m); }
     function pintaBolsa() {
-      const P = K.P(), d = $('bolsa'), si = !!(P && P.modo === 'dobles'); $('juego').classList.toggle('doble', si); d.hidden = $('mini').hidden = !si; if (!si) return; const B = P.juego.bolsa[P.color], h = K.mueveYo(), f = B.join() + (pod ? pod.k : 0) + h + pide + P.color + aj.idioma + !!P.fin; if (d.dataset.f === f && d.children.length) return; d.dataset.f = f;
+      const P = K.P(), d = $('bolsa'), si = !!(P && P.modo === 'dobles'), md = si && D && D.md; $('juego').classList.toggle('doble', si); $('juego').classList.toggle('medio', !!md); d.hidden = !si; $('mini').hidden = !si || !!md; if (!si) return; if (md) { pintaCuatro(d); return; } if (!P.juego.bolsa) return; const B = P.juego.bolsa[P.color], h = K.mueveYo(), f = B.join() + (pod ? pod.k : 0) + h + pide + P.color + aj.idioma + !!P.fin; if (d.dataset.f === f && d.children.length) return; d.dataset.f = f;
       d.replaceChildren(...[1, 2, 3, 4, 5].map((k) => { const b = el('button'), n = B[k]; b.append(K.emblema(TIPOS[k], n ? '#ffe9b0' : '#8f8abf', 88), el('b', '', n ? '×' + n : T('dbPide'))); b.classList.toggle('vacio', !n); b.classList.toggle('pedido', !n && pide === k); b.disabled = !!P.fin || (n > 0 && !h); b.ariaPressed = String(!!pod && pod.k === k); b.ariaLabel = n ? T('dbTienes', n, T(TIPOS[k])) : T('dbFr' + (k - 1)); b.title = b.ariaLabel; b.onclick = () => elige(k); return b; }));
+    }
+    // Medio tablero: los cuatro jugadores con su mitad y su reloj.
+    function pintaCuatro(d) {
+      if (D.yo < 0) return; const L = [D.yo, pareja(D.yo), 1 - (D.yo & 1) + (D.yo & 2), 0]; L[3] = pareja(L[2]); const tu = D.st === 1 ? D.t.turno(0) : -1, f = 'md' + L.map((s) => Math.ceil(D.resta(s))).join() + tu + aj.idioma + D.Z.S; if (d.dataset.f === f && d.children.length === 4) return; d.dataset.f = f;
+      d.replaceChildren(...L.map((s, i) => { const q = el('div', 'cuarto' + (i > 1 ? ' riv' : '') + (s === tu ? ' toca' : '')), m = el('i', mitadS(s) !== (D.color(D.yo) === 'b' ? 1 : 0) ? 'dcha' : 'izda'); m.ariaHidden = 'true'; q.append(m, el('span', '', T(i ? i > 1 ? 'dbRival' : 'dbAmigo' : 'mdTu')), el('b', '', mmss(D.resta(s))), el('small', '', i ? nombreS(s) : T('mdMitad', COLS[mitadS(s)]))); q.title = `${nombreS(s)} · ${COLS[mitadS(s)]}`; return q; }));
     }
     // Tablero del compañero, visto desde su lado, con los dos relojes.
     let segs = '';
@@ -63,11 +72,11 @@
       c.ariaLabel = T('dbMini', nombreS(s));
     }
     // Una vez por cuadro: relojes. Los del tablero propio los pinta el marcador.
-    function tic(P) { if (!D || P.dob !== D || D.yo < 0) return false; const t = D.yo >> 1; P.reloj.w = D.resta(t * 2); P.reloj.b = D.resta(t * 2 + 1); const s = [0, 1, 2, 3].map((q) => Math.ceil(D.resta(q))), f = s.join(); if (f === segs) return false; segs = f; pintaMini(); if (s[D.yo] <= 10 && s[D.yo] > 0 && !P.fin && D.t.turno(t) === D.yo) Sonido.toca('tik', { v: 0.6 }); return true; }
+    function tic(P) { if (!D || P.dob !== D || D.yo < 0) return false; tab.mitad = franja(); const t = D.yo >> 1; P.reloj.w = D.resta(sitioDe('w')); P.reloj.b = D.resta(sitioDe('b')); const s = [0, 1, 2, 3].map((q) => Math.ceil(D.resta(q))), f = s.join(); if (f === segs) return false; segs = f; if (D.md) pintaCuatro($('bolsa')); else pintaMini(); if (s[D.yo] <= 10 && s[D.yo] > 0 && !P.fin && D.t.turno(t) === D.yo) Sonido.toca('tik', { v: 0.6 }); return true; }
     // Frases del compañero (y las piezas que pide, que se quedan marcadas en su dibujo).
-    function oye() { const c = D.quien(D.S[pareja(D.yo)]); if (!c) return; const d = D.dice(c.p); if (!d || visto[c.k] === d.n) return; const antes = visto[c.k]; visto[c.k] = d.n; if (antes == null && d.n > 1) return; if (aj.reac) { K.globo('«' + T('dbFr' + d.i) + '»', null, nom(c.n)); Sonido.toca('simple9', { v: 0.5 }); } }
-    let dicho = 0; function habla(i) { if (!D || D.yo < 0) return; if (Date.now() - dicho < 1500) return; dicho = Date.now(); if (i < 5) pide = i + 1; D.di(i); K.globo('«' + T('dbFr' + i) + '»', null, T('tu')); pintaBolsa(); }
-    async function frases() { const q = $('dFrases').querySelector('.frases'); q.replaceChildren(...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const b = el('button', 'losa', T('dbFr' + i)); b.type = 'submit'; b.value = String(i); return b; })); const i = await K.abreD('dFrases'); if (/^[0-7]$/.test(i)) habla(+i); }
+    function oye() { const c = D.quien(D.S[pareja(D.yo)]); if (!c) return; const d = D.dice(c.p); if (!d || visto[c.k] === d.n) return; const antes = visto[c.k]; visto[c.k] = d.n; if (antes == null && d.n > 1) return; if (aj.reac) { K.globo('«' + frase(d.i) + '»', null, nom(c.n)); Sonido.toca('simple9', { v: 0.5 }); } }
+    let dicho = 0; function habla(i) { if (!D || D.yo < 0) return; if (Date.now() - dicho < 1500) return; dicho = Date.now(); if (i < 5 && !D.md) pide = i + 1; D.di(i); K.globo('«' + frase(i) + '»', null, T('tu')); pintaBolsa(); }
+    async function frases() { const q = $('dFrases').querySelector('.frases'); q.replaceChildren(...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const b = el('button', 'losa', frase(i)); b.type = 'submit'; b.value = String(i); return b; })); const i = await K.abreD('dFrases'); if (/^[0-7]$/.test(i)) habla(+i); }
     // Botones del final: la siguiente la empieza quien manda.
     function fin() { const b = $('fRevancha'), P = K.P(); if (!P || P.dob !== D || !P.fin) return; const j = D.jefe(); b.disabled = !D.manda; b.textContent = D.manda ? T('dbOtra') : T('dbEsperaA', j ? nom(j.p.n) : T('jugador')); }
     const otra = () => { if (D && D.manda) D.empieza(); };
@@ -75,19 +84,26 @@
     // Sala: los cuatro sitios por equipos.
     function sala() {
       const d = $('dDobles'); if (!D || !D.sala) return; const S = D.S, me = D.yo, f = [D.Z.S, D.gente.map((x) => x.k + x.n).join(), D.manda, D.st, D.enlace, aj.idioma].join('|'); if (!d.open) { K.abreD('dDobles').then(() => { if (D && D.st === 0) { sal(); } portada(); }); } if (f === firma) return; firma = f;
-      const mesa = el('div', 'equipos'); for (const [e, L] of [[0, [0, 3]], [1, [1, 2]]]) { const q = el('section', 'eq' + e); q.append(el('h3', '', T(me >= 0 && equipo(me) === e ? 'dbTuEq' : 'dbOtroEq'))); for (const s of L) { const k = S[s], b = el('button', 'sitio' + (s === me ? ' mio' : k ? '' : ' libre')), c = Vinetas.medallon(s & 1 ? 'b' : 'w', 'K') || K.emblema('K', '#13122e', 96); b.append(c, el('b', '', nombreS(s)), el('small', '', T(s >> 1 ? 'dbTabB' : 'dbTabA'))); b.disabled = !!k || me < 0; b.onclick = () => { K.clic(); D.sienta(s); }; q.append(b); } mesa.append(q); }
+      const mesa = el('div', 'equipos'); for (const [e, L] of [[0, [0, 3]], [1, [1, 2]]]) { const q = el('section', 'eq' + e); q.append(el('h3', '', T(me >= 0 && equipo(me) === e ? 'dbTuEq' : 'dbOtroEq'))); for (const s of L) { const k = S[s], b = el('button', 'sitio' + (s === me ? ' mio' : k ? '' : ' libre')), c = Vinetas.medallon(D.color(s), 'K') || K.emblema('K', '#13122e', 96); b.append(c, el('b', '', nombreS(s)), el('small', '', D.md ? T('mdMitad', COLS[mitadS(s)]) : T(s >> 1 ? 'dbTabB' : 'dbTabA'))); b.disabled = !!k || me < 0; b.onclick = () => { K.clic(); D.sienta(s); }; q.append(b); } mesa.append(q); }
       const lleno = me < 0 && S.every((k) => k), L = [el('strong', 'codigo', D.codigo), boton('oro', T('invita'), (b) => K.comparte(T('dbInvitaT'), '?duo=' + D.codigo, b, 'invita')), mesa, el('p', 'nota', T(lleno || D.st ? 'dbLleno' : D.manda ? 'dbRellena' : 'dbEsperaJ'))]; if (D.manda) L.push(boton('rojo ancha', T('dbEmpieza'), () => D.empieza())); if (window.claude) L.splice(1, 1); $('dbCuerpo').replaceChildren(...L);
     }
     function portada() {
       firma = ''; const c = $('dbCuerpo'), op = (id, L, k, d) => { const q = el('div', 'opciones'); q.id = id; q.role = 'group'; q.append(...L.map(([v, t]) => { const b = el('button', '', t); b.ariaPressed = String(aj[k] === v); b.onclick = () => { aj[k] = v; K.guarda(); K.clic(); for (const x of q.children) x.ariaPressed = String(x === b); }; return b; })); const s = el('fieldset'); s.append(el('legend', '', d), q); return s; };
       const f = el('form', 'pide'), l = el('label', 'campo'), i = el('input'); i.maxLength = 4; i.autocomplete = 'off'; i.autocapitalize = 'characters'; i.spellcheck = false; i.className = 'cod4'; l.append(el('span', '', T('codigo')), i); const b = el('button', 'losa', T('entrar')); b.type = 'submit'; f.append(l, b); f.onsubmit = (e) => { e.preventDefault(); const q = Red.codigo(i.value); if (!q) { $('dbError').textContent = T('codigoMal'); return; } abreDobles({ codigo: q }); };
-      c.replaceChildren(dibujo(), el('p', '', T('dbQue')), op('dbMin', Dobles.MIN.map((n) => [n, T('min', n)]), 'dbMin', T('reloj')), op('dbNiv', [0, 1, 2].map((n) => [n, T('dbN' + n)]), 'dbNiv', T('dbNivel')), boton('rojo ancha', T('dbYa'), () => { cierraD('dDobles'); abreDobles({}); }), ...(Red.posible() ? [boton('oro ancha', T('dbAmigos'), () => abreDobles({ codigo: Red.nuevoCodigo(), crea: true })), f] : []));
+      const mdo = op('dbMd', [[0, T('mdDos')], [1, T('mdMedio')]], 'dbMd', T('mdTablero')); mdo.addEventListener('click', () => { if (+c.dataset.md !== aj.dbMd) portada(); }); c.dataset.md = aj.dbMd;
+      c.replaceChildren(aj.dbMd ? dibujoMedio() : dibujo(), mdo, el('p', '', T(aj.dbMd ? 'mdQue' : 'dbQue')), op('dbMin', Dobles.MIN.map((n) => [n, T('min', n)]), 'dbMin', T('reloj')), op('dbNiv', [0, 1, 2].map((n) => [n, T('dbN' + n)]), 'dbNiv', T('dbNivel')), boton('rojo ancha', T('dbYa'), () => { cierraD('dDobles'); abreDobles({}); }), ...(Red.posible() ? [boton('oro ancha', T('dbAmigos'), () => abreDobles({ codigo: Red.nuevoCodigo(), crea: true })), f] : []));
     }
     // El truco en un dibujo: lo que captura uno salta al otro tablero.
     function dibujo() {
       const c = el('canvas', 'cruce'), g = c.getContext('2d'); c.width = 840; c.height = 250; c.ariaHidden = 'true'; const tb = (x, y, a) => { g.save(); g.translate(x, y); g.transform(1, 0, -0.18, 1, 0, 0); for (let i = 0; i < 16; i++) { g.fillStyle = ((i >> 2) + i) & 1 ? a : '#fff'; g.fillRect((i & 3) * 52, (i >> 2) * 46, 52, 46); } g.restore(); }; g.fillStyle = '#2a45b5'; g.fillRect(0, 0, 840, 250);
       tb(90, 34, '#8fa2ea'); tb(580, 34, '#e08a93'); const f = (x, y, b, t, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = b ? '#2a1354' : '#fff'; g.fill(); g.lineWidth = 6; g.strokeStyle = b ? '#fff' : '#2a1354'; g.stroke(); Emblemas.icono(g, t, x, y, r * 1.5, b ? '#fff' : '#2a1354'); };
       g.strokeStyle = '#ffd34d'; g.lineWidth = 9; g.lineCap = 'round'; g.setLineDash([2, 22]); g.beginPath(); g.moveTo(212, 100); g.quadraticCurveTo(420, -40, 628, 118); g.stroke(); g.setLineDash([]); f(160, 128, false, 'Q', 38); f(420, 44, true, 'N', 40); f(650, 150, true, 'N', 38); f(706, 78, false, 'K', 34); return c;
+    }
+    function dibujoMedio() {
+      const c = el('canvas', 'cruce'), g = c.getContext('2d'); c.width = 840; c.height = 250; c.ariaHidden = 'true'; g.fillStyle = '#2a45b5'; g.fillRect(0, 0, 840, 250); g.save(); g.translate(236, 25); g.transform(1, 0, -0.18, 1, 0, 0);
+      for (let i = 0; i < 32; i++) { const x = i & 7, y = i >> 3; g.fillStyle = (x + y) & 1 ? (x < 4 ? '#ffd34d' : '#7fd6ff') : '#fff'; g.fillRect(x * 52, y * 50, 52, 50); } g.fillStyle = '#13122e'; g.fillRect(205, -14, 7, 228); g.restore();
+      const f = (x, y, b, t, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = b ? '#2a1354' : '#fff'; g.fill(); g.lineWidth = 6; g.strokeStyle = b ? '#fff' : '#2a1354'; g.stroke(); Emblemas.icono(g, t, x, y, r * 1.5, b ? '#fff' : '#2a1354'); };
+      g.strokeStyle = '#d61f2c'; g.lineWidth = 9; g.lineCap = 'round'; g.setLineDash([2, 22]); g.beginPath(); g.moveTo(330, 170); g.lineTo(520, 90); g.stroke(); g.setLineDash([]); f(300, 182, false, 'Q', 38); f(552, 78, false, 'Q', 38); f(286, 66, false, 'N', 32); f(590, 184, false, 'R', 32); return c;
     }
     async function abre(codigo) { if (codigo) { $('dbError').textContent = ''; portada(); K.abreD('dDobles').then(() => { enD = null; if (D && D.st === 0) sal(); portada(); }); await abreDobles({ codigo }); return; } $('dbError').textContent = ''; portada(); await K.abreD('dDobles').then(() => { enD = null; if (D && D.st === 0) sal(); }); }
 
@@ -135,7 +151,7 @@
 
     // Lo que quedó a medias, para el botón del menú.
     function pendiente() { if (To) return { t: T('toVolver'), f: muestraT }; const t = reciente(M.torneo), d = reciente(M.dobles); if (t) return { t: T('toVolver'), f: async () => { portadaT(); K.abreD('dTorneo').then(cierreT); await abreTorneo(t); } }; if (d) return { t: T('dbVolver', d.codigo), f: async () => { M.dobles = null; const r = await abreDobles(d); if (r === null) { if (!M.dobles) { M.dobles = d; K.guarda(); } } else if (!r) { K.guarda(); K.noticia(T('dbVolver', d.codigo), T('sinMesa')); K.alCerrar(); } } }; return null; }
-    if (!Dobles.MIN.includes(aj.dbMin)) aj.dbMin = 3; if (![0, 1, 2].includes(aj.dbNiv)) aj.dbNiv = 1; if (!Torneo.MIN.includes(aj.toMin)) aj.toMin = 3;
-    return { dejaEntrar, abre, abreT, sal, sigue, tic, lee, estado, nombre, reserva, suelta, tocaPoder, pintaBolsa, pintaMini, frases, fin, otra, resultado, botonFin, muestraT, pendiente, jugandoT, abreDobles, abreTorneo, mueve: (u) => D && D.mueve(u), empiezaDe: (P) => D && P.dob === D, get D() { return D; }, get To() { return To; }, get pod() { return pod; }, enRed: () => !!(D && D.sala), vivo: () => !!D && D.st === 1 && D.enlace && D.yo >= 0 };
+    if (!Dobles.MIN.includes(aj.dbMin)) aj.dbMin = 3; if (![0, 1, 2].includes(aj.dbNiv)) aj.dbNiv = 1; aj.dbMd = aj.dbMd ? 1 : 0; if (!Torneo.MIN.includes(aj.toMin)) aj.toMin = 3;
+    return { dejaEntrar, meToca, deja, franja, abre, abreT, sal, sigue, tic, lee, estado, nombre, reserva, suelta, tocaPoder, pintaBolsa, pintaMini, frases, fin, otra, resultado, botonFin, muestraT, pendiente, jugandoT, abreDobles, abreTorneo, mueve: (u) => D && D.mueve(u), empiezaDe: (P) => D && P.dob === D, get D() { return D; }, get To() { return To; }, get pod() { return pod; }, enRed: () => !!(D && D.sala), vivo: () => !!D && D.st === 1 && D.enlace && D.yo >= 0 };
   };
 })();

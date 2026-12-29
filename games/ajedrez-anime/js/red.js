@@ -73,6 +73,7 @@
   const limpio = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, n);
   const minutos = (v) => ([2, 3, 5, 10, 15].includes(v) ? v : 0);
   const variante = (v) => (v === 'p' || v === 'n' ? v : '');
+  const ventaja = (v) => (typeof v === 'string' && /^[01][-PNRQ][125][01]$/.test(v) ? v : '');
   const codigo = (s) => { s = String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return s.length === 4 && [...s].every((c) => LETRAS.includes(c)) ? s : null; };
 
   // ---- Mesa: dos asientos y espectadores ----
@@ -80,22 +81,25 @@
   //            c color del anfitrión en la partida 1, g número de partida, j* jugadas, f 'r' si se rinde, t jugada en la que ofrece tablas, q revancha pedida,
   //            min minutos de reloj (0 = sin reloj, lo fija el anfitrión), x relojes "blancas,negras" en décimas tras su última jugada, em reacción "contador:índice"
   //            va variante que fija el anfitrión: '' clásico, 'p' poderes, 'n' niebla
+  //            vj ventaja que da un asiento (ayuda.js) y ay 1 si se permiten ayudas; también los fija el anfitrión
   //            f también vale: p perdió por tiempo, t gana por tiempo, v gana porque el rival se fue
   class Mesa {
     constructor(o) {
       this.codigo = o.codigo; this.nombre = limpio(o.nombre, 20) || 'Jugador'; this.k = o.k || azar(10); this.e = o.e || Date.now();
       this.s = o.s == null ? null : o.s; this.c = o.c || 'w'; this.g = o.g || 1; this.U = o.U || []; this.f = o.f || ''; this.t = -1; this.q = 0;
-      this.min = o.min || 0; this.va = variante(o.va); this.x = o.x || ''; this.hx = o.hx || 0; this.em = ''; this.nem = 0;
+      this.min = o.min || 0; this.va = variante(o.va); this.vj = ventaja(o.vj); this.ay = o.ay ? 1 : 0; this.acepta = null; this.x = o.x || ''; this.hx = o.hx || 0; this.em = ''; this.nem = 0;
       this.nueva = o.s == null || !this.U.length; this.pares = []; this.rival = null; this.enlace = true; this.alCambio = null; this.eco = null;
     }
-    mio() { return Object.assign({ v: 1, n: this.nombre, k: this.k, s: this.s == null ? -2 : this.s, e: this.e, c: this.c, g: this.g, f: this.f, t: this.t, q: this.q, min: this.min, va: this.va, x: this.x, em: this.em, sk: this.sk || '', mr: this.mr == null ? -1 : this.mr }, empaca(this.U)); }
+    mio() { return Object.assign({ v: 1, n: this.nombre, k: this.k, s: this.s == null ? -2 : this.s, e: this.e, c: this.c, g: this.g, f: this.f, t: this.t, q: this.q, min: this.min, va: this.va, vj: this.vj, ay: this.ay, x: this.x, em: this.em, sk: this.sk || '', mr: this.mr == null ? -1 : this.mr }, empaca(this.U)); }
     async abre() {
       this.T = await abre('mesa-' + this.codigo.toLowerCase(), this.mio()); if (!this.T) return false;
       this.T.alEnlace = (v) => { this.enlace = v; this.avisa(); };
       this.T.pares((L) => this.llegan(L));
       if (this.s == null) {                                                       // margen para ver quién está ya sentado
         for (let i = 0, n = (this.T.margen || 900) / 100; i < n && !this.enAsiento(0); i++) await espera(100);
-        await espera(200); this.sienta();
+        await espera(200); const h = this.enAsiento(0);                             // con ventaja o ayudas, se pregunta antes de sentarse
+        if (this.acepta && h && !this.enAsiento(1) && (ventaja(h.p.vj) || h.p.ay) && !(await this.acepta(ventaja(h.p.vj), !!h.p.ay, minutos(h.p.min)))) { this.rechazada = true; return false; }
+        this.sienta();
       }
       this.avisa(); return true;
     }
@@ -104,7 +108,7 @@
     sienta() {
       const h = this.enAsiento(0), i = this.enAsiento(1);
       this.s = !h && i ? 0 : h && i ? -1 : h ? 1 : 0;
-      const x = h || i; if (x) { this.c = x.p.c === 'b' ? 'b' : 'w'; if (Number.isInteger(x.p.g) && x.p.g > 0 && x.p.g < 999) this.g = x.p.g; this.min = minutos((h || x).p.min); this.va = variante((h || x).p.va); }
+      const x = h || i; if (x) { this.c = x.p.c === 'b' ? 'b' : 'w'; if (Number.isInteger(x.p.g) && x.p.g > 0 && x.p.g < 999) this.g = x.p.g; this.min = minutos((h || x).p.min); this.va = variante((h || x).p.va); this.vj = ventaja((h || x).p.vj); this.ay = (h || x).p.ay ? 1 : 0; }
       this.pon();
     }
     pon() { this.T.pon(this.mio()); if (this.eco) this.eco(); }
@@ -162,14 +166,14 @@
       return false;
     }
     cierra() { this.alCambio = null; if (this.T) this.T.cierra(); }
-    copia() { return { codigo: this.codigo, nombre: this.nombre, k: this.k, e: this.e, s: this.s, c: this.c, g: this.g, U: this.U, f: this.f, min: this.min, va: this.va, x: this.x, hx: this.hx }; }
+    copia() { return { codigo: this.codigo, nombre: this.nombre, k: this.k, e: this.e, s: this.s, c: this.c, g: this.g, U: this.U, f: this.f, min: this.min, va: this.va, vj: this.vj, ay: this.ay, x: this.x, hx: this.hx }; }
   }
 
   // ---- Vestíbulo: lista de mesas abiertas ----
   class Vestibulo {
     constructor(fn) { this.fn = fn; this.vivo = true; }
-    async abre(yo) { this.T = await abre('vestibulo', yo || { v: 1, m: '' }); if (!this.T) return false; if (!this.vivo) { this.T.cierra(); return false; } this.T.pares((L) => { const V = new Map(); for (const x of L) if (!x.yo && x.p.v === 1) { const m = codigo(x.p.m); if (m && !V.has(m)) V.set(m, { codigo: m, nombre: limpio(x.p.n, 20), min: minutos(x.p.min), va: variante(x.p.va), color: x.p.c === 'b' ? 'b' : 'w' }); } this.fn([...V.values()].slice(0, 20), L.length); }); return true; }
-    anuncia(m, n, c, min, va) { if (this.T) this.T.pon({ v: 1, m: m || '', n: n || '', c: c || 'w', min: min || 0, va: va || '' }); }
+    async abre(yo) { this.T = await abre('vestibulo', yo || { v: 1, m: '' }); if (!this.T) return false; if (!this.vivo) { this.T.cierra(); return false; } this.T.pares((L) => { const V = new Map(); for (const x of L) if (!x.yo && x.p.v === 1) { const m = codigo(x.p.m); if (m && !V.has(m)) V.set(m, { codigo: m, nombre: limpio(x.p.n, 20), min: minutos(x.p.min), va: variante(x.p.va), vj: ventaja(x.p.vj), color: x.p.c === 'b' ? 'b' : 'w' }); } this.fn([...V.values()].slice(0, 20), L.length); }); return true; }
+    anuncia(m, n, c, min, va, vj) { if (this.T) this.T.pon({ v: 1, m: m || '', n: n || '', c: c || 'w', min: min || 0, va: va || '', vj: vj || '' }); }
     cierra() { this.vivo = false; if (this.T) this.T.cierra(); }
   }
 

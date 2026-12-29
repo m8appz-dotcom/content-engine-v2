@@ -1,5 +1,7 @@
 // 2 contra 2: dos tableros y cuatro sitios. Lo que captura uno pasa a la reserva de su compañero, que puede soltarlo en su tablero.
+// Segundo modo, medio tablero (md 1): un solo tablero y un ejército por equipo; uno mueve las piezas de a-d y el otro las de e-h.
 // Sitios: 0 blancas y 1 negras del tablero A; 2 blancas y 3 negras del B. Equipos: 0 y 3 contra 1 y 2. Sin pantalla.
+// En medio tablero: 0 blancas a-d, 3 blancas e-h, 1 negras a-d, 2 negras e-h.
 (function (raiz) {
   'use strict';
   const nodo = typeof module !== 'undefined' && module.exports, Aj = nodo ? require('./ajedrez.js') : raiz.Ajedrez, Reunion = nodo ? require('./reunion.js') : raiz.Reunion, { DE, A, CAP, PRO, FL } = Aj, ahora = () => Date.now();
@@ -22,28 +24,48 @@
     static de(log) { const x = new Tableros(); for (let i = 0; i + 2 < log.length; i += 3) { const q = lee(log.slice(i, i + 3)); if (!q || !x.haz(q[0], q[1])) break; } return x; }
   }
 
-  // Z: g partida, st 0 sala · 1 jugando · 2 terminada, S sitios "llave,*,..." (* es la máquina), bt "0010" sitios que lleva la máquina por ausencia,
-  //    l0-l2 jugadas, x relojes en décimas, z final "equipo:tipo:sitio", tm minutos, nv nivel de la máquina
+  // Medio tablero. Se turnan: primero la mitad e-h y después la a-d. Si a quien le toca no tiene jugada en su mitad, mueve su compañero.
+  // Presenta el mismo aspecto que Tableros (dos entradas que son la misma) para que la mesa no distinga.
+  const COL = (b) => (b === 'w' ? 0 : 1), ASIENTO = [[0, 3], [1, 2]], mitadDe = (c) => (c & 7) >> 2;
+  class Medio {
+    constructor() { const j = new Aj.Juego(), U = []; this.j = [j, j]; this.U = [U, U]; this.log = ''; this.mira(); }
+    // tocaba: mitad que tocaba por orden; mitad: la que mueve de verdad.
+    mira() { const j = this.j[0], n = this.U[0].length; this.tocaba = 1 - ((n >> 1) & 1); const L = j.legales(); this.mitad = L.length && !L.some((m) => mitadDe(DE(m)) === this.tocaba) ? 1 - this.tocaba : this.tocaba; this.s = ASIENTO[j.t > 0 ? 0 : 1][this.mitad]; }
+    turno() { return this.s; }
+    // Quién moverá después por ese bando, si nadie se queda sin jugada.
+    proximo(b) { const j = this.j[0], mio = (j.t > 0 ? 'w' : 'b') === b, n = this.U[0].length; return mio ? this.s : ASIENTO[COL(b)][1 - (((n + 1) >> 1) & 1)]; }
+    haz(t, u) {
+      const j = this.j[0]; if (typeof u !== 'string' || this.log.length >= TOPE * 3) return null; const m = j.deUci(u); if (!m || mitadDe(DE(m)) !== this.mitad) return null; j.haz(m); this.U[0].push(u); this.log += escribe(0, u); this.mira();
+      const e = j.estado(); return { m, cae: 0, mate: e.fin && e.tipo === 'mate', tablas: e.fin && e.tipo !== 'mate' ? e.tipo : '' };
+    }
+    static de(log) { const x = new Medio(); for (let i = 0; i + 2 < log.length; i += 3) { const q = lee(log.slice(i, i + 3)); if (!q || !x.haz(0, q[1])) break; } return x; }
+  }
+  const colorS = (s, md) => ((md ? equipo(s) : s & 1) ? 'b' : 'w'), rehace = (md, log) => (md ? Medio : Tableros).de(log), FINES = '(?:[01]:(?:mate|tiempo)|2:(?:ahogado|material|cincuenta|repeticion)):[0-3]';
+
+  // Z: md 1 si es a medio tablero, g partida, st 0 sala · 1 jugando · 2 terminada, S sitios "llave,*,..." (* es la máquina), bt "0010" sitios que lleva la máquina por ausencia,
+  //    l0-l2 jugadas, x relojes en décimas, z final "equipo:tipo:sitio" (equipo 2 = tablas), tm minutos, nv nivel de la máquina
   // Cada cual pide: s sitio que quiere, a jugada "partida:número:jugada", em reacción "contador:frase", sk skin
   class Dobles extends Reunion {
     constructor(o) {
-      super(Object.assign({}, o, { sala: o.codigo ? 'pareja-' + o.codigo.toLowerCase() : '' })); this.piensa = o.piensa; this.min = MIN.includes(o.min) ? o.min : 3; this.nivel = o.nivel | 0; this.t = Tableros.de(''); this.x = [0, 0, 0, 0]; this.marca = [0, 0]; this.nem = 0; this.pide = [0, 0, 0, 0]; this.bots = [0, 0]; this.adelanto = null;
-      if (!this.Z) { if (this.crea || !this.sala) this.Z = { g: 1, st: 0, S: [this.k, '', '', ''].join(','), bt: '0000', l0: '', l1: '', l2: '', x: '', z: '', tm: this.min, nv: this.nivel }; } else { const Z = this.Z; this.Z = null; this.adopta(Z); }
+      super(Object.assign({}, o, { sala: o.codigo ? 'pareja-' + o.codigo.toLowerCase() : '' })); this.piensa = o.piensa; this.min = MIN.includes(o.min) ? o.min : 3; this.nivel = o.nivel | 0; this.t = rehace(o.md, ''); this.x = [0, 0, 0, 0]; this.marca = [0, 0]; this.nem = 0; this.pide = [0, 0, 0, 0]; this.bots = [0, 0]; this.adelanto = null;
+      if (!this.Z) { if (this.crea || !this.sala) this.Z = { md: o.md ? 1 : 0, g: 1, st: 0, S: [this.k, '', '', ''].join(','), bt: '0000', l0: '', l1: '', l2: '', x: '', z: '', tm: this.min, nv: this.nivel }; } else { const Z = this.Z; this.Z = null; this.adopta(Z); }
       this.mio = { s: o.s == null ? -1 : o.s, a: '', em: '', sk: o.sk || '' };
     }
     get st() { return this.Z ? this.Z.st : 0; } get S() { return this.Z ? this.Z.S.split(',') : ['', '', '', '']; }
+    get md() { return this.Z ? this.Z.md : 0; }
+    color(s) { return colorS(s, this.md); }
     get yo() { return this.S.indexOf(this.k); }
     maquina(s) { return this.S[s] === '*' || (this.Z.bt || '0000')[s] === '1'; }
-    get fin() { const q = /^([01]):(mate|tiempo):([0-3])$/.exec((this.Z && this.Z.z) || ''); return q ? { eq: +q[1], tipo: q[2], s: +q[3] } : null; }
+    get fin() { const q = /^([012]):([a-z]+):([0-3])$/.exec((this.Z && this.Z.z) || ''); return q ? { eq: +q[1], tipo: q[2], s: +q[3] } : null; }
     // Segundos que le quedan a un sitio.
     resta(s) { const t = s >> 1; return Math.max(0, this.x[s] / 10 - (this.st === 1 && this.marca[t] && this.t.turno(t) === s ? (ahora() - this.marca[t]) / 1000 : 0)); }
 
     // ---- Quien no manda ----
     adopta(p) {
       const n = (v, a, b) => (Number.isInteger(v) && v >= a && v <= b ? v : a), s = (v, r) => (typeof v === 'string' && r.test(v) ? v : ''), l = (v) => s(v, /^[A-Za-z0-9_-]{0,900}$/);
-      const S = s(p.S, /^(?:[A-Z2-9]{10}|\*|)(?:,(?:[A-Z2-9]{10}|\*|)){3}$/); if (!S) return; const Z = { g: n(p.g, 1, 9999), st: n(p.st, 0, 2), S, bt: s(p.bt, /^[01]{4}$/) || '0000', l0: l(p.l0), l1: l(p.l1), l2: l(p.l2), x: s(p.x, /^\d{1,5}(,\d{1,5}){3}$/), z: s(p.z, /^[01]:(mate|tiempo):[0-3]$/), tm: MIN.includes(p.tm) ? p.tm : 3, nv: n(p.nv, 0, 2) };
-      const V = this.Z, log = Z.l0 + Z.l1 + Z.l2, igual = V && V.g === Z.g && log.startsWith(this.t.log), cambia = !igual || log !== this.t.log || !V || V.st !== Z.st || V.x !== Z.x; this.Z = Z;
-      if (!igual) { this.t = Tableros.de(log); this.adelanto = null; this.mio.a = ''; this.marca = [ahora(), ahora()]; } else for (let i = this.t.log.length; i + 2 < log.length; i += 3) { const q = lee(log.slice(i, i + 3)); if (!q || !this.t.haz(q[0], q[1])) break; this.marca[q[0]] = ahora(); }
+      const S = s(p.S, /^(?:[A-Z2-9]{10}|\*|)(?:,(?:[A-Z2-9]{10}|\*|)){3}$/); if (!S) return; const Z = { md: n(p.md, 0, 1), g: n(p.g, 1, 9999), st: n(p.st, 0, 2), S, bt: s(p.bt, /^[01]{4}$/) || '0000', l0: l(p.l0), l1: l(p.l1), l2: l(p.l2), x: s(p.x, /^\d{1,5}(,\d{1,5}){3}$/), z: s(p.z, new RegExp(`^${FINES}$`)), tm: MIN.includes(p.tm) ? p.tm : 3, nv: n(p.nv, 0, 2) };
+      const V = this.Z, log = Z.l0 + Z.l1 + Z.l2, igual = V && V.md === Z.md && V.g === Z.g && log.startsWith(this.t.log), cambia = !igual || log !== this.t.log || !V || V.st !== Z.st || V.x !== Z.x; this.Z = Z;
+      if (!igual) { this.t = rehace(Z.md, log); this.adelanto = null; this.mio.a = ''; this.marca = [ahora(), ahora()]; } else for (let i = this.t.log.length; i + 2 < log.length; i += 3) { const q = lee(log.slice(i, i + 3)); if (!q || !this.t.haz(q[0], q[1])) break; this.marca[q[0]] = ahora(); if (Z.md) this.marca[1] = this.marca[0]; }
       this.olvidaSitio(); if (cambia && Z.x) this.x = Z.x.split(',').map(Number);
       if (this.adelanto && (this.adelanto.g !== Z.g || this.t.U[this.adelanto.t].length > this.adelanto.n)) { this.adelanto = null; this.mio.a = ''; this.pon(); }
     }
@@ -60,12 +82,12 @@
 
     // ---- Quien manda ----
     guarda() { const l = this.t.log, Z = this.Z; Z.l0 = l.slice(0, 900); Z.l1 = l.slice(900, 1800); Z.l2 = l.slice(1800, 2700); Z.x = this.x.map((v) => Math.max(0, Math.round(v))).join(','); this.pon(); this.avisa(); }
-    empieza() { if (!this.manda || this.st === 1) return; const Z = this.Z, S = this.S.map((k) => k || '*'); if (this.st === 2) { [S[0], S[1], S[2], S[3]] = [S[1], S[0], S[3], S[2]]; Z.g++; } Z.S = S.join(','); Z.bt = '0000'; Z.st = 1; Z.z = ''; this.t = Tableros.de(''); this.x = [0, 0, 0, 0].map(() => Z.tm * 600); this.marca = [ahora(), ahora()]; this.bots = [0, 0]; this.pide = [0, 0, 0, 0]; this.adelanto = null; this.mio.a = ''; this.guarda(); }
+    empieza() { if (!this.manda || this.st === 1) return; const Z = this.Z, S = this.S.map((k) => k || '*'); if (this.st === 2) { [S[0], S[1], S[2], S[3]] = [S[1], S[0], S[3], S[2]]; Z.g++; } Z.S = S.join(','); Z.bt = '0000'; Z.st = 1; Z.z = ''; this.t = rehace(Z.md, ''); this.x = [0, 0, 0, 0].map(() => Z.tm * 600); this.marca = [ahora(), ahora()]; this.bots = [0, 0]; this.pide = [0, 0, 0, 0]; this.adelanto = null; this.mio.a = ''; this.guarda(); }
     aplica(t, u) {
-      const s = this.t.turno(t), q = this.resta(s); if (this.st !== 1 || q <= 0) return false; const r = this.t.haz(t, u); if (!r) return false; this.x[s] = q * 10; this.marca[t] = ahora(); this.bots[t] = 0;
-      if (r.cae && this.pide[s] === r.cae) this.pide[s] = 0; if (r.mate) this.acaba(equipo(s), 'mate', s); else this.guarda(); return true;
+      const s = this.t.turno(t), q = this.resta(s); if (this.st !== 1 || q <= 0) return false; const r = this.t.haz(t, u); if (!r) return false; this.x[s] = q * 10; if (this.md) { this.marca = [ahora(), ahora()]; this.bots = [0, 0]; } else { this.marca[t] = ahora(); this.bots[t] = 0; }
+      if (r.cae && this.pide[s] === r.cae) this.pide[s] = 0; if (r.mate) this.acaba(equipo(s), 'mate', s); else if (r.tablas) this.acaba(2, r.tablas, s); else this.guarda(); return true;
     }
-    acaba(eq, tipo, s) { if (this.st !== 1) return; for (const t of [0, 1]) { const q = this.t.turno(t); this.x[q] = this.resta(q) * 10; } this.Z.st = 2; this.Z.z = `${eq}:${tipo}:${s}`; this.guarda(); }
+    acaba(eq, tipo, s) { if (this.st !== 1) return; for (const t of [0, 1]) { const q = this.t.turno(t); if (!this.md) this.x[q] = this.resta(q) * 10; else if (tipo === 'tiempo') this.x[s] = 0; } this.Z.st = 2; this.Z.z = `${eq}:${tipo}:${s}`; this.guarda(); }
     relevo() { this.marca = [ahora(), ahora()]; this.bots = [0, 0]; if (this.adelanto) { const a = this.adelanto; this.adelanto = null; this.mio.a = ''; if (this.st === 1) this.aplica(a.t, a.u); } }
     atiende() {
       const Z = this.Z; if (!Z) return; const S = this.S; let cambia = false;
@@ -80,12 +102,12 @@
     }
     tic() {
       const n = ahora(); if (!this.ultimo || n - this.ultimo > 1000) { this.ultimo = n; if (this.sala) this.atiende(); } if (this.st !== 1) return;
-      for (const t of [0, 1]) { const s = this.t.turno(t); if (this.resta(s) <= 0) { this.acaba(1 - equipo(s), 'tiempo', s); return; } if (this.maquina(s) && !this.bots[t]) this.juegaBot(t, s); }
+      for (const t of this.md ? [0] : [0, 1]) { const s = this.t.turno(t); if (this.resta(s) <= 0) { this.acaba(1 - equipo(s), 'tiempo', s); return; } if (this.maquina(s) && !this.bots[t]) this.juegaBot(t, s); }
     }
     async juegaBot(t, s) {
-      const j = this.t.j[t], n = this.t.U[t].length, g = this.Z.g, id = (this.bots[t] = Math.random() + 1), t0 = ahora(); let u = ''; try { u = await this.piensa({ fen: j.fen(), bolsa: { w: j.bolsa.w.slice(), b: j.bolsa.b.slice() }, nivel: this.Z.nv, quiere: this.pide[s] }); } catch (e) { u = ''; }
+      const j = this.t.j[t], n = this.t.U[t].length, g = this.Z.g, id = (this.bots[t] = Math.random() + 1), t0 = ahora(); let u = ''; try { u = await this.piensa(this.md ? { jugadas: this.t.U[0].slice(), mitad: this.t.mitad, nivel: this.Z.nv } : { fen: j.fen(), bolsa: { w: j.bolsa.w.slice(), b: j.bolsa.b.slice() }, nivel: this.Z.nv, quiere: this.pide[s] }); } catch (e) { u = ''; }
       const ritmo = Dobles.prisa || (n < 6 ? 900 : 1300) + Math.random() * 1700; await new Promise((r) => setTimeout(r, Math.max(u ? 0 : 400, ritmo - (ahora() - t0)))); if (!this.vivo || this.bots[t] !== id) return; this.bots[t] = 0; if (u && this.manda && this.st === 1 && this.Z.g === g && this.t.U[t].length === n && this.maquina(s)) this.aplica(t, u);
     }
   }
-  Object.assign(Dobles, { Tableros, pareja, equipo, lee, escribe, MIN, prisa: 0 }); if (nodo) module.exports = Dobles; else raiz.Dobles = Dobles;
+  Object.assign(Dobles, { Tableros, Medio, mitadDe, pareja, equipo, lee, escribe, MIN, prisa: 0 }); if (nodo) module.exports = Dobles; else raiz.Dobles = Dobles;
 })(typeof window !== 'undefined' ? window : globalThis);

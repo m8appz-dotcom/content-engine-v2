@@ -106,18 +106,23 @@
   <fieldset><legend data-t="rivalQ"></legend><div class="opciones" id="oNivel"></div><p class="nota" id="rNota" role="status"></p></fieldset>
   <fieldset><legend data-t="modoJuego"></legend><div class="opciones" id="oVar"></div><p class="nota" id="oVarN"></p></fieldset>
   <fieldset><legend data-t="reloj"></legend><div class="opciones" id="oReloj"></div></fieldset>
+  <fieldset><legend data-t="ayuda"></legend><div class="opciones" id="oAy1"></div><p class="nota ayN"></p></fieldset>
+  <fieldset class="ventaja" id="hcI"></fieldset>
   <div class="fila"><button value="si" class="losa rojo" data-t="jugar"></button><button value="no" class="losa baja" data-t="cancelar"></button></div></form></dialog>
 
 <dialog id="dClaude"><form method="dialog"><h2 data-t="claude"></h2>
   <fieldset><legend data-t="modelo"></legend><div class="opciones" id="oModelo"></div></fieldset>
   <p class="nota" id="cModelo"></p>
   <fieldset><legend data-t="bando"></legend><div class="opciones" id="oBando3"></div></fieldset>
+  <fieldset><legend data-t="ayuda"></legend><div class="opciones" id="oAy2"></div><p class="nota ayN"></p></fieldset>
   <p class="nota" data-t="claudeNota"></p>
   <div class="fila"><button value="si" class="losa rojo" data-t="jugar"></button><button value="no" class="losa baja" data-t="cancelar"></button></div></form></dialog>
 
 <dialog id="dLocal"><form method="dialog"><h2 data-t="local"></h2>
   <fieldset><legend data-t="modoJuego"></legend><div class="opciones" id="oVarD"></div><p class="nota" id="oVarDN"></p></fieldset>
   <fieldset><legend data-t="reloj"></legend><div class="opciones" id="oReloj2"></div></fieldset>
+  <fieldset><legend data-t="ayuda"></legend><div class="opciones" id="oAy3"></div><p class="nota ayN"></p></fieldset>
+  <fieldset class="ventaja" id="hcD"></fieldset>
   <label class="marca"><input type="checkbox" id="oGira"><span data-t="girar"></span></label>
   <div class="fila"><button value="si" class="losa rojo" data-t="jugar"></button><button value="no" class="losa baja" data-t="cancelar"></button></div></form></dialog>
 
@@ -135,6 +140,8 @@
     <fieldset><legend data-t="bando"></legend><div class="opciones" id="oBando2"></div></fieldset>
     <fieldset><legend data-t="modoJuego"></legend><div class="opciones" id="oVarL"></div><p class="nota" id="oVarLN"></p></fieldset>
     <fieldset><legend data-t="reloj"></legend><div class="opciones" id="oRelojL"></div></fieldset>
+    <label class="marca"><input type="checkbox" id="lAyuda"><span data-t="ayPermite"></span></label>
+    <fieldset class="ventaja" id="hcL"></fieldset>
     <label class="marca"><input type="checkbox" id="lVisible" checked><span data-t="visible"></span></label>
     <button id="lCrear" type="button" class="losa rojo ancha" data-t="crear"></button>
     <p class="nota" data-t="crearNota"></p>
@@ -167,6 +174,7 @@
 
 <dialog id="dAjustes"><form method="dialog"><h2 data-t="ajustes"></h2>
   <fieldset><legend data-t="duelos"></legend><div class="opciones" id="oDuelos"></div></fieldset>
+  <fieldset><legend data-t="ayuda"></legend><div class="opciones" id="oAy4"></div><p class="nota ayN"></p></fieldset>
   <fieldset><legend data-t="vista"></legend><div class="opciones" id="oVista"></div></fieldset>
   <fieldset><legend data-t="tema"></legend><div class="opciones" id="oTema"></div></fieldset>
   <fieldset><legend data-t="escena"></legend><div class="opciones" id="oEscena"></div></fieldset>
@@ -219,6 +227,7 @@
 <script src="js/catalogo.js"></script>
 <script src="js/trazos.js"></script>
 <script src="js/ajedrez.js"></script>
+<script src="js/ayuda.js"></script>
 <script src="js/emblemas.js"></script>
 <script src="js/efectos.js"></script>
 <script src="js/reparto.js"></script>
@@ -252,6 +261,7 @@
 <script src="js/textos3.js"></script>
 <script src="js/textos4.js"></script>
 <script src="js/textos5.js"></script>
+<script src="js/textos6.js"></script>
 <script src="js/apodos.js"></script>
 <script src="js/progreso.js"></script>
 <script src="js/tienda.js"></script>

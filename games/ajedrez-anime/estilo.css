@@ -297,3 +297,13 @@ dialog .fila:last-child>.baja::before{display:none}
 .premios{list-style:none;margin:0;padding:0;display:grid;gap:8px}.premios li{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:56px}.premios canvas{width:52px;height:52px}.premios li:not(.si) canvas{opacity:.72}.premios small{font-weight:700;color:var(--gris);text-align:right;max-width:96px}.premios .losa{padding:6px 18px;font-size:14px}.premios .losa[aria-pressed=true]{color:#fff}.premios .losa[aria-pressed=true]::before{background:var(--azul)}
 #tpPase a.losa{text-align:center;text-decoration:none}
 #tpPremios small{font-weight:700;color:var(--gris);text-align:right;max-width:84px}#tpPremios b{min-width:0;overflow-wrap:anywhere}
+/* Ayuda y ventaja */
+.ventaja .mas{border-left:4px solid var(--rojo);margin-top:8px;padding-left:14px;display:grid;gap:4px}.ventaja .sub{margin:4px 0 0;font-size:14px;font-weight:700;color:var(--gris)}.ventaja [hidden]{display:none}
+.ventaja .mas .opciones{gap:2px 12px}
+/* Medio tablero: los cuatro relojes */
+#bolsa .cuarto{flex:1;min-width:0;min-height:50px;display:grid;grid-template-columns:auto auto;gap:0 7px;align-content:center;justify-content:center;align-items:center;background:#25234d;color:#c9c4ea;font-size:13px;line-height:1.2}#bolsa .cuarto b{font-size:15px;font-weight:900;font-variant-numeric:tabular-nums;color:#fff}
+#bolsa .cuarto i{grid-row:span 2;width:20px;height:20px;border:2px solid currentColor;background:linear-gradient(90deg,currentColor 50%,transparent 50%)}#bolsa .cuarto i.dcha{transform:scaleX(-1)}#bolsa .cuarto.riv{background:#37205c}#bolsa .cuarto.toca{background:#ffd34d;color:#13122e}#bolsa .cuarto.toca b{color:#13122e}
+@media(max-width:860px) and (min-height:521px),(max-aspect-ratio:1/1){#juego.medio #fAbajo,#juego.medio .acciones{left:0}}
+#bolsa .cuarto small{display:none}
+@media(min-width:861px) and (min-aspect-ratio:1/1),(max-height:520px) and (min-aspect-ratio:1/1){#juego.medio #bolsa{display:grid;grid-template-columns:1fr 1fr;align-self:start}}
+@media(min-width:861px) and (min-height:521px) and (min-aspect-ratio:1/1){#bolsa .cuarto{min-height:76px;padding:6px}#bolsa .cuarto small{display:block;grid-column:1/-1;font-size:12.5px;font-weight:700;text-align:center;margin-top:3px;overflow-wrap:anywhere}}

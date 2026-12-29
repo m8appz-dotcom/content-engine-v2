@@ -71,9 +71,16 @@ Solo existe en la web o en tu servidor, no en el artifact ni en el archivo suelt
 - **Clanes**: 30 personas como máximo y solo con invitación. Quitar a alguien cambia el código.
 - **Limpieza**: las ligas viejas y las cuentas sin usar en 550 días se borran solas. No se guardan direcciones IP.
 
+## Ayuda y ventaja
+
+- **Ayuda** (`js/ayuda.js`, `valora` en el motor): cinco niveles, de nada a la jugada completa con su motivo. Al empezar tu turno, un Worker puntúa todas las jugadas legales: verde si está a menos de 40 centipeones de la mejor, rojo si pierde 150 o más. Si todas las de una pieza son malas, marca en ámbar la menos mala. La forma también cambia (punto o aspa).
+- Funciona contra la máquina, contra Claude y en la misma pantalla. En línea, solo si quien crea la mesa la permite y el rival acepta al entrar. Nunca en torneos, retos, 2 contra 2 ni con niebla.
+- **Ventaja:** un bando empieza sin un peón, caballo, torre o dama, con la mitad o un quinto del reloj, o sin ayuda. En línea se guarda por asiento (`vj`), así que sigue a la persona en las revanchas, y el rival ve las condiciones antes de sentarse.
+
 ## 2 contra 2 y torneos
 
 - **2 contra 2** (`js/dobles.js`): una mesa de cuatro con dos tableros. La pieza capturada pasa a la reserva del compañero, que puede soltarla en vez de mover. La máquina ocupa los sitios vacíos y cubre a quien se desconecta. Se entra con `?duo=CÓDIGO`.
+- **Mitad y mitad** (clase `Medio`): un solo tablero. Cada compañero mueve las piezas de su mitad, a-d o e-h, por turnos; la que cruza el centro cambia de dueño. Si a quien le toca no tiene jugada legal en su mitad, mueve el otro. Usa la misma sala y el mismo código.
 - **Torneo** (`js/torneo.js`): de 3 a 16 jugadores, 3 o 4 rondas en las que todos juegan, 3 puntos por ganar y 1 por empatar. Se entra con `?torneo=CÓDIGO`.
 - Las dos salas usan el mismo relevo que las partidas en línea (`js/reunion.js`): un jugador hace de anfitrión y, si se va, otro toma su puesto. No guardan nada en la base de datos.
 - Se habla con frases fijas; nadie escribe texto libre.
@@ -131,6 +138,7 @@ Los gritos y el relincho no son grabaciones: `js/voces.js` los sintetiza al empe
 | `js/tablero.js` | Tablero en perspectiva o desde arriba, y movimiento |
 | `js/efectos.js`, `js/estilos.js`, `js/duelo.js`, `js/victoria.js` | Efectos, estilo de combate de cada reparto, duelos y final |
 | `js/escenas.js` | Cinco escenarios con tres fases |
+| `js/ayuda.js` | Clases de jugada para la ayuda por colores, y ventaja |
 | `js/repaso.js`, `js/lecciones.js`, `js/logros.js` | Análisis de la partida, lecciones y estadísticas |
 | `js/temas.js` | Ocho temas de tablero y su contraste |
 | `js/video.js` | Vídeo de la partida: guion, imagen y sonido |
