@@ -393,8 +393,9 @@
   }
   // Retoma una partida guardada; si era contra Claude y aquí no está, sigue la máquina.
   async function continua(p) {
-    if (p.modo !== 'claude' || (await Promise.race([Claude.disponible(), espera(4)]))) { nueva(p); return; }
-    nueva(Object.assign({}, p, { modo: 'ia', nivel: 2 })); globo(T('claudeNo'));
+    if (p.modo !== 'claude') { nueva(p); return; }
+    const id = turnoId, hay = await Promise.race([Claude.disponible(), espera(4)]); if (id !== turnoId || pantalla !== 'inicio' || document.querySelector('dialog[open]')) return;   // mientras tanto se eligió otra cosa
+    if (hay) nueva(p); else nueva(Object.assign({}, p, { modo: 'ia', nivel: 2 })), globo(T('claudeNo'));
   }
 
   // ---- Fin de partida ----
@@ -718,7 +719,6 @@
     if (o.torneo) { m.s = o.s; if (!m.U.length) m.min = o.min || m.min; m.pon(); }
     nueva({ modo: 'linea', mesa: m, color: m.color(), ucis: m.U.slice(), volvio: Date.now(), torneo: o.torneo || 0 });
   }
-  let ofertaVista = '';
   function alMesa() {
     if (!P || P.modo !== 'linea') return; const m = P.mesa; if (P.color !== m.color() && !P.ucis.length && m.vj && m.color()) { reinicia(m); return; } if (P.color !== m.color() && !P.ucis.length) { P.color = m.color(); tab.gira = P.color === 'b'; tab.fondo = null; } vistePartida();
     if (m.rival) { const n = deMesa(m, otro(P.color)); if (n) P.rival = n; }
@@ -734,7 +734,7 @@
     if (L.length === 1) { const x = P.juego.deUci(L[0]); if (x) juega(x, { remota: true }); return; }
     const f = m.final; if (f && valeFinal(m, f)) { acaba(f.tipo === 'tiempo' ? finTiempo(f.gana) : { tipo: f.tipo, gana: f.gana }); return; }
     if (m.acuerdo) { if ($('dPregunta').open) $('dPregunta').close('no'); acaba({ tipo: 'acuerdo' }); return; }
-    const of = m.ofrecen ? m.g + ':' + P.ucis.length : ''; if (of && of !== ofertaVista && !document.querySelector('dialog[open]')) { ofertaVista = of; pregunta(T('ofreceTablas', P.rival || T('jugador')), T('seguroTablasNota'), T('aceptar'), T('rechazar')).then((si) => { if (si && m.ofrecen && !P.fin) { m.tablas(); alMesa(); } }); }
+    const q = P, n = P.ucis.length; if (m.ofrecen && P.oferta !== n && !document.querySelector('dialog[open]')) { P.oferta = n; pregunta(T('ofreceTablas', P.rival || T('jugador')), T('seguroTablasNota'), T('aceptar'), T('rechazar')).then((si) => { if (si && P === q && m.ofrecen && !P.fin) { m.tablas(); alMesa(); } }); }
     ayuda();
   }
   // El rival puede reclamar por tiempo o por ausencia; solo se acepta si cuadra con lo que se ve desde aquí.
@@ -767,7 +767,7 @@
   // lado: por dónde entra el personaje nuevo.
   const rumbo = (t) => (TIPOS.indexOf(t) >= TIPOS.indexOf(vitrina.t) ? 1 : -1), pieza = (s, b, t) => Promise.all([Trazos.carga(`${s}/${b}${t}`), Trazos.carga(`${s}/${b}${t}-d`)]);
   async function muestra(b, t, lado) { clic(); const f = $('vTipos').contains(document.activeElement); await pieza(Reparto.puesta[b], b, t); vitrina.elige(b, t, seg(), null, lado || rumbo(t)); vitrina.quieta = aj.calma; textoVitrina(); if (pantalla === 'vitrina') mide(); if (f) $('vTipos').children[TIPOS.indexOf(t)].focus(); }
-  $('bPersonajes').onclick = async () => { pon(mia(), mia()); await muestra(vitrina.b, vitrina.t); ve('vitrina'); }; $('vCerrar').onclick = () => ve('inicio'); for (const b of $('vBando').children) b.onclick = () => muestra(b.dataset.v, vitrina.t);
+  $('bPersonajes').onclick = async () => { const id = turnoId; pon(mia(), mia()); await muestra(vitrina.b, vitrina.t); if (id === turnoId) ve('vitrina'); }; $('vCerrar').onclick = () => ve('inicio'); for (const b of $('vBando').children) b.onclick = () => muestra(b.dataset.v, vitrina.t);
   async function verRemate(v) { if (cine) return; const L = 'PNBRQ'.replace(vitrina.t, ''); await duelo(vitrina.t, vitrina.b, L[floor(Math.random() * L.length)], otro(vitrina.b), false, v); }
   const otraPieza = (d) => { const t = TIPOS[(TIPOS.indexOf(vitrina.t) + d + 6) % 6]; return enTienda ? muestraS(ts, vitrina.b, t, d) : muestra(vitrina.b, t, d); };
   $('vFinal').onclick = () => { if (!cine) victoria(vitrina.b, 'mate', () => { cierraCine(); Sonido.musica('mus_menu', { v: 0.8 }); }); };
@@ -797,7 +797,8 @@
     clic(); const otra = s !== ts; ts = s; await pieza(s, b, t); if (ts !== s) return; Reparto.viste(s, s); delete caras.w; delete caras.b; reparto(s).then(() => gestos(s)).catch(() => 0);
     vitrina.elige(b, t, seg(), s, lado || (otra ? 1 : rumbo(t))); vitrina.quieta = aj.calma; if (otra || !enTienda) Sonido.musica('mus_' + s, { v: 0.7 }); textoTienda(); pintaPiezas(); if (pantalla === 'vitrina') mide();
   }
-  async function abreTienda(s) { await muestraS(Catalogo.skins[s] ? s : mia() || ts, vitrina.b, 'K'); ve('vitrina', true); }
+  async function abreTienda(s) { const id = turnoId; await muestraS(Catalogo.skins[s] ? s : mia() || ts, vitrina.b, 'K'); if (id === turnoId) ve('vitrina', true); }
+  const tiendaSola = (s) => (pantalla === 'juego' ? null : abreTienda(s));   // la que se abre sin pedirla no interrumpe una partida
   async function compra(a) { clic(); tNota = T('tAbriendo'); textoTienda(); $('tCompra').disabled = true; if (!await Tienda.compra(a, aj.idioma)) { tNota = T('tFalla'); textoTienda(); } }
   function dialogoCodigo(estado) { const L = [...Catalogo.lista, ...Pase.LISTA].filter(Tienda.tiene), C = [...new Set(L.map(Tienda.codigo))]; $('kEstado').textContent = estado || ''; $('kEstado').hidden = !estado; $('kMio').hidden = !C.length; $('kCodigo').value = C.join('\n\n'); $('kError').textContent = ''; $('kTexto').value = ''; if (!$('dCodigo').open) $('dCodigo').showModal(); cabePronto(); }
   const abiertas = (L) => { Mo.alAbrir(); L = L.filter((x) => Catalogo.skins[x]); if (L.length) aj.skin = L.includes(ts) ? ts : L[0]; tNota = ''; guarda(); };
@@ -814,9 +815,9 @@
     const q = new URLSearchParams(location.search), id = q.get('recibo'), s = q.get('tienda'), me = Red.codigo(q.get('mesa')), duo = Red.codigo(q.get('duo')), cop = Red.codigo(q.get('torneo')), re = /^(\d{1,6})\.(\d{1,2})$/.exec(q.get('reto') || ''), cl = /^[0-9A-Z]{6}$/i.test(q.get('clan') || '') ? q.get('clan').toUpperCase() : '', bu = /^(0|1|3|5|10)$/.test(q.get('busca') || '') ? +q.get('busca') : -1; if (id || s || me || duo || cop || re || cl || bu >= 0) try { for (const k of ['recibo', 'tienda', 'mesa', 'duo', 'torneo', 'reto', 'clan', 'busca']) q.delete(k); history.replaceState(null, '', location.pathname + (q.size ? '?' + q : '')); } catch (e) { /* marco cerrado */ }
     if (bu >= 0) { aj.buMin = bu === 1 ? 0 : bu; if (Red.busca()) Bu.abre(true); return; } if (cl) { Cl.abre(cl); return; } if (duo) { Eq.abre(duo); return; } if (cop) { Eq.abreT(cop); return; }
     if (me) { await ABRE.linea(true); entraMesa({ codigo: me }); return; } if (re && +re[1]) { Mo.empieza('60', +re[1], +re[2]); return; }
-    const pase = Catalogo.pases[s] ? s : ''; if (!Tienda.activa && !id) { if (pase) Mo.abreTemp(); else if (s) await abreTienda(s); return; }
-    for (const r of [...new Set([...(id ? [id] : []), ...Tienda.pendientes])]) { let x = await Tienda.recoge(r); for (let i = 0; r === id && i < 8 && x.estado === 'abierto'; i++) { await new Promise((si) => setTimeout(si, 1500)); x = await Tienda.recoge(r); } if (x.estado === 'pagado' && x.skins.every((y) => Catalogo.pases[y])) { Mo.alAbrir(); Mo.abreTemp(T('paGracias', x.skins.map(nombreS).join(', '))); return; } if (x.estado === 'pagado') { ts = x.skins.length === 1 ? x.skins[0] : ts; abiertas(x.skins); await abreTienda(ts); dialogoCodigo(T('kPagado', x.skins.map(nombreS).join(', '))); return; } if (r === id) { if (pase) Mo.abreTemp(); else await abreTienda(s); dialogoCodigo(T(x.estado === 'devuelto' ? 'kDevuelto' : x.estado === 'pendiente' || x.estado === 'abierto' ? 'kPendiente' : 'kRed')); return; } }
-    if (pase) Mo.abreTemp(); else if (s) await abreTienda(s);
+    const pase = Catalogo.pases[s] ? s : ''; if (!Tienda.activa && !id) { if (pase) Mo.abreTemp(); else if (s) await tiendaSola(s); return; }
+    for (const r of [...new Set([...(id ? [id] : []), ...Tienda.pendientes])]) { let x = await Tienda.recoge(r); for (let i = 0; r === id && i < 8 && x.estado === 'abierto'; i++) { await new Promise((si) => setTimeout(si, 1500)); x = await Tienda.recoge(r); } if (x.estado === 'pagado' && x.skins.every((y) => Catalogo.pases[y])) { Mo.alAbrir(); Mo.abreTemp(T('paGracias', x.skins.map(nombreS).join(', '))); return; } if (x.estado === 'pagado') { ts = x.skins.length === 1 ? x.skins[0] : ts; abiertas(x.skins); await tiendaSola(ts); dialogoCodigo(T('kPagado', x.skins.map(nombreS).join(', '))); return; } if (r === id) { if (pase) Mo.abreTemp(); else await tiendaSola(s); dialogoCodigo(T(x.estado === 'devuelto' ? 'kDevuelto' : x.estado === 'pendiente' || x.estado === 'abierto' ? 'kPendiente' : 'kRed')); return; } }
+    if (pase) Mo.abreTemp(); else if (s) await tiendaSola(s);
   }
   { let q = null; const c = $('cVitrina'); c.addEventListener('pointerdown', (e) => { q = e.clientX; c.setPointerCapture(e.pointerId); }); c.addEventListener('pointerup', (e) => { if (q == null) return; const d = e.clientX - q; q = null; if (Math.abs(d) > 40) otraPieza(d < 0 ? 1 : -1); else { vitrina.actua(seg()); clic(); } }); c.addEventListener('pointercancel', () => { q = null; }); }
 
