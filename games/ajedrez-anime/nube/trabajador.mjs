@@ -8,10 +8,12 @@ import Busca from '../server/busca.js';
 
 const { MAX, sanea, SALA, cabida } = relevo;
 let tienda = null, club = null;
+const CONTRA_CLAUDE = 'https://claude.ai/artifact/8GmLTpvufz4qRBXtWwBDA6';        // dirección corta para la publicidad: ese modo solo existe en el artifact
 
 export default {
   async fetch(q, env) {
     const u = new URL(q.url);
+    if (/^\/claude\/?$/i.test(u.pathname)) return Response.redirect(CONTRA_CLAUDE, 302);
     if (u.pathname === '/ws') {
       const sala = u.searchParams.get('sala') || '';
       if ((q.headers.get('upgrade') || '').toLowerCase() !== 'websocket' || !SALA.test(sala)) return new Response(null, { status: 400 });
