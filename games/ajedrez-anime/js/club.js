@@ -120,6 +120,6 @@
       if (c) { invita = c; hoja = 'clan'; } verCod = false; mirado = null; pinta(); if (!$('dClub').open) K.abreD('dClub'); if (!dentro()) return; if (falta()) await envia(); const r = await trae(); if (r.st !== 200) { if (r.fuera) pinta(); return falla(r); } if (invita) await sigueInvita(); else pinta(); if (invita && E.clan) $('clError').textContent = T('clYaClan');
     }
     $('bClub').onclick = () => abre();
-    return { inicia, toca, abre, nombre, pintaYo, envia, trae, get dentro() { return dentro(); }, get E() { return E; }, D };
+    return { inicia, toca, abre, nombre, pintaYo, envia, trae, get dentro() { return dentro(); }, get hay() { return hay(); }, get E() { return E; }, D };
   };
 })();

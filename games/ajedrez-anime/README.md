@@ -60,6 +60,13 @@ Ya está publicado en <https://chess.m8apps.com/>. La clave privada de licencias
 - `npm run web` genera `nube/sitio/` (los archivos públicos) y `nube/chess-m8.html`, el juego completo en un solo archivo que se abre con doble clic. En ese archivo no hay modo en línea ni compras.
 - El audio no está en el repositorio: copia los MP3 en `audio/` antes de subir, o la web saldrá sin sonido.
 
+### Aplicación instalable y sin internet
+
+- `nube/arma.js` añade a la web el manifiesto, los iconos (`iconos/`) y `sw.js` (de `nube/sw.js`) con la huella de cada archivo. El artifact y el archivo suelto no lo llevan.
+- La página se pide siempre a la red; sin red se usa la guardada. El código se guarda por versión: si la página es de otra versión, sus archivos se piden a la red. La tienda, el Club y las partidas en línea nunca pasan por ahí.
+- El menú ofrece **Instalar el juego** después de la primera partida, y calla 30 días si dicen que no. Siempre está en Ajustes. En iPhone se explican los pasos, porque Safari no deja abrir la ventana de instalación.
+- En iPhone la aplicación no comparte datos con Safari: hay que poner el código de compra o entrar en el Club.
+
 ## Club: cuentas, liga y clanes
 
 Solo existe en la web o en tu servidor, no en el artifact ni en el archivo suelto. Todo pasa por `POST /api/club` (`server/club.js`), con D1 en Cloudflare y SQLite en el servidor propio (Node 22.13 o superior; se guarda en `.datos/`, `CLUB=0` lo apaga).
@@ -121,6 +128,8 @@ Prueba primero con la clave de pruebas de Stripe y la tarjeta `4242 4242 4242 42
 El precio lo pone siempre el servidor. Al volver de Stripe, el servidor comprueba el pago y firma un código `M8.…` que el juego valida sin conexión. No hay cuentas: el comprador guarda su código para usarlo en otro aparato.
 
 Límites: el dibujo de las skins viaja en los archivos del juego, así que alguien con conocimientos puede activarlas sin pagar; un código se puede compartir, y un reembolso no anula uno ya entregado.
+
+**Si un comprador pierde su código:** busca su pago en Stripe, abre la sesión de pago y copia su identificador (`cs_live_…`). El enlace `https://chess.m8apps.com/?recibo=cs_live_…` le devuelve la compra y el código.
 
 ## Contra Claude
 

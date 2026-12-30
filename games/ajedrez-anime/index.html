@@ -21,7 +21,7 @@
 <main id="inicio" hidden>
   <h1><span>CHESS</span> <span>M8</span></h1>
   <div class="menu">
-    <div class="sigue"><button id="bContinuar" hidden data-t="continuar"></button><button id="bMesa" hidden></button><button id="bEquipo" hidden></button></div>
+    <div class="sigue"><button id="bContinuar" hidden data-t="continuar"></button><button id="bMesa" hidden></button><button id="bEquipo" hidden></button><button id="bInstala" hidden data-t="inTitulo"></button></div>
     <div class="modos" id="modos" role="group"><button id="bIA" data-m="ia" data-t="tIa"></button><button id="bClaude" data-m="claude" hidden>Claude</button><button id="bLocal" data-m="local" data-t="tLocal"></button><button id="bDobles" data-m="dobles" data-t="tDobles"></button><button id="bLinea" data-m="linea" data-t="linea"></button></div>
     <nav class="diario"><button id="bTemp"></button><button id="bRetos" data-i="retos"></button><button id="bAventura" data-i="aventura"></button><button id="bClub" data-i="club" hidden></button></nav>
     <button id="bJugar" class="losa rojo" data-t="jugar"></button>
@@ -128,10 +128,14 @@
 
 <dialog id="dCodigo"><div class="cuerpo"><h2 data-t="kTitulo"></h2>
   <p id="kEstado" role="status"></p>
-  <div id="kMio" hidden><label class="campo"><span data-t="kTuyo"></span><textarea id="kCodigo" rows="4" readonly></textarea></label><button id="kCopia" type="button" class="losa rojo ancha" data-t="kCopia"></button><p class="nota" data-t="kGuarda"></p></div>
+  <div id="kMio" hidden><label class="campo"><span data-t="kTuyo"></span><textarea id="kCodigo" rows="4" readonly></textarea></label><p class="nota" data-t="kGuarda"></p><button id="kBaja" type="button" class="losa rojo ancha"></button><button id="kCopia" type="button" class="losa ancha" data-t="kCopia"></button><button id="kClub" type="button" class="losa oro ancha" data-t="kClub" hidden></button><p id="kEnClub" class="nota" data-t="kEnClub" hidden></p></div>
   <form id="kEntrar"><label class="campo"><span data-t="kPega"></span><textarea id="kTexto" rows="4" autocomplete="off" autocapitalize="none" spellcheck="false"></textarea></label><button class="losa ancha" data-t="kCanjea"></button></form>
   <p id="kError" class="error" role="alert"></p>
+  <details id="kRecupera"><summary data-t="kRecupera"></summary><ol><li data-t="kR1"></li><li data-t="kR2"></li><li><span data-t="kR3"></span> <button id="kRevisa" type="button" class="losa baja" data-t="kRevisa" hidden></button></li><li data-t="kR4"></li></ol></details>
   <div class="fila"><button id="kCerrar" type="button" class="losa baja" data-t="cerrar"></button></div></div></dialog>
+<dialog id="dInstala"><div class="cuerpo"><h2 data-t="inTitulo"></h2><p id="inTexto"></p><ol id="inPasos"></ol>
+  <div id="inOjo" hidden><p class="fuerte" data-t="inOjo"></p><button id="inGuarda" type="button" class="losa ancha" data-t="inGuarda"></button></div>
+  <div class="fila"><button id="inLuego" type="button" class="losa baja" data-t="inLuego"></button><button id="inYa" type="button" class="losa rojo"></button></div></div></dialog>
 <dialog id="dLinea"><div class="cuerpo"><h2 data-t="linea"></h2>
   <button id="lBusca" type="button" class="losa rojo ancha"></button><p id="lBuscaN" class="nota"></p>
   <p id="lSinRed" class="nota" data-t="sinRed" hidden></p>
@@ -189,6 +193,7 @@
   <label class="marca"><input type="checkbox" id="aEmblemas"><span data-t="emblemas"></span></label>
   <label class="marca"><input type="checkbox" id="aCalma"><span data-t="calma"></span></label>
   <fieldset><legend data-t="idioma"></legend><div class="opciones" id="oIdioma"></div></fieldset>
+  <button id="aInstala" type="button" class="losa ancha" data-t="inTitulo" hidden></button>
   <div class="fila"><button class="losa rojo" data-t="cerrar"></button></div></form></dialog>
 
 <dialog id="dAyuda"><form method="dialog"><h2 data-t="ayuda"></h2><button type="button" id="aLecciones" class="losa rojo ancha" data-t="lecciones"></button><p data-t="a1"></p><p data-t="a2"></p><p data-t="a3"></p><p data-t="a4"></p><p data-t="a7"></p><p data-t="a6"></p><p id="aClaude" data-t="a5" hidden></p><div id="hEmblemas"></div><div class="fila"><button class="losa rojo" data-t="cerrar"></button></div></form></dialog>
@@ -266,9 +271,11 @@
 <script src="js/textos5.js"></script>
 <script src="js/textos6.js"></script>
 <script src="js/textos7.js"></script>
+<script src="js/textos8.js"></script>
 <script src="js/apodos.js"></script>
 <script src="js/progreso.js"></script>
 <script src="js/tienda.js"></script>
+<script src="js/instala.js"></script>
 <script src="js/modos.js"></script>
 <script src="js/club.js"></script>
 <script src="js/equipo.js"></script>

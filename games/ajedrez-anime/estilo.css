@@ -311,3 +311,4 @@ dialog .fila:last-child>.baja::before{display:none}
 /* Buscar rival */
 #dBusca .codigo{text-align:center;font:400 44px/1 var(--rotulo)}.buCuantos{text-align:center;font-weight:700}.buSalidas{padding:0}.buSalidas>*{flex:1 1 150px}#lBuscaN{margin-top:-6px}
 @media(max-height:520px){#buCara{height:92px;object-fit:cover}#dBusca .codigo{font-size:32px}}
+#kMio{display:grid;gap:8px}#kRecupera summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:900;text-decoration:underline;text-decoration-color:var(--rojo);text-decoration-thickness:2px;text-underline-offset:5px}#kRecupera ol,#inPasos{margin:0;padding-left:24px;display:grid;gap:8px;font-size:15px}#kRecupera .losa{min-height:44px;padding:8px 14px}#inOjo{display:grid;gap:8px}

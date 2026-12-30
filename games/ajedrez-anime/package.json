@@ -11,6 +11,6 @@
     "web": "node nube/arma.js",
     "sube": "node nube/sube.js",
     "stripe": "npx --yes wrangler@4 secret put STRIPE_SECRET_KEY -c nube/wrangler.jsonc",
-    "test": "node test/ajedrez.test.js && node test/claude.test.js && node test/extras.test.js && node test/ayuda.test.js && node test/modos.test.js && node test/red.test.js && node test/busca.test.js && node test/dobles.test.js && node test/torneo.test.js && node test/club.test.js && node test/tienda.test.js && node test/pase.test.js"
+    "test": "node test/ajedrez.test.js && node test/claude.test.js && node test/extras.test.js && node test/ayuda.test.js && node test/modos.test.js && node test/red.test.js && node test/busca.test.js && node test/dobles.test.js && node test/torneo.test.js && node test/club.test.js && node test/tienda.test.js && node test/pase.test.js && node test/web.test.js"
   }
 }

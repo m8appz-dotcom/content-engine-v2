@@ -28,10 +28,10 @@
   // Va a la página de pago de Stripe. En el artifact no se puede cobrar: ahí se abre la tienda externa (enlace).
   async function compra(articulo, idioma) {
     let r; try { r = await api('comprar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ articulo, idioma }) }); } catch (e) { return false; }
-    if (!/^https:\/\/|^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(r.url || '')) return false; D.recibos.push(r.id); guarda(); location.href = r.url; return true;
+    if (!/^https:\/\/|^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(r.url || '')) return false; D.recibos.push(r.id); D.ida = Date.now(); guarda(); location.href = r.url; return true;
   }
   window.Tienda = {
-    inicia, canjea, recoge, compra, lee, tiene: (s) => mias.has(s), codigo: (s) => mias.get(s) || '', codigos: () => [...new Set(mias.values())], get pendientes() { return D.recibos.slice(); }, get activa() { return S.activa; }, artifact,
+    inicia, canjea, recoge, compra, lee, tiene: (s) => mias.has(s), codigo: (s) => mias.get(s) || '', codigos: () => [...new Set(mias.values())], get pendientes() { return D.recibos.slice(); }, get reciente() { return Date.now() - (D.ida || 0) < 36e5 && D.recibos.length ? D.recibos[D.recibos.length - 1] : ''; }, get activa() { return S.activa; }, artifact,
     vendePase: (p) => S.activa && S.pases.includes(p),
     enlace: (s) => (!S.activa && /^https:\/\//.test(Catalogo.tienda) && !Catalogo.tienda.startsWith(location.origin) ? Catalogo.tienda.replace(/\/*$/, '/') + '?tienda=' + s : ''),
     probada: (s) => !!(D.pruebas || {})[s], prueba(s) { (D.pruebas = D.pruebas || {})[s] = 1; guarda(); },
