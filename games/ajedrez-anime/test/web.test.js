@@ -1,0 +1,10 @@
+// La web publicada: versión única, huellas correctas y nada privado en lo que se guarda para jugar sin internet.
+const assert = require('assert'), fs = require('fs'), path = require('path'), crypto = require('crypto'), { execFileSync } = require('child_process'), R = path.resolve(__dirname, '..'), S = path.join(R, 'nube/sitio');
+let n = 0; const bien = (t) => { n++; console.log('ok', n, '-', t); }, lee = (p) => fs.readFileSync(path.join(S, p), 'utf8');
+execFileSync(process.execPath, [path.join(R, 'nube/arma.js')], { stdio: ['ignore', 'ignore', 'ignore'] });
+const sw = lee('sw.js'), V = /const V = '([0-9a-f]{10})'/.exec(sw)[1], T = JSON.parse(/T = (\{.*?\}), P = /.exec(sw)[1]), P = JSON.parse(/P = (\[.*?\]);/.exec(sw)[1]), pagina = lee('index.html');
+for (const p in T) assert.strictEqual(crypto.createHash('sha256').update(fs.readFileSync(path.join(S, p))).digest('hex').slice(0, 16), T[p], p); bien('cada archivo coincide con su huella');
+const G = [...pagina.matchAll(/<script src="(js\/\w+\.js)\?v=(\w+)">/g)]; assert(G.length > 40 && G.every((m) => m[2] === V && lee(m[1]).startsWith(`(self.VERSIONES=self.VERSIONES||[]).push('${V}')`))); assert(pagina.includes(`VERSION='${V}'`) && pagina.includes(`estilo.css?v=${V}`)); bien('página, código y modo sin internet son de la misma versión');
+for (const m of G) assert(P.includes(m[1]), m[1]); for (const p of [...P, 'js/ajedrez.js']) assert(T[p] && P.includes(p), p); assert(!Object.keys(T).some((p) => /api|\.env|server|^sw\.js|manifest/.test(p))); bien('al instalar se guarda todo lo necesario y nada del servidor');
+const m = JSON.parse(lee('manifest.webmanifest')); for (const i of m.icons) { const b = fs.readFileSync(path.join(S, i.src)); assert.strictEqual(b.readUInt32BE(16) + 'x' + b.readUInt32BE(20), i.sizes); } assert(m.icons.some((i) => i.purpose === 'maskable')); bien('manifiesto con iconos del tamaño que dice');
+const uno = fs.readFileSync(path.join(R, 'nube/chess-m8.html'), 'utf8'); assert(!/rel="manifest"/.test(uno) && !/rel="manifest"/.test(fs.readFileSync(path.join(R, 'index.html'), 'utf8'))); bien('el artifact y el archivo suelto no ofrecen instalarse');
