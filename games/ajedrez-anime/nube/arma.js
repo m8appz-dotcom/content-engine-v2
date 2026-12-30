@@ -23,3 +23,6 @@ const suelto = [...reparto, 'js/ajedrez.js', ...hay('js/lib', '.js')].map((p) =>
 const uno = pagina.replace('<link rel="stylesheet" href="estilo.css">', () => `<style>\n${lee('estilo.css')}\n</style>`).replace('<script src="js/ruta.js">', () => suelto + '\n<script src="js/ruta.js">').replace(/<script src="(js\/[\w-]+\.js)"><\/script>/g, (_, p) => `<script>\n${js(p)}\n</script>`);
 fs.writeFileSync(path.join(__dirname, 'chess-m8.html'), uno);
 console.log(`Listo: nube/sitio (${audio.length} audios, ${reparto.length} personajes) y nube/chess-m8.html (${(Buffer.byteLength(uno) / 1048576).toFixed(1)} MB). Dirección: ${web}`);
+
+// Dirección corta para la publicidad: jugar contra Claude solo funciona dentro del artifact.
+fs.writeFileSync(path.join(__dirname, 'sitio', '_redirects'), '/claude https://claude.ai/artifact/8GmLTpvufz4qRBXtWwBDA6 302\n');
